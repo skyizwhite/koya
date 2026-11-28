@@ -7,17 +7,22 @@
   (:import-from #:koya-server/usecases/ports/spaces
                 #:insert-space #:delete-space #:find-space #:list-spaces)
   (:import-from #:koya-server/usecases/media #:remove-space-media)
-  (:export #:create-space
+  (:export #:space-name
+           #:create-space
            #:remove-space
            #:find-space
            #:resolve-space
            #:list-spaces))
 (in-package #:koya-server/usecases/spaces)
 
-(defun create-space (name)
+(defun space-name (name)
   (let ((name (string-downcase (string-trim " " name))))
     (unless (slug-name-p name)
       (fail 'invalid-input (format nil "Space name ~s must be lowercase letters, digits and hyphens" name)))
+    name))
+
+(defun create-space (name)
+  (let ((name (space-name name)))
     (with-transaction
       (when (find-space name)
         (fail 'conflict (format nil "Space ~a already exists" name)))

@@ -66,7 +66,7 @@ secret is the owner.
 ## Spaces
 
 The first page lists the spaces, each with its number of models and media files
-beside its name, and is where they are made and deleted.
+beside its name, and is where they are made, duplicated and deleted.
 
 ![The spaces, and where a new one is made](img/spaces.png)
 
@@ -76,6 +76,21 @@ beside its name, and is where they are made and deleted.
   refused.
 - A new space is empty: deploy a schema to it with `koya deploy` to give it
   models.
+- Each space's card has a menu, behind its … button, with **Duplicate** and
+  **Delete**; each opens a dialog.
+- **Duplicate** asks for the new space's name, offering
+  `<space>-copy`, and makes a space of that name with the source's models and
+  webhooks, every content under the same id with its draft, dates and history,
+  and a copy of each media file. A media copy has an id of its own, and every
+  media field and rich text image of the copy, in its history too, points at
+  the copy. The keys are not copied, and the copy has its own webhook secret
+  and new preview keys, so nothing that opens the source opens the copy: it is
+  made for a second environment, such as a site's development, with keys of
+  its own. The name is checked as **New space** checks it, and a name already
+  taken is refused in the dialog. A media file missing from the library stops
+  it, and nothing is made. The copy's deploy log starts with one deploy, named
+  for whoever duplicated it, and its webhook log is empty. Nothing is sent to
+  the webhooks.
 - **Delete** asks for `delete <space>` to be typed, and its **Delete space**
   button is on only while the text matches exactly. It removes the space with
   everything in it — models, contents, media, keys and the webhook log. It

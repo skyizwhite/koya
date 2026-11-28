@@ -1,0 +1,88 @@
+(defpackage #:koya-server/usecases/duplicate
+  (:use #:cl)
+  (:import-from #:koya-server/domain/errors #:fail #:conflict)
+  (:import-from #:koya-server/domain/key #:new-webhook-secret)
+  (:import-from #:koya-server/domain/id #:new-id)
+  (:import-from #:koya-server/domain/content
+                #:make-content #:content-id #:content-model #:content-status
+                #:content-published #:content-draft #:content-draft-key
+                #:content-created-at #:content-updated-at #:content-published-at #:content-revised-at
+                #:content-slugs #:new-draft-key)
+  (:import-from #:koya-server/domain/revision
+                #:revision-event #:revision-data #:revision-by #:revision-created-at)
+  (:import-from #:koya-server/domain/media
+                #:make-media #:media-id #:media-space #:media-filename #:media-mime #:media-size
+                #:media-width #:media-height #:media-alt #:media-created-at)
+  (:import-from #:koya-server/domain/references #:media-mover)
+  (:import-from #:koya-core/schema #:schema-model)
+  (:import-from #:koya-server/usecases/ports/store #:with-transaction)
+  (:import-from #:koya-server/usecases/ports/spaces #:find-space #:insert-space #:load-schema)
+  (:import-from #:koya-server/usecases/ports/contents
+                #:space-contents #:insert-content #:content-history #:record-revision)
+  (:import-from #:koya-server/usecases/ports/media
+                #:space-media #:insert-media #:media-file-exists-p #:copy-media-file #:delete-media-file)
+  (:import-from #:koya-server/usecases/spaces #:space-name #:resolve-space)
+  (:import-from #:koya-server/usecases/schema #:replace-schema)
+  (:import-from #:koya-server/log #:log-info)
+  (:export #:duplicate-space))
+(in-package #:koya-server/usecases/duplicate)
+
+(defun check-free (name)
+  (when (find-space name)
+    (fail 'conflict (format nil "Space ~a already exists" name))))
+
+(defun copied-media (media space)
+  (unless (media-file-exists-p (media-space media) (media-id media) (media-mime media))
+    (fail 'conflict (format nil "The file of ~a (~a) is missing from the media library"
+                            (media-filename media) (media-id media))))
+  (loop :for id := (new-id)
+        :when (copy-media-file (media-space media) (media-id media) (media-mime media) space id)
+          :return (make-media :id id :space space :filename (media-filename media) :mime (media-mime media)
+                              :size (media-size media) :width (media-width media) :height (media-height media)
+                              :alt (media-alt media) :created-at (media-created-at media))))
+
+(defun copied-content (content space model move)
+  (make-content :id (content-id content) :space space :model (content-model content)
+                :status (content-status content)
+                :published (funcall move model (content-published content))
+                :draft (funcall move model (content-draft content))
+                :draft-key (and (content-draft-key content) (new-draft-key))
+                :created-at (content-created-at content) :updated-at (content-updated-at content)
+                :published-at (content-published-at content) :revised-at (content-revised-at content)))
+
+(defun write-copy (source space schema moves)
+  (let ((move (media-mover moves)))
+    (with-transaction
+      (check-free space)
+      (insert-space space (new-webhook-secret))
+      (replace-schema space schema)
+      (loop :for (nil . m) :in moves
+            :unless (insert-media space (media-id m) :filename (media-filename m) :mime (media-mime m)
+                                                     :size (media-size m) :width (media-width m) :height (media-height m)
+                                                     :alt (media-alt m) :created-at (media-created-at m))
+              :do (fail 'conflict (format nil "Media ~a is already in another space; duplicate again" (media-id m))))
+      (dolist (content (space-contents source))
+        (let* ((model (schema-model schema (content-model content)))
+               (copy (copied-content content space model move)))
+          (apply #'insert-content copy (content-slugs model copy))
+          (dolist (r (content-history source (content-id content)))
+            (record-revision space (content-id content) (revision-event r) (funcall move model (revision-data r))
+                             :by (revision-by r) :created-at (revision-created-at r))))))))
+
+(defun duplicate-space (source name)
+  (let ((space (space-name name))
+        (moves '())
+        (done nil))
+    (resolve-space source)
+    (check-free space)
+    (unwind-protect
+         (let ((schema (load-schema source)))
+           (dolist (media (space-media source))
+             (push (cons media (copied-media media space)) moves))
+           (write-copy source space schema (reverse moves))
+           (setf done t))
+      (unless done
+        (loop :for (nil . m) :in moves
+              :do (delete-media-file space (media-id m) (media-mime m)))))
+    (log-info :koya.spaces "space ~a duplicated as ~a" source space)
+    space))

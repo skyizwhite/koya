@@ -220,7 +220,7 @@ The server logs to standard output, a line per event with its time, level and
 what it is about, such as
 `2026-11-21 09:00:00 [WARN ] <KOYA.AUTH>: a login was refused: wrong secret`:
 its start and stop, migrations applied, logins and refused logins, schema
-deploys, a space's export and import, a webhook that fails (by its label), each
+deploys, a space's export, import and duplication, a webhook that fails (by its label), each
 request but `/health` (`<KOYA.ACCESS>`), and an error left unhandled, with the
 method, the path and, a line each under it, the functions it went through. It
 never writes the owner secret, a key, a session cookie, a one-time code, a

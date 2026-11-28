@@ -7,7 +7,7 @@
   (:export #:media #:make-media
            #:media-id #:media-space #:media-filename #:media-mime #:media-size
            #:media-width #:media-height #:media-alt #:media-created-at
-           #:media-file-name
+           #:media-path
            #:safe-filename
            #:+media-id-pattern+
            #:media-id-p
@@ -26,8 +26,8 @@
 (defun media-id-p (id)
   (and (stringp id) (scan +media-id-scanner+ id) t))
 
-(defun media-file-name (media)
-  (format nil "~a.~a" (media-id media) (image-extension (media-mime media))))
+(defun media-path (media)
+  (format nil "/media/~a/~a.~a" (media-space media) (media-id media) (image-extension (media-mime media))))
 
 (defun safe-filename (name)
   (let* ((name (or name ""))

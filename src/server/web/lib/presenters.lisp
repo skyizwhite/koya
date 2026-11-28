@@ -13,8 +13,8 @@
                 #:content-draft-key #:content-created-at #:content-updated-at
                 #:content-published-at #:content-revised-at)
   (:import-from #:koya-server/domain/media
-                #:media #:media-id #:media-space #:media-filename #:media-mime #:media-size
-                #:media-width #:media-height #:media-alt #:media-created-at #:media-file-name)
+                #:media #:media-id #:media-filename #:media-mime #:media-size
+                #:media-width #:media-height #:media-alt #:media-created-at #:media-path)
   (:import-from #:koya-server/usecases/delivery
                 #:delivered #:delivered-content #:delivered-model #:delivered-data)
   (:import-from #:koya-server/usecases/ports/presenters
@@ -31,7 +31,7 @@
 (in-package #:koya-server/web/lib/presenters)
 
 (defun media-url (media &key (absolute t))
-  (let ((path (format nil "/media/~a/~a" (media-space media) (media-file-name media))))
+  (let ((path (media-path media)))
     (if absolute
         (concatenate 'string (string-right-trim "/" (public-url)) path)
         path)))

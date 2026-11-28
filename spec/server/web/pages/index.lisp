@@ -3,7 +3,10 @@
   (:import-from #:koya-server/web/lib/binds #:submit)
   (:import-from #:koya-spec/server/web/pages/support
                 #:bound #:request #:call-action #:setup-pages #:log-in)
-  (:import-from #:koya-server/web/pages/index #:create-space-action #:delete-space-action)
+  (:import-from #:koya-server/web/pages/index #:create-space-action #:delete-space-action #:duplicate-space-action)
+  (:import-from #:koya-server/usecases/spaces #:remove-space)
+  (:import-from #:koya-server/usecases/ports/spaces #:load-schema)
+  (:import-from #:koya-core/schema #:schema-models #:model-name)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/media #:insert-media)
   (:import-from #:koya-server/domain/id #:new-id)
@@ -85,6 +88,14 @@
       (ok (search "<p id=\"new-space-error\"" body) "the dialog's error line, drawn again")
       (ng (search "<dialog" body) "and the dialog left as it is")
       (ok (search "already exists" body))))
+  (testing "a space's actions are in a menu its card opens"
+    (let ((body (nth-value 1 (request :get "/"))))
+      (ok (search "aria-label=\"Actions for blog\" commandfor=\"space-menu-blog\" command=\"toggle-popover\"" body))
+      (ok (search "<div id=\"space-menu-blog\" popover class=\"space-menu\">" body)
+          "a popover, which closes when anything else is clicked")
+      (let ((menu (subseq body (search "<div id=\"space-menu-blog\"" body))))
+        (ok (< (search "commandfor=\"duplicate-space-blog\"" menu) (search "</div>" menu)) "duplicating is in it")
+        (ok (< (search "commandfor=\"delete-space-blog\"" menu) (search "</div>" menu)) "and so is deleting"))))
   (testing "deleting is behind a dialog asking for the space's name to be typed"
     (let ((body (nth-value 1 (request :get "/"))))
       (ok (search "commandfor=\"delete-space-blog\" command=\"show-modal\"" body))
@@ -122,6 +133,47 @@
     (ng (find-space "blog"))
     (ok (= 404 (call-action :post (delete-space-action)
                             :form '(("name" . "blog") ("confirm" . "delete blog")))))))
+
+(deftest a-space-is-duplicated-under-a-name-given-in-a-dialog
+  (testing "each space has a button opening a dialog that offers a name for the copy"
+    (let ((body (nth-value 1 (request :get "/"))))
+      (ok (search "<div id=\"space-menu-website\" popover class=\"space-menu\">" body)
+          "in the space's menu")
+      (ok (search "commandfor=\"duplicate-space-website\" command=\"show-modal\"" body))
+      (ok (search "<dialog id=\"duplicate-space-website\" closedby=\"any\"" body))
+      (ok (search (bound "n-on-submit.prevent" (submit (duplicate-space-action))) body))
+      (ok (search "<input type=\"hidden\" name=\"source\" value=\"website\">" body))
+      (ok (search "id=\"duplicate-name-website\" name=\"name\" value=\"website-copy\"" body)
+          "named after the space, with -copy")))
+  (testing "a copy made answers the list, its dialogs closed, and a toast"
+    (multiple-value-bind (status body)
+        (call-action :post (duplicate-space-action) :form '(("source" . "website") ("name" . "website-copy")))
+      (ok (= status 200))
+      (ok (search "<div id=\"spaces\">" body))
+      (ok (search ">website-copy</span>" body))
+      (ng (search " open" body) "every dialog in it closed")
+      (ok (search "Space website duplicated as website-copy." body)))
+    (ok (equal (mapcar #'model-name (schema-models (load-schema "website-copy")))
+               (mapcar #'model-name (schema-models (load-schema "website"))))
+        "with the space's models"))
+  (testing "a taken or bad name stays in the open dialog, and says why"
+    (multiple-value-bind (status body)
+        (call-action :post (duplicate-space-action) :form '(("source" . "website") ("name" . "website-copy")))
+      (ok (= status 422))
+      (ok (search "<p id=\"duplicate-error-website\"" body) "the dialog's error line, drawn again")
+      (ng (search "<dialog" body))
+      (ok (search "already exists" body)))
+    (ok (search "lowercase letters"
+                (nth-value 1 (call-action :post (duplicate-space-action)
+                                          :form '(("source" . "website") ("name" . "Not A Slug")))))))
+  (testing "an unknown space is not duplicated"
+    (multiple-value-bind (status body)
+        (call-action :post (duplicate-space-action) :form '(("source" . "ghost") ("name" . "ghost-copy")))
+      (ok (= status 404))
+      (ok (search "<p id=\"duplicate-error-ghost\"" body))
+      (ok (search "Space not found." body)))
+    (ng (find-space "ghost-copy")))
+  (remove-space "website-copy"))
 
 (defun ids-in (html)
   (loop :with marker := " id=\""

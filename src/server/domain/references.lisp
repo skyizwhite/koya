@@ -3,7 +3,10 @@
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:koya-core/schema
                 #:schema-models #:schema-model #:model-name #:model-fields #:field-type #:field-option
-                #:field-fields #:field-row-kinds #:custom-field-name #:custom-field-fields #:field-value #:row-kind)
+                #:field-fields #:field-row-kinds #:custom-field-name #:custom-field-fields #:field-value #:row-kind
+                #:map-data-fields)
+  (:import-from #:koya-server/domain/media #:media-id #:media-path)
+  (:import-from #:cl-ppcre #:create-scanner #:quote-meta-chars #:regex-replace-all)
   (:import-from #:koya-server/domain/content
                 #:content-model #:content-published #:content-draft #:content-published-p #:content-draft-p
                 #:content-id #:content-label)
@@ -11,7 +14,8 @@
            #:referrers
            #:refers-p
            #:media-fields
-           #:mentioned-ids))
+           #:mentioned-ids
+           #:media-mover))
 (in-package #:koya-server/domain/references)
 
 (defun matching (fields predicate)
@@ -97,3 +101,29 @@
           (let ((ma (model-name (getf a :model))) (mb (model-name (getf b :model))))
             (or (string< ma mb)
                 (and (string= ma mb) (string-lessp (getf a :label) (getf b :label))))))))
+
+(defun media-mover (moves)
+  (let ((ids (make-hash-table :test 'equal))
+        (paths (make-hash-table :test 'equal)))
+    (loop :for (old . new) :in moves
+          :do (setf (gethash (media-id old) ids) (media-id new)
+                    (gethash (media-path old) paths) (media-path new)))
+    (let ((scanner (and moves (create-scanner (format nil "~{~a~^|~}"
+                                                      (mapcar (lambda (move) (quote-meta-chars (media-path (car move))))
+                                                              moves))))))
+      (flet ((moved-id (id) (if (stringp id) (gethash id ids id) id))
+             (moved-paths (html)
+               (if scanner
+                   (regex-replace-all scanner html (lambda (path) (gethash path paths path)) :simple-calls t)
+                   html)))
+        (lambda (model data)
+          (map-data-fields (model-fields model) data
+                           (lambda (field value found object outer)
+                             (declare (ignore outer))
+                             (when found
+                               (case (field-type field)
+                                 (:media (setf (field-value object field)
+                                               (if (array-p value) (map 'vector #'moved-id value) (moved-id value))))
+                                 (:richtext (when (stringp value)
+                                              (setf (field-value object field) (moved-paths value))))))
+                             object)))))))

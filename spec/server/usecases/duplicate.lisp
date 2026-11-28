@@ -1,0 +1,168 @@
+(defpackage #:koya-spec/server/usecases/duplicate
+  (:use #:cl #:rove)
+  (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
+  (:import-from #:koya-server/infra/db/migrations #:migrate)
+  (:import-from #:koya-server/domain/errors #:conflict #:invalid-input #:not-found)
+  (:import-from #:koya-server/usecases/spaces #:create-space #:remove-space)
+  (:import-from #:koya-server/usecases/duplicate #:duplicate-space)
+  (:import-from #:koya-server/usecases/schema #:replace-schema)
+  (:import-from #:koya-server/usecases/contents #:create #:update-draft)
+  (:import-from #:koya-server/usecases/keys
+                #:create-delivery-key #:create-management-key #:list-delivery-keys #:list-management-keys
+                #:space-for-delivery-key)
+  (:import-from #:koya-server/usecases/media #:store-upload)
+  (:import-from #:koya-server/usecases/ports/spaces
+                #:find-space #:find-model #:load-schema #:space-webhooks #:space-webhook-secret)
+  (:import-from #:koya-server/usecases/ports/contents #:list-revisions)
+  (:import-from #:koya-server/usecases/ports/media #:list-media #:media-file-path #:delete-media-file)
+  (:import-from #:koya-server/usecases/ports/deploys #:list-deploys)
+  (:import-from #:koya-server/domain/deploy #:deploy-by)
+  (:import-from #:koya-server/domain/content
+                #:content-id #:content-status #:content-published #:content-draft #:content-draft-key
+                #:content-created-at #:content-space)
+  (:import-from #:koya-server/domain/revision #:revision-event #:revision-data #:revision-by)
+  (:import-from #:koya-server/domain/media
+                #:media-id #:media-space #:media-mime #:media-filename #:media-alt)
+  (:import-from #:koya-server/usecases/actor #:*actor*)
+  (:import-from #:koya-core/schema
+                #:make-schema #:make-model #:make-field #:make-custom-field #:make-webhook
+                #:schema-models #:model-name #:webhook-url)
+  (:import-from #:koya-core/data #:data-equal)
+  (:import-from #:access #:access)
+  (:import-from #:koya-spec/server/stored #:stored-content)
+  (:import-from #:koya-spec/server/usecases/media #:png-bytes #:*media-root*)
+  (:import-from #:koya-spec/server/threads #:at-once)
+  (:import-from #:koya-spec/server/logs #:logged))
+(in-package #:koya-spec/server/usecases/duplicate)
+
+(setup
+  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring *media-root*))
+  (connect-db ":memory:")
+  (migrate))
+
+(teardown
+  (disconnect-db))
+
+(defun source-schema ()
+  (make-schema :webhooks (list (make-webhook "site" "https://site.test/hook"))
+               :custom-fields (list (make-custom-field "figure" (list (make-field :image :media))))
+               :models (list (make-model "tag" :list (list (make-field :name :text)))
+                             (make-model "post" :list (list (make-field :title :text)
+                                                            (make-field :cover :media)
+                                                            (make-field :gallery :media :many t)
+                                                            (make-field :body :richtext)
+                                                            (make-field :tags :reference :model "tag" :many t)
+                                                            (make-field :blocks :repeater :custom-fields '(figure)))
+                                         :label :title :history t))))
+
+(defun file-bytes (media)
+  (alexandria:read-file-into-byte-vector (media-file-path (media-space media) (media-id media) (media-mime media))))
+
+(defun body-with (space media)
+  (format nil "<p><img src=\"/media/~a/~a.png\"></p>" space (media-id media)))
+
+(deftest a-space-is-duplicated-with-everything-but-its-keys
+  (let ((*actor* "owner"))
+    (create-space "site")
+    (replace-schema "site" (source-schema))
+    (let* ((cover (store-upload "site" (png-bytes 4 5) :filename "cover.png" :alt "A cover"))
+           (other (store-upload "site" (png-bytes 2 2) :filename "other.png"))
+           (tag (content-id (create "site" (find-model "site" "tag") (list :name "lisp") :publish t)))
+           (post (content-id (create "site" (find-model "site" "post")
+                                     (list :title "Old" :cover (media-id cover)
+                                           :gallery (vector (media-id cover) (media-id other))
+                                           :tags (vector tag)
+                                           :blocks (vector (list :field-id "figure" :image (media-id other))))
+                                     :publish t)))
+           (delivery-key (create-delivery-key "site" :label "site")))
+      (create-management-key "site" :label "repl")
+      (update-draft "site" (find-model "site" "post") post
+                    (list :title "New" :cover (media-id cover) :body (body-with "site" cover))
+                    :replace t)
+      (let ((log (logged (lambda () (ok (string= (duplicate-space "site" "site-copy") "site-copy")
+                                        "it answers the new space's name")))))
+        (ok (search "[INFO ] <KOYA.SPACES>: space site duplicated as site-copy" log) "and is logged"))
+      (testing "the copy has the schema and its webhooks"
+        (ok (equal (mapcar #'model-name (schema-models (load-schema "site-copy"))) '("tag" "post")))
+        (ok (equal (mapcar #'webhook-url (space-webhooks "site-copy")) '("https://site.test/hook"))))
+      (testing "but its own webhook secret, so a receiver of the source's webhooks refuses its"
+        (ok (space-webhook-secret "site-copy"))
+        (ng (string= (space-webhook-secret "site-copy") (space-webhook-secret "site"))))
+      (testing "and no keys: the source's keys still open the source alone"
+        (ok (null (list-delivery-keys "site-copy")))
+        (ok (null (list-management-keys "site-copy")))
+        (ok (string= (space-for-delivery-key delivery-key) "site"))
+        (ok (= 1 (length (list-delivery-keys "site"))) "and the source keeps them"))
+      (testing "its media are copies, under ids of their own, with their files"
+        (let ((copies (list-media "site-copy")))
+          (ok (= 2 (length copies)))
+          (ok (null (intersection (mapcar #'media-id copies) (list (media-id cover) (media-id other))
+                                  :test #'string=)))
+          (let ((cover-copy (find "cover.png" copies :key #'media-filename :test #'string=)))
+            (ok (string= (media-alt cover-copy) "A cover"))
+            (ok (equalp (file-bytes cover-copy) (png-bytes 4 5))))
+          (ok (= 2 (length (list-media "site"))) "and the source keeps its own")))
+      (testing "its contents keep their ids, state and dates, and point at the copies"
+        (let* ((copies (list-media "site-copy"))
+               (cover-copy (find "cover.png" copies :key #'media-filename :test #'string=))
+               (other-copy (find "other.png" copies :key #'media-filename :test #'string=))
+               (source (stored-content "site" post))
+               (copy (stored-content "site-copy" post)))
+          (ok (stored-content "site-copy" tag))
+          (ok (string= (content-space copy) "site-copy"))
+          (ok (string= (content-status copy) "published+draft"))
+          (ok (string= (content-created-at copy) (content-created-at source)))
+          (ok (string= (access (content-published copy) :title) "Old"))
+          (ok (string= (access (content-draft copy) :title) "New"))
+          (ok (data-equal (access (content-published copy) :tags) (vector tag)) "a reference still finds its content")
+          (ok (string= (access (content-published copy) :cover) (media-id cover-copy)))
+          (ok (data-equal (access (content-published copy) :gallery) (vector (media-id cover-copy) (media-id other-copy))))
+          (ok (string= (access (aref (access (content-published copy) :blocks) 0) :image) (media-id other-copy))
+              "inside a repeater's rows too")
+          (ok (string= (access (content-draft copy) :body) (body-with "site-copy" cover-copy))
+              "an image in rich text is the copy's")
+          (ok (string= (access (content-draft source) :body) (body-with "site" cover)) "and the source is as it was")
+          (ok (content-draft-key copy) "a draft still has a preview key")
+          (ng (string= (content-draft-key copy) (content-draft-key source)) "but not the source's")))
+      (testing "and their history, pointing at the copies as well"
+        (let ((cover-copy (find "cover.png" (list-media "site-copy") :key #'media-filename :test #'string=))
+              (history (list-revisions "site-copy" post)))
+          (ok (equal (mapcar #'revision-event history) (mapcar #'revision-event (list-revisions "site" post))))
+          (ok (equal (mapcar #'revision-by history) '("owner" "owner")) "each named for who wrote it")
+          (ok (string= (access (revision-data (first history)) :body) (body-with "site-copy" cover-copy)))))
+      (testing "the copy is in its deploy log, named for whoever made it"
+        (ok (equal (mapcar (lambda (d) (deploy-by d)) (list-deploys "site-copy"))
+                   '("owner"))))
+      (remove-space "site-copy")
+      (remove-space "site"))))
+
+(deftest a-space-is-duplicated-only-under-a-free-good-name
+  (create-space "site")
+  (create-space "taken")
+  (ok (signals (duplicate-space "site" "taken") 'conflict) "a space of that name exists")
+  (ok (signals (duplicate-space "site" "site") 'conflict) "the source's own name is taken too")
+  (ok (signals (duplicate-space "site" "Not A Slug") 'invalid-input))
+  (ok (signals (duplicate-space "ghost" "ghost-copy") 'not-found) "there is nothing to duplicate")
+  (ng (find-space "ghost-copy"))
+  (ok (string= (duplicate-space "site" " Site-Two ") "site-two") "a name is trimmed and lowercased as a new space's is")
+  (dolist (space '("site" "taken" "site-two")) (remove-space space)))
+
+(deftest a-duplicate-that-fails-leaves-nothing-behind
+  (create-space "site")
+  (replace-schema "site" (source-schema))
+  (let ((kept (store-upload "site" (png-bytes 2 2) :filename "kept.png"))
+        (lost (store-upload "site" (png-bytes 3 3) :filename "lost.png")))
+    (delete-media-file "site" (media-id lost) (media-mime lost))
+    (ok (signals (duplicate-space "site" "site-copy") 'conflict) "a media file missing from the library stops it")
+    (ng (find-space "site-copy"))
+    (ng (uiop:directory-files (merge-pathnames "site-copy/" *media-root*))
+        "and no file it copied is left")
+    (ok (equalp (file-bytes kept) (png-bytes 2 2)) "the source's files are untouched"))
+  (remove-space "site"))
+
+(deftest a-space-duplicated-twice-at-once-is-made-once
+  (create-space "site")
+  (let ((outcomes (at-once 4 (lambda () (duplicate-space "site" "site-copy")))))
+    (ok (= (count "site-copy" outcomes :test #'equal) 1))
+    (ok (= (count-if (lambda (o) (typep o 'conflict)) outcomes) 3)))
+  (dolist (space '("site" "site-copy")) (remove-space space)))
