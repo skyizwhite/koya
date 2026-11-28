@@ -68,7 +68,13 @@
                 :created-at (content-created-at content) :updated-at (content-updated-at content)
                 :published-at (content-published-at content) :revised-at (content-revised-at content)))
 
+(defun check-media-unchanged (source moves)
+  (unless (equal (sort (mapcar #'media-id (space-media source)) #'string<)
+                 (sort (mapcar (lambda (move) (media-id (car move))) moves) #'string<))
+    (fail 'conflict (format nil "The media of ~a changed while they were copied; try again" source))))
+
 (defun copy-contents (source space schema moves)
+  (check-media-unchanged source moves)
   (let ((move (media-mover moves)))
     (loop :for (nil . m) :in moves
           :unless (insert-media space (media-id m) :filename (media-filename m) :mime (media-mime m)

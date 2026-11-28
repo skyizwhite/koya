@@ -15,7 +15,8 @@
   (:import-from #:koya-server/usecases/ports/spaces
                 #:find-space #:find-model #:load-schema #:space-webhooks #:space-webhook-secret)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents #:list-revisions)
-  (:import-from #:koya-server/usecases/ports/media #:list-media #:media-file-path #:delete-media-file)
+  (:import-from #:koya-server/usecases/ports/media
+                #:list-media #:media-file-path #:delete-media-file #:copy-media-file)
   (:import-from #:koya-server/usecases/ports/deploys #:list-deploys)
   (:import-from #:koya-server/domain/deploy #:deploy-by)
   (:import-from #:koya-server/domain/content
@@ -275,4 +276,38 @@
     (ok (equal (mapcar #'pathname-name (uiop:directory-files (merge-pathnames "dev/" *media-root*)))
                (list (media-id kept)))
         "and no file it copied is left"))
+  (dolist (space '("dev" "site")) (remove-space space)))
+
+(defvar *while-copying* nil)
+
+(defmethod copy-media-file :after (space id mime to-space to-id)
+  (declare (ignore space id mime to-space to-id))
+  (let ((write *while-copying*))
+    (setf *while-copying* nil)
+    (when write (funcall write))))
+
+(defun upload-and-use-in (space)
+  (lambda ()
+    (let ((late (store-upload space (png-bytes 3 3) :filename "late.png")))
+      (create space (find-model space "post") (list :title "Late" :cover (media-id late))))))
+
+(deftest media-added-to-the-source-while-its-files-are-copied-stop-the-copy
+  (create-space "site")
+  (replace-schema "site" (source-schema))
+  (store-upload "site" (png-bytes 2 2) :filename "early.png")
+  (testing "a duplicate"
+    (let ((*while-copying* (upload-and-use-in "site")))
+      (ok (signals (duplicate-space "site" "dev") 'conflict)
+          "rather than leave a content of the copy pointing at the source's media"))
+    (ng (find-space "dev"))
+    (ng (uiop:directory-files (merge-pathnames "dev/" *media-root*)) "and no file it copied is left")
+    (ok (string= (duplicate-space "site" "dev" :sync t) "dev") "and done again, it takes them all")
+    (ok (equal (sort (mapcar #'media-filename (list-media "dev")) #'string<) '("early.png" "late.png"))))
+  (testing "a sync"
+    (let ((post (content-id (create "dev" (find-model "dev" "post") (list :title "Dev only"))))
+          (*while-copying* (upload-and-use-in "site")))
+      (ok (signals (sync-space "dev") 'conflict))
+      (ok (stored-content "dev" post) "and the copy is as it was")
+      (ok (= 2 (length (list-media "dev"))))
+      (ok (= 2 (length (uiop:directory-files (merge-pathnames "dev/" *media-root*)))) "with only its own files")))
   (dolist (space '("dev" "site")) (remove-space space)))

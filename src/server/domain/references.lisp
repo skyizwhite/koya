@@ -5,7 +5,7 @@
                 #:schema-models #:schema-model #:model-name #:model-fields #:field-type #:field-option
                 #:field-fields #:field-row-kinds #:custom-field-name #:custom-field-fields #:field-value #:row-kind
                 #:map-data-fields)
-  (:import-from #:koya-server/domain/media #:media-id #:media-path)
+  (:import-from #:koya-server/domain/media #:media-id #:media-space #:media-path #:media-path-prefix)
   (:import-from #:cl-ppcre #:create-scanner #:quote-meta-chars #:regex-replace-all)
   (:import-from #:koya-server/domain/content
                 #:content-model #:content-published #:content-draft #:content-published-p #:content-draft-p
@@ -108,9 +108,9 @@
     (loop :for (old . new) :in moves
           :do (setf (gethash (media-id old) ids) (media-id new)
                     (gethash (media-path old) paths) (media-path new)))
-    (let ((scanner (and moves (create-scanner (format nil "~{~a~^|~}"
-                                                      (mapcar (lambda (move) (quote-meta-chars (media-path (car move))))
-                                                              moves))))))
+    (let ((scanner (and moves (create-scanner
+                               (format nil "~a[0-9A-Za-z]+\\.[a-z]+"
+                                       (quote-meta-chars (media-path-prefix (media-space (car (first moves))))))))))
       (flet ((moved-id (id) (if (stringp id) (gethash id ids id) id))
              (moved-paths (html)
                (if scanner

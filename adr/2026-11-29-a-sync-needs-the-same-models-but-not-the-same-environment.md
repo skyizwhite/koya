@@ -19,8 +19,8 @@ environments.
 - What a site's environment sets, or what does not change whether a stored
   content fits, is not compared: webhooks, a model's preview and public URLs,
   its label and whether it keeps a history, a field's help text, a boolean's
-  default, which only a new content takes, the order of a select's options and
-  of models and fields, and a custom field no model uses.
+  default, which only a new content takes, the order of a select's options, of
+  a repeater's kinds of row and of models and fields, and a custom field no model uses.
 - The comparison is the deploy's diff with those changes left out, so a
   difference reads as a deploy would name it.
 - A model of the copy that keeps no history takes none from its origin.

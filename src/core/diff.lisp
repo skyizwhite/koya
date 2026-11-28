@@ -193,7 +193,7 @@
 (defun content-options (options)
   (loop :for (key value) :on options :by #'cddr
         :unless (member key '(:help :default))
-          :append (list key (if (eq key :options) (sort (copy-list value) #'string<) value))))
+          :append (list key (if (member key '(:options :custom-fields)) (sort (copy-list value) #'string<) value))))
 
 (defun content-change-p (change)
   (case (getf change :op)

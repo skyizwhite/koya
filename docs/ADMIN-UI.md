@@ -88,7 +88,8 @@ under its name, and is where they are made, duplicated and deleted.
   made for a second environment, such as a site's development, with keys of
   its own. The name is checked as **New space** checks it, and a name already
   taken is refused in the dialog. A media file missing from the library stops
-  it, and nothing is made. The copy's deploy log starts with one deploy, named
+  it, and nothing is made; so does a media added to or deleted from the source
+  while its files are copied, and duplicating again takes it. The copy's deploy log starts with one deploy, named
   for whoever duplicated it, and its webhook log is empty. Nothing is sent to
   the webhooks. **Enable sync** in the dialog makes the source the copy's
   origin, which the copy can take contents from again (see
@@ -144,16 +145,17 @@ A content or media only the space had is gone, with its file. History is taken
 only for a model of the space that keeps one. The space's models, webhooks,
 webhook secret, keys and logs stay as they are, nothing is sent to the
 webhooks, and the origin is not changed. It is all done in one step: if
-anything stops it, such as a media file missing from the origin's library, the
-space is left as it was.
+anything stops it, such as a media file missing from the origin's library or a
+media added to the origin while its files are copied, the space is left as it
+was.
 
 The button is on only while the two spaces' models hold the same contents:
 the same models of the same kinds, with the same fields of the same types and
 options, custom fields included where a model uses them. What a site's
 environment sets is not compared: webhooks, a model's preview and public URLs,
 its label and whether it keeps a history, a field's help text, a boolean's
-default, which only a new content takes, the order of a select's options, and
-the order of models and fields. While they
+default, which only a new content takes, the order of a select's options and
+of the kinds of row a repeater takes, and the order of models and fields. While they
 differ, the button's tooltip lists each difference as a deploy names it, from
 the space towards its origin.
 
