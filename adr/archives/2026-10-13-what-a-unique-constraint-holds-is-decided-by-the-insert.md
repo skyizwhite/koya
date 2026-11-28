@@ -1,5 +1,7 @@
 # What a unique constraint holds is decided by the insert
 
+Superseded by adr/2026-11-29-a-unique-constraint-is-decided-by-the-insert.md
+
 *2026-10-13*
 
 ## Context

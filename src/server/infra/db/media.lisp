@@ -21,7 +21,7 @@
 (defmethod insert-media (space id &key filename mime size width height (alt "") created-at)
   (let ((row (fetch-one "INSERT INTO media (id, space, filename, mime, size, width, height, alt, created_at)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                         ON CONFLICT (id) DO NOTHING
+                         ON CONFLICT (space, id) DO NOTHING
                          RETURNING *"
                         id space filename mime size width height alt (or created-at (now-iso)))))
     (and row (row->media row))))

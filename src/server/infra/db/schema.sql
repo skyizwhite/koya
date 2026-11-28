@@ -37,8 +37,8 @@ CREATE TABLE management_keys (
   key_hash TEXT NOT NULL UNIQUE,
   label TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL);
-CREATE TABLE media (
-  id TEXT PRIMARY KEY,
+CREATE TABLE "media" (
+  id TEXT NOT NULL,
   space TEXT NOT NULL REFERENCES spaces(name) ON DELETE CASCADE,
   filename TEXT NOT NULL,
   mime TEXT NOT NULL,
@@ -46,7 +46,8 @@ CREATE TABLE media (
   width INTEGER,
   height INTEGER,
   alt TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL);
+  created_at TEXT NOT NULL,
+  PRIMARY KEY (space, id));
 CREATE TABLE models (
   space TEXT NOT NULL REFERENCES spaces(name) ON DELETE CASCADE,
   name TEXT NOT NULL,

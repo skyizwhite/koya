@@ -2,7 +2,6 @@
   (:use #:cl)
   (:import-from #:koya-server/domain/errors #:fail #:conflict)
   (:import-from #:koya-server/domain/key #:new-webhook-secret)
-  (:import-from #:koya-server/domain/id #:new-id)
   (:import-from #:koya-server/domain/content
                 #:make-content #:content-id #:content-model #:content-status
                 #:content-published #:content-draft #:content-draft-key
@@ -40,24 +39,26 @@
   (unless (media-file-exists-p (media-space media) (media-id media) (media-mime media))
     (fail 'conflict (format nil "The file of ~a (~a) is missing from the media library"
                             (media-filename media) (media-id media))))
-  (loop :for id := (new-id)
-        :when (copy-media-file (media-space media) (media-id media) (media-mime media) space id)
-          :return (make-media :id id :space space :filename (media-filename media) :mime (media-mime media)
-                              :size (media-size media) :width (media-width media) :height (media-height media)
-                              :alt (media-alt media) :created-at (media-created-at media))))
+  (values (make-media :id (media-id media) :space space :filename (media-filename media) :mime (media-mime media)
+                      :size (media-size media) :width (media-width media) :height (media-height media)
+                      :alt (media-alt media) :created-at (media-created-at media))
+          (copy-media-file (media-space media) (media-id media) (media-mime media) space (media-id media))))
 
 (defun call-with-copied-media (source space function)
   (let ((moves '())
+        (written '())
         (done nil))
     (unwind-protect
          (progn
            (dolist (media (space-media source))
-             (push (cons media (copied-media media space)) moves))
+             (multiple-value-bind (copy new) (copied-media media space)
+               (push (cons media copy) moves)
+               (when new (push copy written))))
            (multiple-value-prog1 (funcall function (reverse moves))
              (setf done t)))
       (unless done
-        (loop :for (nil . m) :in moves
-              :do (delete-media-file space (media-id m) (media-mime m)))))))
+        (dolist (m written)
+          (delete-media-file space (media-id m) (media-mime m)))))))
 
 (defun copied-content (content space model move)
   (make-content :id (content-id content) :space space :model (content-model content)
@@ -75,12 +76,11 @@
 
 (defun copy-contents (source space schema moves)
   (check-media-unchanged source moves)
-  (let ((move (media-mover moves)))
+  (let ((move (media-mover source space)))
     (loop :for (nil . m) :in moves
-          :unless (insert-media space (media-id m) :filename (media-filename m) :mime (media-mime m)
-                                                   :size (media-size m) :width (media-width m) :height (media-height m)
-                                                   :alt (media-alt m) :created-at (media-created-at m))
-            :do (fail 'conflict (format nil "Media ~a is already in another space; try again" (media-id m))))
+          :do (insert-media space (media-id m) :filename (media-filename m) :mime (media-mime m)
+                                               :size (media-size m) :width (media-width m) :height (media-height m)
+                                               :alt (media-alt m) :created-at (media-created-at m)))
     (dolist (content (space-contents source))
       (let* ((model (schema-model schema (content-model content)))
              (copy (copied-content content space model move)))
@@ -130,14 +130,17 @@
 (defun sync-space (space)
   (resolve-space space)
   (let* ((origin (syncable-origin space))
-         (cleared (call-with-copied-media
-                   origin space
-                   (lambda (moves)
-                     (with-transaction
-                       (syncable-origin space)
-                       (prog1 (clear-contents space)
-                         (copy-contents origin space (load-schema space) moves)))))))
-    (dolist (m cleared)
+         (gone (call-with-copied-media
+                origin space
+                (lambda (moves)
+                  (with-transaction
+                    (syncable-origin space)
+                    (let ((cleared (clear-contents space)))
+                      (copy-contents origin space (load-schema space) moves)
+                      (remove-if (lambda (m) (find (media-id m) moves :key (lambda (move) (media-id (car move)))
+                                                                      :test #'string=))
+                                 cleared)))))))
+    (dolist (m gone)
       (delete-media-file space (media-id m) (media-mime m)))
     (log-info :koya.spaces "space ~a synced from ~a" space origin)
     origin))

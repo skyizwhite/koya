@@ -291,7 +291,8 @@ WebP is stored without its metadata (EXIF, XMP, text): the camera, the time and
 the GPS position are gone, and only the orientation and the colour profile stay.
 The pixels are not touched. The answer is `{"media": [...]}`; put a media object's `id` in a `media` field. A media's
 id is made by the server: 12 lowercase letters and digits, drawn at random and
-unique across spaces; one from before is a 26-character ULID. A media still
+unique within its space, as a content's is; one from before is a 26-character
+ULID. A duplicated or synced space keeps the media ids of the space it copies. A media still
 used by a content, in a `media` or `richtext` field of the current schema (one
 inside a custom field or a repeater's rows too), cannot be deleted (`409 in_use`); a value left in a
 field a deploy removed does not count.
