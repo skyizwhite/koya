@@ -185,7 +185,8 @@ it is stale.
 Ids are ULIDs, but a content's and a media's id is 12 lowercase letters and
 digits, koya's to make (one from before is a ULID, or for a content the id it
 was created with; a space imported from an archive keeps the archive's ids,
-and a duplicated or synced space its source's content ids, with new media ids). A model's fields are not columns: they are keys in the JSON, so
+and a duplicated or synced space its source's ids). Both ids belong to their
+space, so another space may hold the same one. A model's fields are not columns: they are keys in the JSON, so
 changing a schema never changes a table.
 
 The stores write SQL as text. Where a query is put together from parts — a
