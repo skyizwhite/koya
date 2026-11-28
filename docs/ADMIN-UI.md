@@ -81,9 +81,8 @@ under its name, and is where they are made, duplicated and deleted.
 - **Duplicate** asks for the new space's name, offering
   `<space>-copy`, and makes a space of that name with the source's models and
   webhooks, every content under the same id with its draft, dates and history,
-  and a copy of each media file. A media copy has an id of its own, and every
-  media field and rich text image of the copy, in its history too, points at
-  the copy. The keys are not copied, and the copy has its own webhook secret
+  and a copy of each media file under the same id. Every rich text image of
+  the copy, in its history too, points at the copy's file. The keys are not copied, and the copy has its own webhook secret
   and new preview keys, so nothing that opens the source opens the copy: it is
   made for a second environment, such as a site's development, with keys of
   its own. The name is checked as **New space** checks it, and a name already
@@ -109,8 +108,8 @@ under its name, and is where they are made, duplicated and deleted.
   over 100 MB or a media file over the upload limit, and one whose entries are
   not the size their headers say. Every content is checked as creating it would
   be — it must fit its model, its ids and unique values must not repeat, and its
-  timestamps need a date, a time and a zone (they are kept in UTC) — and a media
-  or key that another space already holds is refused; the first problem is named
+  timestamps need a date, a time and a zone (they are kept in UTC) — and a key
+  that another space already holds is refused; the first problem is named
   and nothing changes. Each version in a content's history keeps what fits its
   model's fields' types: a key that is not a field, a value not of its field's
   type, several values under a field that cannot hold several and a row of a
@@ -139,9 +138,11 @@ A space duplicated with **Enable sync** shows *fork of* its origin beside its
 name, linking to the origin's page, and has a **Sync** button between **Keys**
 and **Export**. Sync asks first, then replaces every content of the
 space, with its drafts, dates and history, and its media by those of its
-origin, as a duplicate copies them: a content keeps its id, a media copy has an
-id of its own that the contents point at, and each draft has a new preview key.
-A content or media only the space had is gone, with its file. History is taken
+origin, as a duplicate copies them: a content and a media keep their ids, so a
+media's URL is the origin's but for the space's name and stays the same from
+one sync to the next, and each draft has a new preview key. Only a media file
+the space does not have yet is copied. A content or media the origin does not
+hold is gone, with its file. History is taken
 only for a model of the space that keeps one. The space's models, webhooks,
 webhook secret, keys and logs stay as they are, nothing is sent to the
 webhooks, and the origin is not changed. It is all done in one step: if

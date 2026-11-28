@@ -1,6 +1,6 @@
-# A copy syncs by taking its origin's contents whole
+# A sync replaces the copy's contents by its origin's
 
-*2026-11-29*
+*2026-11-29, restating a decision of the same day*
 
 ## Context
 
@@ -28,5 +28,5 @@ contents, or replace one side with the other.
 - A sync is one step that either takes everything or leaves the copy as it
   was, and needs no record of what changed on either side since the last one.
 - Writing in the copy is for trying things out: a sync overwrites it.
-- Each sync copies every media file again, under new ids, and gives each draft
-  a new preview key.
+- A sync gives each draft a new preview key, and copies only the media files
+  the copy does not have yet, under the ids they have in the origin.

@@ -237,7 +237,23 @@
                                       FROM webhook_deliveries)
                      WHERE n > 20)")
     (20
-     "ALTER TABLE spaces ADD COLUMN origin TEXT REFERENCES spaces(name) ON DELETE SET NULL")))
+     "ALTER TABLE spaces ADD COLUMN origin TEXT REFERENCES spaces(name) ON DELETE SET NULL")
+    (21
+     "CREATE TABLE media_by_space (
+        id TEXT NOT NULL,
+        space TEXT NOT NULL REFERENCES spaces(name) ON DELETE CASCADE,
+        filename TEXT NOT NULL,
+        mime TEXT NOT NULL,
+        size INTEGER NOT NULL,
+        width INTEGER,
+        height INTEGER,
+        alt TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        PRIMARY KEY (space, id))"
+     "INSERT INTO media_by_space (id, space, filename, mime, size, width, height, alt, created_at)
+        SELECT id, space, filename, mime, size, width, height, alt, created_at FROM media"
+     "DROP TABLE media"
+     "ALTER TABLE media_by_space RENAME TO media")))
 
 (defun drop-slug-options ()
   (dolist (row (fetch "SELECT space, name, definition FROM models"))
