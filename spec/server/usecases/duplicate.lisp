@@ -11,7 +11,7 @@
   (:import-from #:koya-server/usecases/keys
                 #:create-delivery-key #:create-management-key #:list-delivery-keys #:list-management-keys
                 #:space-for-delivery-key)
-  (:import-from #:koya-server/usecases/media #:store-upload)
+  (:import-from #:koya-server/usecases/media #:store-upload #:remove-media #:find-media)
   (:import-from #:koya-server/usecases/ports/spaces
                 #:find-space #:find-model #:load-schema #:space-webhooks #:space-webhook-secret)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents #:list-revisions)
@@ -96,16 +96,16 @@
         (ok (null (list-management-keys "site-copy")))
         (ok (string= (space-for-delivery-key delivery-key) "site"))
         (ok (= 1 (length (list-delivery-keys "site"))) "and the source keeps them"))
-      (testing "its media are copies, under ids of their own, with their files"
+      (testing "its media are copies under the same ids, with their files"
         (let ((copies (list-media "site-copy")))
           (ok (= 2 (length copies)))
-          (ok (null (intersection (mapcar #'media-id copies) (list (media-id cover) (media-id other))
-                                  :test #'string=)))
+          (ok (equal (sort (mapcar #'media-id copies) #'string<)
+                     (sort (list (media-id cover) (media-id other)) #'string<)))
           (let ((cover-copy (find "cover.png" copies :key #'media-filename :test #'string=)))
             (ok (string= (media-alt cover-copy) "A cover"))
             (ok (equalp (file-bytes cover-copy) (png-bytes 4 5))))
           (ok (= 2 (length (list-media "site"))) "and the source keeps its own")))
-      (testing "its contents keep their ids, state and dates, and point at the copies"
+      (testing "its contents keep their ids, state and dates, and their media"
         (let* ((copies (list-media "site-copy"))
                (cover-copy (find "cover.png" copies :key #'media-filename :test #'string=))
                (other-copy (find "other.png" copies :key #'media-filename :test #'string=))
@@ -123,11 +123,11 @@
           (ok (string= (access (aref (access (content-published copy) :blocks) 0) :image) (media-id other-copy))
               "inside a repeater's rows too")
           (ok (string= (access (content-draft copy) :body) (body-with "site-copy" cover-copy))
-              "an image in rich text is the copy's")
+              "an image in rich text is the copy's file")
           (ok (string= (access (content-draft source) :body) (body-with "site" cover)) "and the source is as it was")
           (ok (content-draft-key copy) "a draft still has a preview key")
           (ng (string= (content-draft-key copy) (content-draft-key source)) "but not the source's")))
-      (testing "and their history, pointing at the copies as well"
+      (testing "and their history, with its rich text pointing at the copy's files as well"
         (let ((cover-copy (find "cover.png" (list-media "site-copy") :key #'media-filename :test #'string=))
               (history (list-revisions "site-copy" post)))
           (ok (equal (mapcar #'revision-event history) (mapcar #'revision-event (list-revisions "site" post))))
@@ -169,6 +169,10 @@
     (ok (= (count "site-copy" outcomes :test #'equal) 1))
     (ok (= (count-if (lambda (o) (typep o 'conflict)) outcomes) 3)))
   (dolist (space '("site" "site-copy")) (remove-space space)))
+
+(defvar *while-copying* nil)
+
+(defvar *copied* 0)
 
 (defun copy-schema (&key (more nil))
   (make-schema :webhooks (list (make-webhook "dev" "https://dev.test/hook"))
@@ -217,10 +221,10 @@
           (ok (string= (access (content-draft (stored-content "dev" first-post)) :title) "Changed on site")
               "and what the copy changed is the origin's again")
           (ok (string= (access (content-published (stored-content "dev" second-post)) :title) "Second")))
-        (testing "its media are copies of the origin's, and its own are gone with their files"
+        (testing "its media are copies of the origin's under their ids, and its own are gone with their files"
           (let ((cover-copy (media-named "dev" "cover.png")))
             (ok (equal (mapcar #'media-filename (list-media "dev")) '("cover.png")))
-            (ng (string= (media-id cover-copy) (media-id cover)))
+            (ok (string= (media-id cover-copy) (media-id cover)))
             (ok (equalp (file-bytes cover-copy) (png-bytes 4 5)))
             (ng (probe-file (media-file-path "dev" (media-id old-media) (media-mime old-media))))
             (ok (string= (access (content-draft (stored-content "dev" first-post)) :cover) (media-id cover-copy)))
@@ -237,8 +241,19 @@
           (ok (equal (mapcar #'media-filename (list-media "site")) '("cover.png")))
           (ok (string= (access (content-draft (stored-content "site" first-post)) :title) "Changed on site")))
         (destroy "site" (find-model "site" "post") second-post)
+        (let ((other (store-upload "site" (png-bytes 6 6) :filename "other.png")))
+          (setf *copied* 0)
+          (sync-space "dev")
+          (ng (stored-content "dev" second-post) "a content the origin removed goes from the copy at the next sync")
+          (ok (= *copied* 1) "and only a file the copy does not have yet is copied")
+          (ok (equal (sort (mapcar #'media-filename (list-media "dev")) #'string<) '("cover.png" "other.png")))
+          (ok (equalp (file-bytes (media-named "dev" "other.png")) (png-bytes 6 6)))
+          (remove-media (find-media "site" (media-id other))))
         (sync-space "dev")
-        (ng (stored-content "dev" second-post) "a content the origin removed goes from the copy at the next sync")))
+        (ng (probe-file (media-file-path "dev" (media-id old-media) "image/png")))
+        (ok (equal (mapcar #'pathname-name (uiop:directory-files (merge-pathnames "dev/" *media-root*)))
+                   (list (media-id cover)))
+            "a media the origin removed goes from the copy with its file")))
     (dolist (space '("dev" "site")) (remove-space space))))
 
 (deftest a-copy-syncs-only-while-its-models-are-its-origins
@@ -278,13 +293,14 @@
         "and no file it copied is left"))
   (dolist (space '("dev" "site")) (remove-space space)))
 
-(defvar *while-copying* nil)
-
-(defmethod copy-media-file :after (space id mime to-space to-id)
+(defmethod copy-media-file :around (space id mime to-space to-id)
   (declare (ignore space id mime to-space to-id))
-  (let ((write *while-copying*))
+  (let ((copied (call-next-method))
+        (write *while-copying*))
+    (when copied (incf *copied*))
     (setf *while-copying* nil)
-    (when write (funcall write))))
+    (when write (funcall write))
+    copied))
 
 (defun upload-and-use-in (space)
   (lambda ()

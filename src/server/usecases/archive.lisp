@@ -295,10 +295,9 @@
                           (every (lambda (k) (apply #'insert-management-key space k)) management-keys))
                (fail "A key in the archive is already a key of another space"))
              (dolist (m media)
-               (unless (insert-media space (getf m :id) :filename (getf m :filename) :mime (getf m :mime)
-                                                       :size (getf m :size) :width (getf m :width) :height (getf m :height)
-                                                       :alt (getf m :alt) :created-at (getf m :created-at))
-                 (fail "Media ~a is already in another space" (getf m :id))))
+               (insert-media space (getf m :id) :filename (getf m :filename) :mime (getf m :mime)
+                                                :size (getf m :size) :width (getf m :width) :height (getf m :height)
+                                                :alt (getf m :alt) :created-at (getf m :created-at)))
              (loop :for (content revisions) :in contents
                    :do (apply #'insert-content content
                               (content-slugs (schema-model schema (content-model content)) content))

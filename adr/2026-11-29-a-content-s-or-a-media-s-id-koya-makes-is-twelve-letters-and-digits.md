@@ -1,6 +1,6 @@
-# An id koya makes for a content or a media is twelve letters and digits
+# A content's or a media's id koya makes is twelve letters and digits
 
-*2026-10-13, restating a decision of 2026-10-10*
+*2026-11-29, restating a decision of 2026-10-13*
 
 ## Context
 
@@ -20,18 +20,17 @@ misread and to mistype, and some tools fold case.
 
 - An id koya makes for a content or a media is 12 characters from the lowercase
   letters and the digits, chosen at random.
-- A content's id is drawn again when its space already holds it. A media's id is
-  drawn again when any space holds it, since a media id is unique across
-  spaces.
+- It is drawn again when its space already holds it, as both ids
+  [belong to their space](2026-11-29-a-media-id-belongs-to-its-space.md).
 - Ids from before stay as they were: ULIDs, or ids contents were created with.
   What reads a media id, a file's URL or an archive, takes both a short id and a
   ULID.
 
 ## Consequences
 
-- About 62 bits, 36^12 ids: with a million contents in a space, or a million
-  media in all, a draw comes out taken about once in five trillion, and a taken
-  one only means another draw.
+- About 62 bits, 36^12 ids: with a million contents or media in a space, a draw
+  comes out taken about once in five trillion, and a taken one only means
+  another draw.
 - Nothing is rewritten: an id from before keeps its shape, and every shape
   fits what an id may be.
 - An id no longer tells when it was made, and a list ordered by `id` is in the
