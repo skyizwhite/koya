@@ -32,6 +32,8 @@
   (testing "each space shows how many models and media it holds"
     (ok (= 200 (call-action :post (create-space-action) :form '(("name" . "counted")))))
     (let ((body (nth-value 1 (request :get "/"))))
+      (ok (search "<span class=\"font-semibold\">counted</span><span class=\"flex gap-x-4 text-sm text-muted\"><span>0 models</span>" body)
+          "under the name, on a line of their own")
       (ok (search ">0 models</span>" body))
       (ok (search ">0 media</span>" body)))
     (insert-media "counted" (new-id) :filename "a.png" :mime "image/png" :size 1)

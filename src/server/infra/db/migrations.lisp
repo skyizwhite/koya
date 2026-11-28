@@ -235,7 +235,9 @@
      "DELETE FROM webhook_deliveries
        WHERE id IN (SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY space ORDER BY id DESC) AS n
                                       FROM webhook_deliveries)
-                     WHERE n > 20)")))
+                     WHERE n > 20)")
+    (20
+     "ALTER TABLE spaces ADD COLUMN origin TEXT REFERENCES spaces(name) ON DELETE SET NULL")))
 
 (defun drop-slug-options ()
   (dolist (row (fetch "SELECT space, name, definition FROM models"))

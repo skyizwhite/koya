@@ -66,7 +66,7 @@ secret is the owner.
 ## Spaces
 
 The first page lists the spaces, each with its number of models and media files
-beside its name, and is where they are made, duplicated and deleted.
+under its name, and is where they are made, duplicated and deleted.
 
 ![The spaces, and where a new one is made](img/spaces.png)
 
@@ -90,7 +90,9 @@ beside its name, and is where they are made, duplicated and deleted.
   taken is refused in the dialog. A media file missing from the library stops
   it, and nothing is made. The copy's deploy log starts with one deploy, named
   for whoever duplicated it, and its webhook log is empty. Nothing is sent to
-  the webhooks.
+  the webhooks. **Enable sync** in the dialog makes the source the copy's
+  origin, which the copy can take contents from again (see
+  [A space](#a-space)). A copy whose origin is deleted has none.
 - **Delete** asks for `delete <space>` to be typed, and its **Delete space**
   button is on only while the text matches exactly. It removes the space with
   everything in it — models, contents, media, keys and the webhook log. It
@@ -131,6 +133,29 @@ opens its contents; an object model opens straight into its editor.
 **Export** downloads the whole space as a zip for **Import** on the spaces page.
 Keep the file as privately as the database: it holds every draft and the space's
 secrets.
+
+A space duplicated with **Enable sync** shows *fork of* its origin beside its
+name, linking to the origin's page, and has a **Sync** button between **Keys**
+and **Export**. Sync asks first, then replaces every content of the
+space, with its drafts, dates and history, and its media by those of its
+origin, as a duplicate copies them: a content keeps its id, a media copy has an
+id of its own that the contents point at, and each draft has a new preview key.
+A content or media only the space had is gone, with its file. History is taken
+only for a model of the space that keeps one. The space's models, webhooks,
+webhook secret, keys and logs stay as they are, nothing is sent to the
+webhooks, and the origin is not changed. It is all done in one step: if
+anything stops it, such as a media file missing from the origin's library, the
+space is left as it was.
+
+The button is on only while the two spaces' models hold the same contents:
+the same models of the same kinds, with the same fields of the same types and
+options, custom fields included where a model uses them. What a site's
+environment sets is not compared: webhooks, a model's preview and public URLs,
+its label and whether it keeps a history, a field's help text, a boolean's
+default, which only a new content takes, the order of a select's options, and
+the order of models and fields. While they
+differ, the button's tooltip lists each difference as a deploy names it, from
+the space towards its origin.
 
 Underneath, **Webhooks** shows every webhook of the space with its label, its URL
 and the models it covers — *all models*, or a few named ones. Webhooks are part

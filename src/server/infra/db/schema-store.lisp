@@ -21,7 +21,7 @@
   (:import-from #:koya-server/usecases/ports/spaces
                 #:load-schema #:save-schema #:list-spaces #:find-space #:insert-space
                 #:delete-space #:find-model #:space-webhooks #:space-webhook-secret
-                #:set-webhook-secret))
+                #:set-webhook-secret #:space-origin #:set-space-origin))
 (in-package #:koya-server/infra/db/schema-store)
 
 (defvar *schemas* (cons nil (make-hash-table :test 'equal)))
@@ -80,6 +80,12 @@
 
 (defmethod set-webhook-secret (space-name secret)
   (exec "UPDATE spaces SET webhook_secret = ? WHERE name = ?" secret space-name))
+
+(defmethod space-origin (space-name)
+  (fetch-value "SELECT origin FROM spaces WHERE name = ?" space-name))
+
+(defmethod set-space-origin (space-name origin)
+  (exec "UPDATE spaces SET origin = ? WHERE name = ?" origin space-name))
 
 (defmethod insert-space (name webhook-secret)
   (exec "INSERT INTO spaces (name, webhooks, webhook_secret, position, created_at)

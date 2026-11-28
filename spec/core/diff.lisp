@@ -8,7 +8,8 @@
                 #:tightened-change-p
                 #:format-change
                 #:change-path
-                #:destructive-change-p))
+                #:destructive-change-p
+                #:content-changes))
 (in-package #:koya-spec/core/diff)
 
 (defun schema-a ()
@@ -317,3 +318,51 @@
       (ok (search "page.blocks[heading].level (number)" (format-change (second changes))))))
   (testing "nothing changed is no change"
     (ng (diff-schemas (with-blocks '("heading")) (with-blocks '("heading"))))))
+
+(deftest content-changes-are-what-shapes-contents
+  (testing "what a space's site and environment set is left out"
+    (flet ((site (url hook label history help)
+             (make-schema :webhooks (and hook (list (make-webhook "site" hook)))
+                          :custom-fields (list (make-custom-field "seo" (list (make-field :title :text :help help))))
+                          :models (list (make-model "blog" :list (list (make-field :title :text :required t :help help)
+                                                                       (make-field :body :richtext)
+                                                                       (make-field :meta :custom :custom-field "seo"))
+                                                    :public-url url :preview-url url :label label :history history)))))
+      (ok (diff-schemas (site "https://a.test/{CONTENT_ID}" "https://a.test/hook" :title t "A")
+                        (site "https://b.test/{CONTENT_ID}" nil nil nil "B"))
+          "which a deploy counts as changes")
+      (ok (null (content-changes (site "https://a.test/{CONTENT_ID}" "https://a.test/hook" :title t "A")
+                                 (site "https://b.test/{CONTENT_ID}" nil nil nil "B")))
+          "webhooks, URLs, labels, history and help texts are not")))
+  (testing "what a content holds is counted"
+    (ok (equal (ops (content-changes (schema-a) (schema-b)))
+               (ops (remove :change-webhooks (diff-schemas (schema-a) (schema-b)) :key (lambda (c) (getf c :op)))))
+        "models and fields added, removed or retyped, and options changed")
+    (ok (equal (ops (content-changes (with-custom (seo-fields)) (with-custom (list (make-field :title :text :required t)))))
+               '(:change-field-options :change-field-options))
+        "inside custom fields too, where a model uses them")
+    (ok (equal (ops (content-changes (with-blocks '("heading")) (with-blocks '("heading" "body"))))
+               '(:change-field-options))
+        "and the kinds of row a repeater takes")
+    (ok (equal (ops (content-changes (schema-a)
+                                     (make-schema :models (list (make-model "post" :list
+                                                                            (list (make-field :title :text :required t)
+                                                                                  (make-field :body :richtext))
+                                                                            :was "blog")
+                                                                (make-model "about" :object (list (make-field :body :richtext)))))))
+               '(:rename-model))
+        "and a model under another name")
+    (ok (null (content-changes (with-custom (seo-fields) :used nil)
+                               (with-custom (seo-fields (make-field :image :media)) :used nil)))
+        "but not a custom field no model uses"))
+  (testing "what only a new content or the editor's order takes is left out"
+    (flet ((blog (options default)
+             (make-schema :models (list (make-model "blog" :list
+                                                    (list (make-field :category :select :options options)
+                                                          (make-field :flag :boolean :default default)))))))
+      (ok (diff-schemas (blog '("news" "tech") nil) (blog '("tech" "news") t)) "which a deploy counts")
+      (ok (null (content-changes (blog '("news" "tech") nil) (blog '("tech" "news") t)))
+          "a boolean's default and the order of a select's options are not")
+      (ok (equal (ops (content-changes (blog '("news" "tech") nil) (blog '("news" "tech" "life") nil)))
+                 '(:change-field-options))
+          "but the options a select takes are"))))

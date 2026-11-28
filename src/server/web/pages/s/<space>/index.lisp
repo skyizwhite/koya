@@ -4,32 +4,92 @@
                 #:schema-models #:schema-webhooks #:model-name #:model-kind
                 #:webhook-label #:webhook-url #:webhook-only)
   (:import-from #:koya-server/usecases/listing #:count-contents)
-  (:import-from #:koya-server/web/lib/http #:path-param)
+  (:import-from #:koya-server/web/lib/http
+                #:path-param #:param #:set-response-status #:send-to #:error-status)
   (:import-from #:koya-server/web/lib/urls #:model-url #:space-url #:deploys-url #:webhook-log-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
   (:import-from #:koya-server/web/ui/elements #:~empty-state)
   (:import-from #:koya-server/web/ui/icon #:~icon #:~model-icon)
   (:import-from #:koya-server/usecases/schema #:load-schema)
-  (:export #:@get))
+  (:import-from #:koya-server/usecases/spaces #:find-space)
+  (:import-from #:koya-server/usecases/duplicate #:sync-space #:space-sync)
+  (:import-from #:koya-core/diff #:format-change)
+  (:import-from #:koya-server/web/lib/binds #:submit)
+  (:import-from #:koya-server/web/ui/toast #:set-toast #:action-refusal)
+  (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-message)
+  (:import-from #:ningle-actions #:defaction)
+  (:export #:@get #:sync-space-action))
 (in-package #:koya-server/web/pages/s/<space>/index)
+
+(defcomp ~sync-error (&key message)
+  (hsx (p :id "sync-error" :class "mt-2 text-sm text-danger" message)))
+
+(defcomp ~sync-dialog (&key space origin)
+  (hsx
+   (dialog :id "sync-space" :closedby "any" :class "koya-dialog max-w-sm"
+     (form :n-on-submit.prevent (submit (sync-space-action :space space))
+       (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
+         (h2 :class "font-semibold" "Sync space")
+         (button :type "button" :commandfor "sync-space" :command "close" :class "btn btn-icon" :aria-label "Close"
+           (~icon :name :close)))
+       (div :class "px-4 py-4"
+         (p :class "text-sm"
+            "This replaces every content of " (strong space) ", with its history and media, by those of "
+            (strong origin) ". Its models, webhooks and keys stay as they are. Nothing is sent to the webhooks, "
+            "and it cannot be undone.")
+         (~sync-error))
+       (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
+         (button :type "button" :commandfor "sync-space" :command "close" :class "btn" "Cancel")
+         (button :type "submit" :class "btn btn-primary" (~icon :name :rotate) "Sync"))))))
+
+(defun sync-blocker (sync)
+  (let ((changes (getf sync :changes)))
+    (and changes
+         (format nil "Its models differ from those of ~a; deploy the same models to both to sync.~%~{~a~^~%~}"
+                 (getf sync :origin) (mapcar #'format-change changes)))))
+
+(defcomp ~sync-button (&key sync)
+  (let ((blocker (sync-blocker sync)))
+    (hsx (button :type "button" :commandfor "sync-space" :command "show-modal" :class "btn"
+                 :disabled (and blocker t) :title blocker
+           (~icon :name :rotate) "Sync"))))
+
+(defaction sync-space-action :post (params)
+  (let ((space (param params "space")))
+    (if (null (and space (find-space space)))
+        (action-refusal "Space not found." 404)
+        (handler-case
+            (let ((origin (sync-space space)))
+              (set-toast (format nil "Space ~a synced from ~a." space origin))
+              (send-to (space-url space)))
+          (koya-error (e)
+            (set-response-status (error-status e))
+            (hsx (~sync-error :message (koya-error-message e))))))))
 
 (defun @get (params)
   (let* ((name (path-param params :space))
-         (schema (load-schema name)))
+         (schema (load-schema name))
+         (sync (and schema (space-sync name))))
     (cond ((null schema) (hsx (~missing :what "Space")))
           (t
            (set-title (format nil "~a · koya" name))
            (hsx
             (~layout :space name
               (div :class "mb-6 flex flex-wrap items-center justify-between gap-3"
-                (h1 :class "text-2xl font-bold" name)
+                (h1 :class "flex flex-wrap items-baseline gap-x-3 text-2xl font-bold" name
+                  (when sync
+                    (hsx (span :class "text-sm font-normal text-muted" "fork of "
+                           (a :href (space-url (getf sync :origin)) :class "hover:text-fg hover:underline"
+                              (getf sync :origin))))))
                 (div :class "flex flex-wrap gap-2"
                   (a :href (deploys-url name) :class "btn" (~icon :name :history) "Schema Deploys")
                   (a :href (format nil "~a/media" (space-url name)) :class "btn" (~icon :name :media) "Media")
                   (a :href (format nil "~a/keys" (space-url name)) :class "btn" (~icon :name :key) "Keys")
+                  (when sync (hsx (~sync-button :sync sync)))
                   (a :href (format nil "~a/export" (space-url name)) :class "btn"
                     (~icon :name :export) "Export")))
+              (when sync (hsx (~sync-dialog :space name :origin (getf sync :origin))))
               (section
                 (h2 :class "mb-2 text-sm font-semibold text-muted" "Models")
                 (if (null (schema-models schema))

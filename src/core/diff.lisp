@@ -9,6 +9,7 @@
   (:import-from #:koya-core/case
                 #:camel-key)
   (:export #:diff-schemas
+           #:content-changes
            #:destructive-change-p
            #:dropped-custom-fields
            #:dropped-history-p
@@ -188,6 +189,21 @@
           (unless (custom-fields-equal (and old (schema-custom-fields old)) (schema-custom-fields new))
             (list (list :op :change-custom-fields)))
           (diff-models (and old (schema-models old)) (schema-models new))))
+
+(defun content-options (options)
+  (loop :for (key value) :on options :by #'cddr
+        :unless (member key '(:help :default))
+          :append (list key (if (eq key :options) (sort (copy-list value) #'string<) value))))
+
+(defun content-change-p (change)
+  (case (getf change :op)
+    ((:change-webhooks :change-custom-fields :change-model-options) nil)
+    (:change-field-options (not (plist-equal (content-options (getf change :from))
+                                             (content-options (getf change :to)))))
+    (t t)))
+
+(defun content-changes (old new)
+  (remove-if-not #'content-change-p (diff-schemas old new)))
 
 (defparameter +absent+ '%missing)
 

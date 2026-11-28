@@ -9,7 +9,9 @@
            #:find-model
            #:space-webhooks
            #:space-webhook-secret
-           #:set-webhook-secret))
+           #:set-webhook-secret
+           #:space-origin
+           #:set-space-origin))
 (in-package #:koya-server/usecases/ports/spaces)
 
 (defgeneric list-spaces ())
@@ -31,3 +33,7 @@
 (defgeneric space-webhook-secret (space-name))
 
 (defgeneric set-webhook-secret (space-name secret))
+
+(defgeneric space-origin (space-name))
+
+(defgeneric set-space-origin (space-name origin))

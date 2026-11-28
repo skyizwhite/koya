@@ -89,6 +89,12 @@
                   :pattern "[a-z][a-z0-9\\-]*" :class "input mt-1.5")
            (p :class "mt-2 text-xs text-muted"
               "Lowercase letters, digits and hyphens, and not the name of a space that exists.")
+           (label :class "mt-4 flex items-start gap-2 text-sm"
+             (input :type "checkbox" :name "sync" :class "mt-0.5")
+             (span (strong "Enable sync") (br)
+                   (span :class "text-xs text-muted"
+                     "The new space can take " name "'s contents again with " (strong "Sync")
+                     " on its page, while their models are the same.")))
            (~duplicate-error :name name))
          (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
            (~dialog-close :dialog id "Cancel")
@@ -99,10 +105,11 @@
   (let ((name (getf space :name)))
     (hsx
      (li :class "relative flex items-center gap-3 px-4 py-3 hover:bg-base"
-       (a :href (space-url name) :class "flex min-w-0 flex-1 flex-wrap items-baseline gap-x-4 gap-y-1 after:absolute after:inset-0"
+       (a :href (space-url name) :class "flex min-w-0 flex-1 flex-col gap-0.5 after:absolute after:inset-0"
          (span :class "font-semibold" name)
-         (span :class "text-sm text-muted" (format nil "~a model~:p" (getf space :models)))
-         (span :class "text-sm text-muted" (format nil "~a media" (getf space :media))))
+         (span :class "flex gap-x-4 text-sm text-muted"
+           (span (format nil "~a model~:p" (getf space :models)))
+           (span (format nil "~a media" (getf space :media)))))
        (button :type "button" :class "btn btn-icon relative z-10 shrink-0"
                :aria-label (format nil "Actions for ~a" name)
                :commandfor (space-menu-id name) :command "toggle-popover"
@@ -251,7 +258,7 @@
     (if (null (and source (find-space source)))
         (duplicate-refusal source "Space not found." 404)
         (handler-case
-            (let ((copy (duplicate-space source (or (param params "name") ""))))
+            (let ((copy (duplicate-space source (or (param params "name") "") :sync (and (param params "sync") t))))
               (hsx (<> (~space-list :spaces (list-spaces))
                        (~toast :message (format nil "Space ~a duplicated as ~a." source copy)))))
           (koya-error (e) (duplicate-refusal source (koya-error-message e) 422))))))
