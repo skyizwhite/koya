@@ -11,6 +11,7 @@
            #:media-file-path
            #:media-file-exists-p
            #:write-media-file
+           #:copy-media-file
            #:delete-media-file
            #:delete-space-media-files))
 (in-package #:koya-server/usecases/ports/media)
@@ -36,6 +37,8 @@
 (defgeneric media-file-exists-p (space id mime))
 
 (defgeneric write-media-file (space id mime bytes &key new))
+
+(defgeneric copy-media-file (space id mime to-space to-id))
 
 (defgeneric delete-media-file (space id mime))
 

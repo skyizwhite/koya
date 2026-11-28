@@ -30,6 +30,8 @@
                "koya-spec/server/infra/webhook-sender"
                "koya-spec/server/usecases/contents"
                "koya-spec/server/usecases/spaces"
+               "koya-spec/server/usecases/duplicate"
+               "koya-spec/server/web/pages/space"
                "koya-spec/server/usecases/delivery"
                "koya-spec/server/usecases/revisions"
                "koya-spec/server/usecases/media"

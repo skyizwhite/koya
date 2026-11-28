@@ -42,7 +42,7 @@ src/
                       ; per part: contents (writes), listing (the admin's reads),
                       ; delivery (the delivery API's reads), held (what data
                       ; holds, read together and named), revisions, spaces,
-                      ; schema (models and deploys), archive, media, webhooks,
+                      ; duplicate (and sync), schema (models and deploys), archive, media, webhooks,
                       ; keys, settings, auth, actor, system
       ports/          ; what the use cases need from outside: store, spaces,
                       ; deploys, contents, media, keys, webhooks, archives, settings,

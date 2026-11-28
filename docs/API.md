@@ -263,7 +263,8 @@ under `objects/` (`404`).
 - A content's id is made by the server: 12 lowercase letters and digits, drawn
   at random. Ids from before stay as they were: 26-character ULIDs, or up to 64
   letters, digits, `-` and `_` when the content was created with its own. A
-  space imported from an archive keeps the ids the archive holds.
+  space imported from an archive keeps the ids the archive holds, and a
+  duplicated or synced space the ids of the space it copies.
   Creating a list content cannot give `id` (`400`; `null` is as absent), but
   may give the four timestamps, for imports that keep another system's dates. An id is the space's own: another
   space may hold a content of the same id. A timestamp needs a date, a time and
@@ -352,7 +353,7 @@ Each write to a content is sent as its kind, whether its model keeps a history
 or not. Deleting a content
 is sent as what it changes: `delete` when it was published, `discard` when it
 was only a draft. A write that changes nothing sends nothing, and neither does
-importing a space. The bodies have the delivery API's shape. `draft` and
+importing, duplicating or syncing a space. The bodies have the delivery API's shape. `draft` and
 `discard` change only a draft; the others change what the delivery API serves.
 What to act on is up to the receiver.
 

@@ -1,9 +1,10 @@
 (defpackage #:koya-spec/server/domain/references
   (:use #:cl #:rove)
-  (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema)
+  (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:schema-model)
+  (:import-from #:koya-server/domain/media #:make-media)
   (:import-from #:koya-server/domain/content #:make-content #:status-of)
   (:import-from #:koya-server/domain/references
-                #:reference-fields #:refers-p #:media-fields #:mentioned-ids))
+                #:reference-fields #:refers-p #:media-fields #:mentioned-ids #:media-mover))
 (in-package #:koya-spec/server/domain/references)
 
 (defun schema ()
@@ -40,3 +41,18 @@
     (ok (null (mentioned-ids (make-content :id "p1" :model "post" :status "draft" :published (list :cover "m1"))
                              fields '("m1")))
         "a version the status does not have is not read")))
+
+(deftest media-moved-to-another-space
+  (let ((model (schema-model (schema) "post"))
+        (move (media-mover (list (cons (make-media :id "m1" :space "s" :mime "image/png")
+                                       (make-media :id "n1" :space "t" :mime "image/png"))))))
+    (ok (equal (funcall move model (list :cover "m1" :title "m1")) '(:cover "n1" :title "m1"))
+        "a media field takes the new id, a text field holding it is left as it is")
+    (ok (equal (funcall move model (list :cover "m9")) '(:cover "m9")) "a media not moved is left as it is")
+    (ok (equal (funcall move model (list :body "<img src=\"/media/s/m1.png\"><img src=\"/media/s/m9.png\"><img src=\"/media/x/m1.png\">"))
+               '(:body "<img src=\"/media/t/n1.png\"><img src=\"/media/s/m9.png\"><img src=\"/media/x/m1.png\">"))
+        "a richtext field takes the new URL of what moved, and of nothing else")
+    (ok (equal (funcall move model '()) '()) "no value is still none")
+    (ok (equal (funcall (media-mover '()) model (list :cover "m1" :body "<img src=\"/media/s/m1.png\">"))
+               (list :cover "m1" :body "<img src=\"/media/s/m1.png\">"))
+        "with nothing moved, nothing changes")))
