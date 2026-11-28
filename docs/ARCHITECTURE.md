@@ -172,7 +172,7 @@ it is stale.
 | Table | Holds |
 |---|---|
 | `schema_version` | which migrations have run |
-| `spaces` | a space, its webhooks, its custom fields and its webhook secret |
+| `spaces` | a space, its webhooks, its custom fields, its webhook secret and, for a copy made to sync, its origin |
 | `models` | a deployed model, as the schema document's own JSON |
 | `contents` | every model's contents; `status` says which versions it has, `published` and `draft` are JSON, `published_text` and `draft_text` hold the text of their string values, tags taken out, for searching rich text, and `published_slug` and `draft_slug` the value of the model's slug field, for finding a content by it |
 | `content_revisions` | what each write left a content with, for a model with `history`, kept until the content is deleted, its history is cleared, or the model's `history` is taken away |
@@ -184,7 +184,8 @@ it is stale.
 
 Ids are ULIDs, but a content's and a media's id is 12 lowercase letters and
 digits, koya's to make (one from before is a ULID, or for a content the id it
-was created with; a space imported from an archive keeps the archive's ids). A model's fields are not columns: they are keys in the JSON, so
+was created with; a space imported from an archive keeps the archive's ids,
+and a duplicated or synced space its source's content ids, with new media ids). A model's fields are not columns: they are keys in the JSON, so
 changing a schema never changes a table.
 
 The stores write SQL as text. Where a query is put together from parts — a
@@ -195,7 +196,8 @@ only what koya wrote and every value is bound, a field's JSON path among them.
 One connection, and one lock around every statement and every transaction
 (`infra/db/connection`): the process, not SQLite, is what serialises access.
 A transaction holds the lock for its extent, so nothing reads while a write is
-under way -- an import of a large space is a pause for every request. This is
+under way -- an import, a duplicate or a sync of a large space is a pause for
+every request. This is
 the price of one process and no connection pool, and it is what lets a use
 case read and then write without another request slipping in between.
 Woo answers on `KOYA_WORKERS` threads (four by default), so the work around the
