@@ -424,11 +424,11 @@
     };
   };
 
-  koya.mediaField = (file) => ({
-    id: file.id,
-    url: file.url,
-    alt: file.alt,
-    name: file.name,
+  koya.mediaField = (el) => ({
+    id: el.dataset.mediaId,
+    url: el.dataset.mediaUrl,
+    alt: el.dataset.mediaAlt,
+    name: el.dataset.mediaName,
     choose() {
       openPicker("media-picker", { onpick: (item) => this.set(item) });
     },

@@ -115,7 +115,8 @@
     (testing "editor offers the picker for a :media field"
       (multiple-value-bind (status body) (request :get "/s/website/m/blog/new")
         (ok (= status 200))
-        (ok (search "n-scope=\"koya.mediaField({&quot;id&quot;:&quot;&quot;" body) "the field holds the file it shows")
+        (ok (search "n-scope=\"koya.mediaField($el)\" data-media-id=\"\" data-media-url=\"\" data-media-alt=\"\" data-media-name=\"No image\"" body)
+            "the field holds the file it shows")
         (ok (search "n-on-click=\"choose()\"" body))
         (ok (search "</svg>Select</button>" body) "its button says what it does, with no ellipsis")
         (ok (search "${chosen.length} selected" body) "the picker counts what is selected")

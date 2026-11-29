@@ -3,8 +3,6 @@
   (:import-from #:koya-core/schema
                 #:field-name #:field-type #:field-option #:field-required-p #:field-many-p
                 #:field-row-kinds #:custom-field-name)
-  (:import-from #:koya-core/json
-                #:to-json #:jobject)
   (:import-from #:koya-core/data #:array-p #:blank-p)
   (:import-from #:koya-server/web/lib/forms #:field-param-name #:value->string)
   (:import-from #:koya-server/domain/media #:media-filename #:media-alt)
@@ -65,8 +63,8 @@
                      (t "No image"))))
     (hsx
      (div :class "flex items-start gap-4"
-          :n-scope (format nil "koya.mediaField(~a)"
-                           (to-json (jobject "id" (or value "") "url" url "alt" alt "name" label)))
+          :n-scope "koya.mediaField($el)"
+          :data-media-id (or value "") :data-media-url url :data-media-alt alt :data-media-name label
        (input :type "hidden" :id name :name name :value (or value "") :n-ref "input"
               :n-bind-value "id")
        (img :src url :alt alt
