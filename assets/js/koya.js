@@ -220,7 +220,8 @@
     };
   }
 
-  koya.references = (el, model, many) => {
+  koya.references = (el, many) => {
+    const model = el.dataset.referenceModel;
     const list = el.querySelector("[data-reference-list]");
     return {
       choose() {
@@ -255,9 +256,9 @@
     },
   });
 
-  koya.repeater = (url) => ({
+  koya.repeater = (el) => ({
     add(select) {
-      if (select.value) this.$get(url, { kind: select.value });
+      if (select.value) this.$get(el.dataset.rowUrl, { kind: select.value });
     },
   });
 
@@ -330,7 +331,7 @@
     });
   };
 
-  const picker = (dialog, url, itemOf) => {
+  const picker = (dialog, itemOf) => {
     const items = new Map();
     return {
       onpick: null,
@@ -343,7 +344,7 @@
         this.held = detail.held ?? [];
         this.chosen = [];
         items.clear();
-        this.$get(url, detail.query ?? {});
+        this.$get(dialog.dataset.pickerUrl, detail.query ?? {});
         dialog.showModal();
       },
       close() {
@@ -384,16 +385,16 @@
     };
   };
 
-  koya.mediaPicker = (dialog, url) =>
-    picker(dialog, url, (button) => ({
+  koya.mediaPicker = (dialog) =>
+    picker(dialog, (button) => ({
       id: button.dataset.pickId,
       url: button.dataset.pickUrl,
       alt: button.dataset.pickAlt,
       name: button.dataset.pickName,
     }));
 
-  koya.referencePicker = (dialog, url) =>
-    picker(dialog, url, (button) => button.nextElementSibling.content.firstElementChild.cloneNode(true));
+  koya.referencePicker = (dialog) =>
+    picker(dialog, (button) => button.nextElementSibling.content.firstElementChild.cloneNode(true));
 
   koya.mediaList = (el) => {
     const list = el.querySelector("[data-media-list]");
@@ -423,11 +424,11 @@
     };
   };
 
-  koya.mediaField = (file) => ({
-    id: file.id,
-    url: file.url,
-    alt: file.alt,
-    name: file.name,
+  koya.mediaField = (el) => ({
+    id: el.dataset.mediaId,
+    url: el.dataset.mediaUrl,
+    alt: el.dataset.mediaAlt,
+    name: el.dataset.mediaName,
     choose() {
       openPicker("media-picker", { onpick: (item) => this.set(item) });
     },

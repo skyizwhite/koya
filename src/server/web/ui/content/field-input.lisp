@@ -3,8 +3,6 @@
   (:import-from #:koya-core/schema
                 #:field-name #:field-type #:field-option #:field-required-p #:field-many-p
                 #:field-row-kinds #:custom-field-name)
-  (:import-from #:koya-core/json
-                #:to-json #:jobject)
   (:import-from #:koya-core/data #:array-p #:blank-p)
   (:import-from #:koya-server/web/lib/forms #:field-param-name #:value->string)
   (:import-from #:koya-server/domain/media #:media-filename #:media-alt)
@@ -12,7 +10,6 @@
   (:import-from #:koya-server/usecases/settings #:display-timezone-name)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/elements #:~status-badge)
-  (:import-from #:koya-server/web/lib/binds #:js-string)
   (:export #:~field-input #:~custom-input #:~repeater-input #:~reference-card))
 (in-package #:koya-server/web/ui/content/field-input)
 
@@ -47,7 +44,8 @@
   (let ((many (field-many-p field)))
     (hsx
      (div :class "space-y-2"
-          :n-scope (format nil "koya.references($el, ~a, ~:[false~;true~])" (js-string (field-option field :model)) many)
+          :n-scope (format nil "koya.references($el, ~:[false~;true~])" many)
+          :data-reference-model (field-option field :model)
        (ul :id name :class "space-y-2 empty:hidden" :data-reference-list t
            :n-on-init (and many "koya.sortable($el)")
          (loop :for reference :in references :collect
@@ -65,8 +63,8 @@
                      (t "No image"))))
     (hsx
      (div :class "flex items-start gap-4"
-          :n-scope (format nil "koya.mediaField(~a)"
-                           (to-json (jobject "id" (or value "") "url" url "alt" alt "name" label)))
+          :n-scope "koya.mediaField($el)"
+          :data-media-id (or value "") :data-media-url url :data-media-alt alt :data-media-name label
        (input :type "hidden" :id name :name name :value (or value "") :n-ref "input"
               :n-bind-value "id")
        (img :src url :alt alt
@@ -147,7 +145,7 @@
 (defcomp ~repeater-input (&key field add-url error children)
   (let ((name (field-param-name field)))
     (hsx
-     (div :class "space-y-1.5" :n-scope (format nil "koya.repeater(~a)" (js-string add-url))
+     (div :class "space-y-1.5" :n-scope "koya.repeater($el)" :data-row-url add-url
        (div :id (format nil "~a-label" name) :class "label"
          (field-name field)
          (span :class "ml-2 text-xs font-normal text-muted" "repeater")
