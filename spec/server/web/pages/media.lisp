@@ -120,7 +120,7 @@
         (ok (search "</svg>Select</button>" body) "its button says what it does, with no ellipsis")
         (ok (search "${chosen.length} selected" body) "the picker counts what is selected")
         (ok (search "<dialog id=\"media-picker\"" body))
-        (ok (search (format nil "n-scope=\"koya.mediaPicker($el, &quot;~a&quot;)\"" (media-picker :space "website")) body)
+        (ok (search (format nil "n-scope=\"koya.mediaPicker($el)\" data-picker-url=\"~a\"" (escaped (media-picker :space "website"))) body)
             "and the picker who opened it")
         (ok (search "n-on-click=\"e.target === $el &amp;&amp; close()\" n-on-openpicker=\"open(e.detail)\""
                     body)
