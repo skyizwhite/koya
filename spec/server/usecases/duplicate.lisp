@@ -42,7 +42,7 @@
 (setup
   (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring *media-root*))
   (setf *webhook-async* nil)
-  (setf *webhook-sender* (lambda (url payload headers) (declare (ignore url payload headers))))
+  (setf *webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))
   (connect-db ":memory:")
   (migrate))
 
