@@ -30,7 +30,7 @@
     (multiple-value-bind (status body) (request :get "/s/website/media")
       (ok (= status 200))
       (ok (search "No media yet" body))
-      (ok (search (format nil "n-scope=\"koya.uploader()\" n-on-change=\"upload(e.target)\" data-upload-url=\"~a\""
+      (ok (search (format nil "n-scope=\"koya.uploader(uploadUrl, uploadLimit, uploadLimitMessage, uploadRedraw, uploadSearch)\" n-on-change=\"upload(e.target)\" data-upload-url=\"~a\""
                           (escaped (upload-media :space "website")))
                   body)
           "the files chosen go one to a request as they are chosen")
@@ -41,7 +41,7 @@
                   body)
           "and the library is drawn again, for what the search box says, once they are sent")
       (ok (search "<form id=\"media-search-form\"" body))
-      (ok (< (search "koya.uploader()" body) (search "id=\"library\"" body))
+      (ok (< (search "koya.uploader(uploadUrl, uploadLimit, uploadLimitMessage, uploadRedraw, uploadSearch)" body) (search "id=\"library\"" body))
           "the form is outside the library, so drawing the library again leaves how the sending went")
       (ok (search "<input type=\"file\" name=\"file\" accept=\"image/png,image/jpeg,image/gif,image/webp\" multiple class=\"hidden\" n-bind-disabled=\"busy\">" body)
           "several are chosen at once, and none while some are being sent")
@@ -54,7 +54,7 @@
           "and the files that were not added, and why")
       (ok (search "<template id=\"toast-done\"><div role=\"status\"" body)
           "the page has a toast to say they all were")
-      (ng (search "koya.uploader()" (nth-value 1 (call-action :get (browse-media :space "website" :q "" :page 1))))
+      (ng (search "koya.uploader(uploadUrl, uploadLimit, uploadLimitMessage, uploadRedraw, uploadSearch)" (nth-value 1 (call-action :get (browse-media :space "website" :q "" :page 1))))
           "and the library drawn again has no form of its own"))
     (testing "upload from the library page"
       (multiple-value-bind (status body)
@@ -121,7 +121,7 @@
         (ok (search "</svg>Select</button>" body) "its button says what it does, with no ellipsis")
         (ok (search "${chosen.length} selected" body) "the picker counts what is selected")
         (ok (search "<dialog id=\"media-picker\"" body))
-        (ok (search (format nil "n-scope=\"koya.mediaPicker($el)\" data-picker-url=\"~a\"" (escaped (media-picker :space "website"))) body)
+        (ok (search (format nil "n-scope=\"koya.mediaPicker($el, pickerUrl)\" data-picker-url=\"~a\"" (escaped (media-picker :space "website"))) body)
             "and the picker who opened it")
         (ok (search "n-on-click=\"e.target === $el &amp;&amp; close()\" n-on-openpicker=\"open(e.detail)\""
                     body)
@@ -136,7 +136,7 @@
         (ok (not (search "<html" body)) "a fragment, not a page")
         (ok (search "n-on-click=\"pick($el)\" " body) "a card hands its file over")
         (ok (search (searching (media-picker-search :space "website")) body) "the box searches as the typing stops")
-        (ok (search (format nil "n-scope=\"koya.uploader()\" n-on-change=\"upload(e.target)\" data-upload-url=\"~a\""
+        (ok (search (format nil "n-scope=\"koya.uploader(uploadUrl, uploadLimit, uploadLimitMessage, uploadRedraw, uploadSearch)\" n-on-change=\"upload(e.target)\" data-upload-url=\"~a\""
                             (escaped (upload-media :space "website")))
                     body)
             "it sends what is chosen to the library's upload")

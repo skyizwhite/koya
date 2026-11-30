@@ -163,7 +163,7 @@
 (defcomp ~import-space-dialog ()
   (hsx
    (dialog :id "import-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :n-scope "koya.importer()" :n-on-submit.prevent "start()"
+     (form :n-scope "koya.importer(importBegin, importContinue, importFinish, importPieceBytes)" :n-on-submit.prevent "start()"
            :data-import-begin (begin-import-action)
            :data-import-continue (continue-import-action)
            :data-import-finish (finish-import-action)

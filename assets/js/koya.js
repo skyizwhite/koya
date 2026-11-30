@@ -60,8 +60,9 @@
     observer.observe(el);
   };
 
-  koya.uploader = () => {
-    const send = async (url, file) => {
+  koya.uploader = (url, limitBytes, limitMessage, redraw, search) => {
+    const limit = Number(limitBytes);
+    const send = async (file) => {
       const body = new FormData();
       body.append("file", file);
       try {
@@ -87,15 +88,14 @@
         this.sent = 0;
         this.total = files.length;
         this.$refs.dialog.showModal();
-        const limit = Number(this.uploadLimit);
         let done = 0;
         const refused = [];
         let stopped = null;
         for (const [i, file] of files.entries()) {
           this.status = `Uploading ${file.name} (${i + 1} of ${files.length})`;
-          if (file.size > limit) refused.push(`${file.name}: ${this.uploadLimitMessage}`);
+          if (file.size > limit) refused.push(`${file.name}: ${limitMessage}`);
           else {
-            const answer = await send(this.uploadUrl, file);
+            const answer = await send(file);
             if (answer.status >= 200 && answer.status < 300) done++;
             else if (refusedFile(answer.status)) refused.push(`${file.name}: ${answer.reason}`);
             else {
@@ -116,8 +116,8 @@
           this.$refs.dialog.close();
           drawToast("toast-done", `Uploaded ${done} file${done === 1 ? "" : "s"}.`);
         }
-        const search = this.uploadSearch && document.getElementById(this.uploadSearch);
-        this.$get(this.uploadRedraw, search || undefined);
+        const form = search && document.getElementById(search);
+        this.$get(redraw, form || undefined);
       },
     };
   };
@@ -220,14 +220,14 @@
     };
   }
 
-  koya.references = (el, many) => {
+  koya.references = (el, model, many) => {
     const list = el.querySelector("[data-reference-list]");
     return {
       choose() {
         openPicker("reference-picker", {
           many,
           held: many ? Array.from(list.querySelectorAll("input"), (input) => input.value) : [],
-          query: { model: this.referenceModel, many },
+          query: { model, many },
           onpick: (picked) => {
             const cards = many ? picked : [picked];
             if (!cards.length) return;
@@ -255,9 +255,9 @@
     },
   });
 
-  koya.repeater = () => ({
+  koya.repeater = (url) => ({
     add(select) {
-      if (select.value) this.$get(this.rowUrl, { kind: select.value });
+      if (select.value) this.$get(url, { kind: select.value });
     },
   });
 
@@ -330,7 +330,7 @@
     });
   };
 
-  const picker = (dialog, itemOf) => {
+  const picker = (dialog, url, itemOf) => {
     const items = new Map();
     return {
       onpick: null,
@@ -343,7 +343,7 @@
         this.held = detail.held ?? [];
         this.chosen = [];
         items.clear();
-        this.$get(this.pickerUrl, detail.query ?? {});
+        this.$get(url, detail.query ?? {});
         dialog.showModal();
       },
       close() {
@@ -384,16 +384,16 @@
     };
   };
 
-  koya.mediaPicker = (dialog) =>
-    picker(dialog, (button) => ({
+  koya.mediaPicker = (dialog, url) =>
+    picker(dialog, url, (button) => ({
       id: button.dataset.pickId,
       url: button.dataset.pickUrl,
       alt: button.dataset.pickAlt,
       name: button.dataset.pickName,
     }));
 
-  koya.referencePicker = (dialog) =>
-    picker(dialog, (button) => button.nextElementSibling.content.firstElementChild.cloneNode(true));
+  koya.referencePicker = (dialog, url) =>
+    picker(dialog, url, (button) => button.nextElementSibling.content.firstElementChild.cloneNode(true));
 
   koya.mediaList = (el) => {
     const list = el.querySelector("[data-media-list]");
@@ -531,7 +531,8 @@
     if (frame.contentDocument && frame.contentDocument.readyState === "complete") track();
   };
 
-  koya.importer = () => {
+  koya.importer = (begin, next, finish, piece) => {
+    const pieceBytes = Number(piece);
     const post = async (url, body) => {
       const response = await fetch(url, {
         method: "POST",
@@ -559,18 +560,17 @@
         this.total = file.size;
         this.sent = 0;
         this.busy = true;
-        const pieceBytes = Number(this.importPieceBytes);
         try {
-          const id = (await post(this.importBegin)).text.trim();
+          const id = (await post(begin)).text.trim();
           for (let offset = 0; offset < file.size; offset += pieceBytes) {
             this.status = `Uploading ${megabytes(offset)} of ${megabytes(file.size)}`;
-            const url = `${this.importContinue}?id=${encodeURIComponent(id)}&offset=${offset}`;
+            const url = `${next}?id=${encodeURIComponent(id)}&offset=${offset}`;
             await post(url, file.slice(offset, offset + pieceBytes));
             this.sent = Math.min(offset + pieceBytes, file.size);
           }
           this.$refs.bar.removeAttribute("value");
           this.status = "Making the space. The server answers nothing else until it is done.";
-          const { redirect } = await post(`${this.importFinish}?id=${encodeURIComponent(id)}`);
+          const { redirect } = await post(`${finish}?id=${encodeURIComponent(id)}`);
           if (redirect) window.location.assign(redirect);
         } catch (e) {
           if (e.redirect) {

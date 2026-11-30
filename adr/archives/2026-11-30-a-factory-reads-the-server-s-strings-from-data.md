@@ -1,6 +1,6 @@
 # A factory reads the server's strings from data-*
 
-Superseded by adr/2026-11-30-a-factory-reads-the-server-s-strings-as-constants-of-its-scope.md
+Superseded by adr/2026-11-30-a-factory-takes-the-server-s-strings-in-its-call.md
 
 *2026-11-30*
 

@@ -44,7 +44,7 @@
   (let ((many (field-many-p field)))
     (hsx
      (div :class "space-y-2"
-          :n-scope (format nil "koya.references($el, ~:[false~;true~])" many)
+          :n-scope (format nil "koya.references($el, referenceModel, ~:[false~;true~])" many)
           :data-reference-model (field-option field :model)
        (ul :id name :class "space-y-2 empty:hidden" :data-reference-list t
            :n-on-init (and many "koya.sortable($el)")
@@ -145,7 +145,7 @@
 (defcomp ~repeater-input (&key field add-url error children)
   (let ((name (field-param-name field)))
     (hsx
-     (div :class "space-y-1.5" :n-scope "koya.repeater()" :data-row-url add-url
+     (div :class "space-y-1.5" :n-scope "koya.repeater(rowUrl)" :data-row-url add-url
        (div :id (format nil "~a-label" name) :class "label"
          (field-name field)
          (span :class "ml-2 text-xs font-normal text-muted" "repeater")

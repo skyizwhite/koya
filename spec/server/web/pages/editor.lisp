@@ -671,7 +671,7 @@
            (id (content-id (create space model (list :title "Refers" :related (vector second first "gone1")) :publish t)))
            (body (nth-value 1 (request :get (format nil "/s/website/m/blog/~a" id)))))
       (ng (search "<select" body) "no reference draws a dropdown")
-      (ok (search "<div class=\"space-y-2\" n-scope=\"koya.references($el, true)\" data-reference-model=\"blog\">" body)
+      (ok (search "<div class=\"space-y-2\" n-scope=\"koya.references($el, referenceModel, true)\" data-reference-model=\"blog\">" body)
           "a many reference knows the model it picks from")
       (ok (search (format nil "<ul id=\"f-related\" class=\"space-y-2 empty:hidden\" data-reference-list ~a>"
                           "n-on-init=\"koya.sortable($el)\"")
@@ -696,7 +696,7 @@
       (ok (search "n-on-click=\"choose()\"" body) "the field adds from the picker")
       (ok (search "</svg>Add</button>" body) "its button says what it does, with no ellipsis")
       (ok (search "<dialog id=\"reference-picker\"" body) "which the editor holds")
-      (ok (search (format nil "n-scope=\"koya.referencePicker($el)\" data-picker-url=\"~a\""
+      (ok (search (format nil "n-scope=\"koya.referencePicker($el, pickerUrl)\" data-picker-url=\"~a\""
                           (escaped (reference-picker :space "website")))
                   body)))
     (with-schema ("website" (with-link))
@@ -704,7 +704,7 @@
         (let* ((target (content-id (create space model (list :title "Target") :publish t)))
                (id (content-id (create space note (list :title "N" :link target))))
                (body (nth-value 1 (request :get (format nil "/s/website/m/note/~a" id)))))
-          (ok (search "n-scope=\"koya.references($el, false)\" data-reference-model=\"blog\"" body)
+          (ok (search "n-scope=\"koya.references($el, referenceModel, false)\" data-reference-model=\"blog\"" body)
               "a single reference picks one")
           (ok (search "<ul id=\"f-link\" class=\"space-y-2 empty:hidden\" data-reference-list>" body) "and sorts nothing")
           (ok (search (format nil "<input type=\"hidden\" name=\"f-link\" value=\"~a\">" target) body) "its card holds it")
@@ -921,7 +921,7 @@
           "a heading like any field's")
       (ok (search "<div id=\"f-blocks-rows\"" body) "over the rows")
       (ok (search "n-on-init=\"koya.sortable($el)\"" body) "which can be dragged into order")
-      (ok (search (format nil "n-scope=\"koya.repeater()\" data-row-url=\"~a\""
+      (ok (search (format nil "n-scope=\"koya.repeater(rowUrl)\" data-row-url=\"~a\""
                           (escaped (repeater-row :space "website" :model "doc" :field "blocks")))
                   body)
           "and a new row is asked for from the repeater's own URL")
