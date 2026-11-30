@@ -220,28 +220,26 @@
     };
   }
 
-  koya.references = (el, model, many) => {
-    const list = el.querySelector("[data-reference-list]");
-    return {
-      choose() {
-        openPicker("reference-picker", {
-          many,
-          held: many ? Array.from(list.querySelectorAll("input"), (input) => input.value) : [],
-          query: { model, many },
-          onpick: (picked) => {
-            const cards = many ? picked : [picked];
-            if (!cards.length) return;
-            for (const card of cards) card.querySelector("input").name = list.id;
-            if (!many) for (const card of list.children) nagi.destroy(card);
-            if (many) list.append(...cards);
-            else list.replaceChildren(...cards);
-            for (const card of cards) nagi.init(card);
-            changed(list);
-          },
-        });
-      },
-    };
-  };
+  koya.references = (model, many) => ({
+    choose() {
+      const list = this.$refs.list;
+      openPicker("reference-picker", {
+        many,
+        held: many ? Array.from(list.querySelectorAll("input"), (input) => input.value) : [],
+        query: { model, many },
+        onpick: (picked) => {
+          const cards = many ? picked : [picked];
+          if (!cards.length) return;
+          for (const card of cards) card.querySelector("input").name = list.id;
+          if (!many) for (const card of list.children) nagi.destroy(card);
+          if (many) list.append(...cards);
+          else list.replaceChildren(...cards);
+          for (const card of cards) nagi.init(card);
+          changed(list);
+        },
+      });
+    },
+  });
 
   koya.customField = (on) => ({
     on,
@@ -395,33 +393,31 @@
   koya.referencePicker = (dialog, url) =>
     picker(dialog, url, (button) => button.nextElementSibling.content.firstElementChild.cloneNode(true));
 
-  koya.mediaList = (el) => {
-    const list = el.querySelector("[data-media-list]");
-    const template = el.querySelector("template");
-    const add = (item) => {
-      if ([...list.querySelectorAll("input")].some((input) => input.value === item.id)) return;
-      const entry = template.content.firstElementChild.cloneNode(true);
-      const img = entry.querySelector("img");
-      img.src = item.url;
-      img.alt = item.alt;
-      entry.querySelector("[data-media-name]").textContent = item.name;
-      entry.querySelector("[data-media-name]").title = item.name;
-      entry.querySelector("input").value = item.id;
-      list.append(entry);
-      nagi.init(entry);
-    };
-    return {
-      add() {
-        openPicker("media-picker", {
-          many: true,
-          onpick: (items) => {
-            items.forEach(add);
-            if (items.length) changed(list);
-          },
-        });
-      },
-    };
+  const addMedia = (list, template, item) => {
+    if ([...list.querySelectorAll("input")].some((input) => input.value === item.id)) return;
+    const entry = template.content.firstElementChild.cloneNode(true);
+    const img = entry.querySelector("img");
+    img.src = item.url;
+    img.alt = item.alt;
+    entry.querySelector("[data-media-name]").textContent = item.name;
+    entry.querySelector("[data-media-name]").title = item.name;
+    entry.querySelector("input").value = item.id;
+    list.append(entry);
+    nagi.init(entry);
   };
+
+  koya.mediaList = () => ({
+    add() {
+      const { list, template } = this.$refs;
+      openPicker("media-picker", {
+        many: true,
+        onpick: (items) => {
+          for (const item of items) addMedia(list, template, item);
+          if (items.length) changed(list);
+        },
+      });
+    },
+  });
 
   koya.mediaField = (id, url, alt, name) => ({
     id,

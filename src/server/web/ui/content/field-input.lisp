@@ -44,9 +44,9 @@
   (let ((many (field-many-p field)))
     (hsx
      (div :class "space-y-2"
-          :n-scope (format nil "koya.references($el, referenceModel, ~:[false~;true~])" many)
+          :n-scope (format nil "koya.references(referenceModel, ~:[false~;true~])" many)
           :data-reference-model (field-option field :model)
-       (ul :id name :class "space-y-2 empty:hidden" :data-reference-list t
+       (ul :id name :class "space-y-2 empty:hidden" :n-ref "list"
            :n-on-init (and many "koya.sortable($el)")
          (loop :for reference :in references :collect
            (hsx (~reference-card :name name :many many
@@ -99,11 +99,11 @@
 
 (defcomp ~media-list-control (&key name entries)
   (hsx
-   (div :class "space-y-2" :n-scope "koya.mediaList($el)"
-     (ul :id name :class "flex flex-wrap gap-3 empty:hidden" :data-media-list t :data-sort-axis "x"
+   (div :class "space-y-2" :n-scope "koya.mediaList()"
+     (ul :id name :class "flex flex-wrap gap-3 empty:hidden" :n-ref "list" :data-sort-axis "x"
          :n-on-init "koya.sortable($el)"
        (loop :for (id . media) :in entries :collect (hsx (~media-entry :name name :id id :media media))))
-     (template (~media-entry :name name))
+     (template :n-ref "template" (~media-entry :name name))
      (button :type "button" :class "btn" :n-on-click "add()"
        (~icon :name :media) "Add"))))
 
