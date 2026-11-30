@@ -37,7 +37,7 @@
         (phrase (delete-phrase name))
         (input (delete-phrase-id name)))
     (hsx
-     (dialog :id id :closedby "any" :class "koya-dialog max-w-sm" :n-scope "koya.phrase()" :data-confirm-phrase phrase
+     (dialog :id id :closedby "any" :class "koya-dialog max-w-sm" :n-scope "koya.phrase(confirmPhrase)" :data-confirm-phrase phrase
              :n-on-close "reset()"
        (form :n-on-submit.prevent (submit (delete-space-action))
          (input :type "hidden" :name "name" :value name)
@@ -57,7 +57,7 @@
          (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
            (~dialog-close :dialog id "Cancel")
            (button :type "submit" :class "btn btn-danger" :disabled t
-                   :n-bind-disabled "typed !== confirmPhrase"
+                   :n-bind-disabled "!confirmed()"
              (~icon :name :delete) "Delete space")))))))
 
 (defun space-menu-id (name) (format nil "space-menu-~a" name))

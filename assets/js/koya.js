@@ -510,8 +510,11 @@
     };
   };
 
-  koya.phrase = () => ({
+  koya.phrase = (phrase) => ({
     typed: "",
+    confirmed() {
+      return this.typed === phrase;
+    },
     reset() {
       this.typed = "";
       if (this.$refs.error) this.$refs.error.textContent = "";

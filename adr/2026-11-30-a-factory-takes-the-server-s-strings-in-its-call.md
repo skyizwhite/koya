@@ -22,13 +22,14 @@ call both name what it needs.
 
 A string the server gives a factory is a `data-*` attribute of the scope's
 element (`data-picker-url`, `data-reference-model`, `data-row-url`,
-`data-upload-*`, `data-import-*`, `data-media-*`), one attribute for each
-string, and the factory takes it in its call by the constant's name, as
-`koya.repeater(rowUrl)` or `koya.mediaField(mediaId, mediaUrl, mediaAlt,
-mediaName)`. A string only the markup uses is read there by its name, as the
-delete dialog's `data-confirm-phrase` by `typed !== confirmPhrase`. The server
-writes a string as JavaScript, with `js-string`, only where a handler's own
-code names it, as the URL of a request written by `web/lib/binds`.
+`data-upload-*`, `data-import-*`, `data-media-*`, `data-confirm-phrase`), one
+attribute for each string, and the factory takes it in its call by the
+constant's name, as `koya.repeater(rowUrl)` or `koya.mediaField(mediaId,
+mediaUrl, mediaAlt, mediaName)`. What the markup decides from such a string is
+a method of the factory, as the delete dialog's `confirmed()`, so the markup
+reads no constant itself. The server writes a string as JavaScript, with
+`js-string`, only where a handler's own code names it, as the URL of a request
+written by `web/lib/binds`.
 
 ## Consequences
 
