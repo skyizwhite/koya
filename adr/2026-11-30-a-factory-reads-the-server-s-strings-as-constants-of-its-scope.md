@@ -9,7 +9,7 @@ to ask or a model's name. Written into its call as JavaScript strings, each one
 would need escaping as JavaScript inside HTML, so the server writes them as
 `data-*` attributes of the scope's element, which HTML escapes alone. Nagi
 0.7.0 gave them only through `dataset`, so a factory took the element to read
-them, though it often needed the element for nothing else. Nagi now makes the
+them, though it often needed the element for nothing else. Nagi 0.8.0 makes the
 `data-*` of a scope's element constants of its scope, read by name.
 
 ## Decision
