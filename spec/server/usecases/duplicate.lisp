@@ -34,11 +34,15 @@
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes #:*media-root*)
   (:import-from #:koya-spec/server/threads #:at-once)
-  (:import-from #:koya-spec/server/logs #:logged))
+  (:import-from #:koya-spec/server/logs #:logged)
+  (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
+  (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*))
 (in-package #:koya-spec/server/usecases/duplicate)
 
 (setup
   (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring *media-root*))
+  (setf *webhook-async* nil)
+  (setf *webhook-sender* (lambda (url payload headers) (declare (ignore url payload headers))))
   (connect-db ":memory:")
   (migrate))
 
