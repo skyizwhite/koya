@@ -44,9 +44,9 @@
   (let ((many (field-many-p field)))
     (hsx
      (div :class "space-y-2"
-          :n-scope (format nil "koya.references($el, ~:[false~;true~])" many)
+          :n-scope (format nil "koya.references(referenceModel, ~:[false~;true~])" many)
           :data-reference-model (field-option field :model)
-       (ul :id name :class "space-y-2 empty:hidden" :data-reference-list t
+       (ul :id name :class "space-y-2 empty:hidden" :n-ref "list"
            :n-on-init (and many "koya.sortable($el)")
          (loop :for reference :in references :collect
            (hsx (~reference-card :name name :many many
@@ -63,7 +63,7 @@
                      (t "No image"))))
     (hsx
      (div :class "flex items-start gap-4"
-          :n-scope "koya.mediaField($el)"
+          :n-scope "koya.mediaField(mediaId, mediaUrl, mediaAlt, mediaName)"
           :data-media-id (or value "") :data-media-url url :data-media-alt alt :data-media-name label
        (input :type "hidden" :id name :name name :value (or value "") :n-ref "input"
               :n-bind-value "id")
@@ -99,11 +99,11 @@
 
 (defcomp ~media-list-control (&key name entries)
   (hsx
-   (div :class "space-y-2" :n-scope "koya.mediaList($el)"
-     (ul :id name :class "flex flex-wrap gap-3 empty:hidden" :data-media-list t :data-sort-axis "x"
+   (div :class "space-y-2" :n-scope "koya.mediaList()"
+     (ul :id name :class "flex flex-wrap gap-3 empty:hidden" :n-ref "list" :data-sort-axis "x"
          :n-on-init "koya.sortable($el)"
        (loop :for (id . media) :in entries :collect (hsx (~media-entry :name name :id id :media media))))
-     (template (~media-entry :name name))
+     (template :n-ref "template" (~media-entry :name name))
      (button :type "button" :class "btn" :n-on-click "add()"
        (~icon :name :media) "Add"))))
 
@@ -145,7 +145,7 @@
 (defcomp ~repeater-input (&key field add-url error children)
   (let ((name (field-param-name field)))
     (hsx
-     (div :class "space-y-1.5" :n-scope "koya.repeater($el)" :data-row-url add-url
+     (div :class "space-y-1.5" :n-scope "koya.repeater(rowUrl)" :data-row-url add-url
        (div :id (format nil "~a-label" name) :class "label"
          (field-name field)
          (span :class "ml-2 text-xs font-normal text-muted" "repeater")

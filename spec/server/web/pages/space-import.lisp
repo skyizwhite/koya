@@ -316,8 +316,10 @@
       (ng (find-space "archive")))
     (testing "the import dialog is on the spaces page"
       (let ((page (nth-value 1 (request :get "/"))))
-        (ok (search "n-scope=\"koya.importer($el)\"" page) "the form holds how far the import is")
+        (ok (search "n-scope=\"koya.importer(importBegin, importContinue, importFinish, importPieceBytes)\"" page) "the form holds how far the import is")
         (ok (search (format nil "data-import-begin=\"~a\"" (begin-import-action)) page))
+        (ok (search (format nil "data-import-continue=\"~a\"" (continue-import-action)) page))
+        (ok (search (format nil "data-import-finish=\"~a\"" (finish-import-action)) page))
         (ok (search "data-import-piece-bytes=" page))
         (ok (search "n-bind-href=\"login\"" page)
             "and the dialog, which hides the page's toast, has its own way to log in again"))))))
