@@ -60,13 +60,12 @@
     observer.observe(el);
   };
 
-  koya.uploader = (form) => {
-    const limit = Number(form.dataset.uploadLimit);
-    const send = async (file) => {
+  koya.uploader = () => {
+    const send = async (url, file) => {
       const body = new FormData();
       body.append("file", file);
       try {
-        const response = await fetch(form.dataset.uploadUrl, { method: "POST", body, headers: { "n-request": "true" } });
+        const response = await fetch(url, { method: "POST", body, headers: { "n-request": "true" } });
         return { status: response.status, reason: textOf(await response.text()) };
       } catch {
         return { status: 0, reason: unreachable() };
@@ -88,14 +87,15 @@
         this.sent = 0;
         this.total = files.length;
         this.$refs.dialog.showModal();
+        const limit = Number(this.uploadLimit);
         let done = 0;
         const refused = [];
         let stopped = null;
         for (const [i, file] of files.entries()) {
           this.status = `Uploading ${file.name} (${i + 1} of ${files.length})`;
-          if (file.size > limit) refused.push(`${file.name}: ${form.dataset.uploadLimitMessage}`);
+          if (file.size > limit) refused.push(`${file.name}: ${this.uploadLimitMessage}`);
           else {
-            const answer = await send(file);
+            const answer = await send(this.uploadUrl, file);
             if (answer.status >= 200 && answer.status < 300) done++;
             else if (refusedFile(answer.status)) refused.push(`${file.name}: ${answer.reason}`);
             else {
@@ -116,8 +116,8 @@
           this.$refs.dialog.close();
           drawToast("toast-done", `Uploaded ${done} file${done === 1 ? "" : "s"}.`);
         }
-        const search = form.dataset.uploadSearch && document.getElementById(form.dataset.uploadSearch);
-        this.$get(form.dataset.uploadRedraw, search || undefined);
+        const search = this.uploadSearch && document.getElementById(this.uploadSearch);
+        this.$get(this.uploadRedraw, search || undefined);
       },
     };
   };
@@ -221,14 +221,13 @@
   }
 
   koya.references = (el, many) => {
-    const model = el.dataset.referenceModel;
     const list = el.querySelector("[data-reference-list]");
     return {
       choose() {
         openPicker("reference-picker", {
           many,
           held: many ? Array.from(list.querySelectorAll("input"), (input) => input.value) : [],
-          query: { model, many },
+          query: { model: this.referenceModel, many },
           onpick: (picked) => {
             const cards = many ? picked : [picked];
             if (!cards.length) return;
@@ -256,9 +255,9 @@
     },
   });
 
-  koya.repeater = (el) => ({
+  koya.repeater = () => ({
     add(select) {
-      if (select.value) this.$get(el.dataset.rowUrl, { kind: select.value });
+      if (select.value) this.$get(this.rowUrl, { kind: select.value });
     },
   });
 
@@ -344,7 +343,7 @@
         this.held = detail.held ?? [];
         this.chosen = [];
         items.clear();
-        this.$get(dialog.dataset.pickerUrl, detail.query ?? {});
+        this.$get(this.pickerUrl, detail.query ?? {});
         dialog.showModal();
       },
       close() {
@@ -424,11 +423,11 @@
     };
   };
 
-  koya.mediaField = (el) => ({
-    id: el.dataset.mediaId,
-    url: el.dataset.mediaUrl,
-    alt: el.dataset.mediaAlt,
-    name: el.dataset.mediaName,
+  koya.mediaField = (id, url, alt, name) => ({
+    id,
+    url,
+    alt,
+    name,
     choose() {
       openPicker("media-picker", { onpick: (item) => this.set(item) });
     },
@@ -511,9 +510,8 @@
     };
   };
 
-  koya.phrase = (dialog) => ({
+  koya.phrase = () => ({
     typed: "",
-    phrase: dialog.querySelector("[data-confirm-phrase]").dataset.confirmPhrase,
     reset() {
       this.typed = "";
       if (this.$refs.error) this.$refs.error.textContent = "";
@@ -533,8 +531,7 @@
     if (frame.contentDocument && frame.contentDocument.readyState === "complete") track();
   };
 
-  koya.importer = (form) => {
-    const pieceBytes = Number(form.dataset.importPieceBytes);
+  koya.importer = () => {
     const post = async (url, body) => {
       const response = await fetch(url, {
         method: "POST",
@@ -562,17 +559,18 @@
         this.total = file.size;
         this.sent = 0;
         this.busy = true;
+        const pieceBytes = Number(this.importPieceBytes);
         try {
-          const id = (await post(form.dataset.importBegin)).text.trim();
+          const id = (await post(this.importBegin)).text.trim();
           for (let offset = 0; offset < file.size; offset += pieceBytes) {
             this.status = `Uploading ${megabytes(offset)} of ${megabytes(file.size)}`;
-            const url = `${form.dataset.importContinue}?id=${encodeURIComponent(id)}&offset=${offset}`;
+            const url = `${this.importContinue}?id=${encodeURIComponent(id)}&offset=${offset}`;
             await post(url, file.slice(offset, offset + pieceBytes));
             this.sent = Math.min(offset + pieceBytes, file.size);
           }
           this.$refs.bar.removeAttribute("value");
           this.status = "Making the space. The server answers nothing else until it is done.";
-          const { redirect } = await post(`${form.dataset.importFinish}?id=${encodeURIComponent(id)}`);
+          const { redirect } = await post(`${this.importFinish}?id=${encodeURIComponent(id)}`);
           if (redirect) window.location.assign(redirect);
         } catch (e) {
           if (e.redirect) {

@@ -63,7 +63,7 @@
                      (t "No image"))))
     (hsx
      (div :class "flex items-start gap-4"
-          :n-scope "koya.mediaField($el)"
+          :n-scope "koya.mediaField(mediaId, mediaUrl, mediaAlt, mediaName)"
           :data-media-id (or value "") :data-media-url url :data-media-alt alt :data-media-name label
        (input :type "hidden" :id name :name name :value (or value "") :n-ref "input"
               :n-bind-value "id")
@@ -145,7 +145,7 @@
 (defcomp ~repeater-input (&key field add-url error children)
   (let ((name (field-param-name field)))
     (hsx
-     (div :class "space-y-1.5" :n-scope "koya.repeater($el)" :data-row-url add-url
+     (div :class "space-y-1.5" :n-scope "koya.repeater()" :data-row-url add-url
        (div :id (format nil "~a-label" name) :class "label"
          (field-name field)
          (span :class "ml-2 text-xs font-normal text-muted" "repeater")

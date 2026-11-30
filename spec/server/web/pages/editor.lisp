@@ -921,7 +921,7 @@
           "a heading like any field's")
       (ok (search "<div id=\"f-blocks-rows\"" body) "over the rows")
       (ok (search "n-on-init=\"koya.sortable($el)\"" body) "which can be dragged into order")
-      (ok (search (format nil "n-scope=\"koya.repeater($el)\" data-row-url=\"~a\""
+      (ok (search (format nil "n-scope=\"koya.repeater()\" data-row-url=\"~a\""
                           (escaped (repeater-row :space "website" :model "doc" :field "blocks")))
                   body)
           "and a new row is asked for from the repeater's own URL")
