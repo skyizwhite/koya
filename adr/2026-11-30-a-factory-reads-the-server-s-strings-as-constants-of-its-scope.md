@@ -17,10 +17,9 @@ them, though it often needed the element for nothing else. Nagi 0.8.0 makes the
 A string the server gives a factory is a `data-*` attribute of the scope's
 element (`data-picker-url`, `data-reference-model`, `data-row-url`,
 `data-upload-*`, `data-import-*`, `data-media-*`, `data-confirm-phrase`), one
-attribute for
-each string. A factory's methods read it as `this.<name>` and the markup by its
-name. A factory whose state starts from such a string takes the constant in its
-call, as the media field's `koya.mediaField(mediaId, mediaUrl, mediaAlt,
+attribute for each string. A factory's methods read it as `this.<name>` and
+the markup by its name. A factory whose state starts from such a string takes
+the constant in its call, as the media field's `koya.mediaField(mediaId, mediaUrl, mediaAlt,
 mediaName)`. The server writes a string as JavaScript, with `js-string`, only
 where a handler's own code names it, as the URL of a request written by
 `web/lib/binds`.
