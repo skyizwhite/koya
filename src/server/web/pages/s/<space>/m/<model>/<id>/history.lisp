@@ -96,21 +96,24 @@
 
 (defcomp ~revision (&key space label model id revision previous)
   (hsx
-   (li :class "px-4 py-3"
-     (div :class "mb-3 flex flex-wrap items-center justify-between gap-2 text-sm"
-       (span :class "flex flex-wrap items-center gap-2"
-         (span :class (clsx "badge" (event-class (revision-event revision))) (event-label (revision-event revision)))
-         (span :class "whitespace-nowrap text-muted" (short-time (revision-created-at revision)))
-         (unless (blank-value-p (caller-name (revision-by revision)))
-           (hsx (span :class "text-muted" (format nil "· ~a" (caller-name (revision-by revision)))))))
-       (a :href (restore-url space model id (revision-id revision)) :class "btn"
-          (~icon :name :history) "Restore"))
-     (when (null previous)
-       (hsx (p :class "mb-2 text-sm text-muted" "The oldest version in this view.")))
-     (~changes :label label :model model
-               :compared (and previous t)
-               :before (and previous (revision-data previous))
-               :after (revision-data revision)))))
+   (li
+     (details :class "group"
+       (summary :class "row-toggle flex cursor-pointer items-center gap-2 px-4 py-3 text-sm hover:bg-base"
+         (span :class "shrink-0 text-muted transition-transform group-open:rotate-90" (~icon :name :next))
+         (span :class "min-w-0 flex-1 *:my-0.5 *:mr-2 *:inline-block *:align-middle"
+           (span :class (clsx "badge" (event-class (revision-event revision))) (event-label (revision-event revision)))
+           (span :class "whitespace-nowrap text-muted" (short-time (revision-created-at revision)))
+           (unless (blank-value-p (caller-name (revision-by revision)))
+             (hsx (span :class "text-muted" (format nil "· ~a" (caller-name (revision-by revision)))))))
+         (a :href (restore-url space model id (revision-id revision)) :class "btn shrink-0" :aria-label "Restore"
+            (~icon :name :history) (span :class "hidden sm:inline" "Restore")))
+       (div :class "border-t border-line px-4 py-3"
+         (when (null previous)
+           (hsx (p :class "mb-2 text-sm text-muted" "The oldest version in this view.")))
+         (~changes :label label :model model
+                   :compared (and previous t)
+                   :before (and previous (revision-data previous))
+                   :after (revision-data revision)))))))
 
 (defcomp ~tab (&key href browse active children)
   (hsx (a :href href :n-on-click (follow browse)
@@ -124,7 +127,8 @@
 (defcomp ~clear-button (&key space model id)
   (hsx
    (<> (button :type "button" :class "btn btn-danger ml-auto mb-1" :commandfor "confirm-clear-history" :command "show-modal"
-         (~icon :name :delete) "Clear history")
+               :aria-label "Clear history"
+         (~icon :name :delete) (span :class "hidden sm:inline" "Clear history"))
        (~confirm-dialog :id "confirm-clear-history" :title "Clear history"
                         :message "Clear this content's history? Every saved version is deleted for good; the content stays as it is."
          (button :type "button" :class "btn btn-danger" :commandfor "confirm-clear-history" :command "close"
