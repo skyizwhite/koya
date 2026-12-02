@@ -13,7 +13,8 @@ site. It holds three things:
 
 Everything is meant to be called from the REPL or from the site's own code; there
 is no CLI. What the calls do on the server — queries, what comes back, errors,
-webhooks — is in [API.md](API.md).
+webhooks — is in [openapi.yaml](openapi.yaml) and
+[webhooks.md](webhooks.md).
 
 - [Installing](#installing)
 - [Configuration](#configuration)
@@ -194,7 +195,7 @@ far, models and custom fields, `(koya-sdk:clear-schema)` empties the registry, a
 What each type stores, what counts as blank, and how every option is enforced
 (`:unique` across drafts and published data, `:pattern` as a `cl-ppcre` regex,
 …) is specified in
-[SCHEMA.md, "Content values"](SCHEMA.md#content-values).
+[schema.md, "Content values"](schema.md#content-values).
 
 ## Webhooks
 
@@ -213,7 +214,7 @@ without `:only` also covers models added later. Labels must be unique.
 Every webhook is sent every event — `publish`, `unpublish`, `delete`, `draft`,
 `discard` and `deploy` — with the space's webhook secret in `X-KOYA-WEBHOOK-KEY`, which
 `(koya-sdk:webhook-secret)` returns. The payload and when each event fires are
-in [API.md, "Webhooks"](API.md#webhooks).
+in [webhooks.md](webhooks.md).
 
 ## Renaming a model or a field
 
@@ -242,7 +243,7 @@ with it.
 
 What `:was` names must be something else: not the field or model itself, not a
 system field, and not another field or model the schema still declares. The full
-rules are in [SCHEMA.md, "Renames"](SCHEMA.md#renames).
+rules are in [schema.md, "Renames"](schema.md#renames).
 
 ## Deploying the schema
 
@@ -273,7 +274,7 @@ dropping a custom field from a repeater's `:custom-fields`, or taking `:history`
 away from a model, which deletes its history. Deleting the space
 itself is not among them — that is done in the admin UI, with its own
 confirmation. The exact list, and the shape of each change, is in
-[SCHEMA.md, "Changes"](SCHEMA.md#changes). A rename declared with `:was` carries
+[schema.md, "Changes"](schema.md#changes). A rename declared with `:was` carries
 existing content through, and removing a field or changing its type, its
 target model or its custom field takes its values out of every published
 object, draft and revision (inside a custom field or a repeater's rows too),
@@ -325,7 +326,7 @@ contents share.
 ### Query options
 
 The query parameters are the delivery API's, described in
-[API.md, "Reading content"](API.md#reading-content); here is how to spell them.
+[openapi.yaml](openapi.yaml); here is how to spell them.
 
 `:query` is a kebab-case plist; keys are camelised and list values joined with
 commas, so `:include '("tags" "author.team")` and `:include "tags,author.team"`
@@ -350,7 +351,7 @@ are the same.
 
 ### What comes back
 
-The content objects of [API.md, "What comes back"](API.md#what-comes-back), as
+The content objects of [openapi.yaml](openapi.yaml), as
 plists (see [Lisp and JSON](#lisp-and-json)): references are ids unless
 `:include`d, `:media` fields are expanded, and `:published-at` / `:revised-at`
 are `nil` while a content is not published.
@@ -404,7 +405,7 @@ An object is reached through its model, with no id:
 - What a content's `status` cannot do is refused with a 409 and changes nothing:
   unpublishing needs a published content (`not_published`), and discarding a
   draft a published content with a draft (`not_published`, `no_draft`).
-  The table is in [API.md](API.md#managing-content).
+  Each operation's refusals are in [openapi.yaml](openapi.yaml).
 - A content other contents refer to cannot be unpublished or deleted
   (`409 in_use`).
 
@@ -446,7 +447,7 @@ Anything but a 2xx signals `koya-sdk:koya-error`, with readers
 The status and code of every error each endpoint can return are listed in
 [openapi.yaml](openapi.yaml). Two carry `details`: `422 validation_failed`, where
 it is a list of `(:field … :code … :message …)` plists (codes in
-[SCHEMA.md](SCHEMA.md#content-values)), and `409 destructive_changes` and
+[schema.md](schema.md#content-values)), and `409 destructive_changes` and
 `409 contents_do_not_fit` from `deploy`, where it is the list of changes, each
 with its `:misfits`. A `500` only carries the underlying
 message when the server runs with `KOYA_ENV=dev`.
@@ -493,9 +494,10 @@ Timestamps are ISO 8601 in UTC with milliseconds, e.g.
 
 ## The HTTP API underneath
 
-Every function above is one request to the server's JSON APIs: [API.md](API.md)
-walks through them, [openapi.yaml](openapi.yaml) specifies them (endpoints,
-parameters, response shapes, error codes) and [SCHEMA.md](SCHEMA.md) the schema
+Every function above is one request to the server's JSON APIs:
+[openapi.yaml](openapi.yaml) specifies them (endpoints, parameters, response
+shapes, error codes), [webhooks.md](webhooks.md) what a webhook is sent, and
+[schema.md](schema.md) the schema
 document `deploy` sends. `(koya-sdk:pull)` is the easiest way to see a real
 schema document.
 

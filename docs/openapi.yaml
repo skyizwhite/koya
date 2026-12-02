@@ -25,8 +25,8 @@ info:
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. Any route given a request body over 21 MB answers
     `413 too_large` before reading it. The
-    schema document is specified in SCHEMA.md, and API.md walks through both
-    APIs. koya-ts-sdk (https://github.com/skyizwhite/koya-ts-sdk) wraps them.
+    schema document is specified in schema.md, and what a webhook is sent in
+    webhooks.md. koya-ts-sdk (https://github.com/skyizwhite/koya-ts-sdk) wraps them.
   license:
     name: AGPL-3.0-or-later
     url: https://www.gnu.org/licenses/agpl-3.0.html
@@ -211,7 +211,7 @@ paths:
       security: [{ managementKey: [] }]
       responses:
         "200":
-          description: The schema document (see SCHEMA.md); empty `models` before any deploy
+          description: The schema document (see schema.md); empty `models` before any deploy
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Schema" }
@@ -1103,7 +1103,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
     InvalidSchema:
-      description: "`invalid_schema` (the document breaks SCHEMA.md) or `bad_json`"
+      description: "`invalid_schema` (the document breaks schema.md) or `bad_json`"
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
@@ -1128,7 +1128,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
     ValidationFailed:
-      description: "`validation_failed`: `details` lists each problem (codes are in SCHEMA.md)"
+      description: "`validation_failed`: `details` lists each problem (codes are in schema.md)"
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
@@ -1181,7 +1181,7 @@ components:
         field: { type: string, examples: [title, meta.title, "blocks[1].text"] }
         code:
           type: string
-          description: See SCHEMA.md "Content values"
+          description: See schema.md "Content values"
           examples: [required, unique, max_length, pattern, slug, integer, min, max, option, type, unknown_field, custom_field]
         message: { type: string }
 
@@ -1194,7 +1194,7 @@ components:
 
     Schema:
       type: object
-      description: One space's schema document; SCHEMA.md is normative. The space is named by the URL, not by the document.
+      description: One space's schema document; schema.md is normative. The space is named by the URL, not by the document.
       required: [koyaSchema]
       properties:
         koyaSchema: { type: integer, const: 1 }
@@ -1259,7 +1259,7 @@ components:
           description: |
             The name this model had. A deploy renames it and moves its
             contents instead of dropping them; the stored schema keeps the
-            new name alone, so a GET never returns it. See SCHEMA.md.
+            new name alone, so a GET never returns it. See schema.md.
         fields:
           type: array
           description: Responses always carry it.
@@ -1267,7 +1267,7 @@ components:
 
     Field:
       description: |
-        A field of a model. Each `type` takes its own options (SCHEMA.md
+        A field of a model. Each `type` takes its own options (schema.md
         "Field"); any other key is refused with `invalid_schema`. `was` names
         the field this one was renamed from — a deploy moves the key in every
         stored content — and is never returned by a GET.
@@ -1500,7 +1500,7 @@ components:
         url:
           type: string
           pattern: "^[Hh][Tt][Tt][Pp][Ss]?://."
-          description: Starts with `http://` or `https://`. See SCHEMA.md for which addresses are sent to.
+          description: Starts with `http://` or `https://`. See schema.md for which addresses are sent to.
         only:
           description: The model name, or model names without repeats, this webhook is narrowed to; absent means every model.
           oneOf:
@@ -1581,7 +1581,7 @@ components:
     ContentData:
       type: object
       description: |
-        Field name to value, as SCHEMA.md "Content values" defines them. Ids for
+        Field name to value, as schema.md "Content values" defines them. Ids for
         `media` and `reference` fields; arrays on `many` fields; an object of
         its fields' values on a `custom` field; an array of rows on a
         `repeater`, each an object naming its custom field in `fieldId` beside

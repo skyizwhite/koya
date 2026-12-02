@@ -24,11 +24,11 @@ holds. Then add `Superseded by adr/<file>` lines under the old one's title and
 move it to `adr/archives/`. `.ignore` keeps `adr/archives/` out of searches: do
 not read it unless asked.
 
-What is true *now* belongs in `docs/`, which is written from the spec and
-edited freely:
-API.md, SCHEMA.md, lisp-sdk.md and openapi.yaml for what it does. README.md is
-written for the people who use koya from a TypeScript site and says nothing
-about Lisp.
+What is true *now* is specified by the spec, openapi.yaml, schema.md and
+webhooks.md; lisp-sdk.md describes the Lisp SDK. These are in `docs/`, whose
+file names are lower case, and are written from the spec and edited freely.
+README.md is written for the people who use koya from a TypeScript site and says
+nothing about Lisp.
 
 ## The spec comes first
 
