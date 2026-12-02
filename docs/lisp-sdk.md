@@ -13,8 +13,7 @@ site. It holds three things:
 
 Everything is meant to be called from the REPL or from the site's own code; there
 is no CLI. What the calls do on the server — queries, what comes back, errors,
-webhooks — is in [API.md](API.md); the admin UI, which reads the deployed schema,
-in [ADMIN-UI.md](ADMIN-UI.md).
+webhooks — is in [API.md](API.md).
 
 - [Installing](#installing)
 - [Configuration](#configuration)
@@ -290,7 +289,7 @@ content whose stored value does not fit, and `deploy` is refused with
 
 Every deploy that changed something is recorded — what it changed, and the label
 of the management key that sent it — and is read afterwards in the admin UI at
-`/s/{space}/deploys`; see [ADMIN-UI.md](ADMIN-UI.md#schema-deploys).
+`/s/{space}/deploys`.
 
 ## Reading content
 

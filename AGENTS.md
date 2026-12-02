@@ -2,8 +2,7 @@
 
 koya is a small self-hosted headless CMS in Common Lisp: a server (admin UI,
 delivery API, admin API, media) and a library a site uses to declare its schema
-and read its content. Start with [README.md](README.md) and
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+and read its content. Start with [README.md](README.md).
 
 ## Design decisions go in `adr/`
 
@@ -27,10 +26,9 @@ not read it unless asked.
 
 What is true *now* belongs in `docs/`, which is written from the spec and
 edited freely:
-ARCHITECTURE.md for the shape of the system, ADMIN-UI.md, API.md, SCHEMA.md,
-lisp-sdk.md and openapi.yaml for what it does. README.md is written for the
-people who use koya from a TypeScript site and says nothing about Lisp; setting
-up to work on koya is in CONTRIBUTING.md.
+API.md, SCHEMA.md, lisp-sdk.md and openapi.yaml for what it does. README.md is
+written for the people who use koya from a TypeScript site and says nothing
+about Lisp.
 
 ## The spec comes first
 

@@ -194,12 +194,10 @@ What to act on is up to the receiver. See [docs/API.md](docs/API.md#webhooks).
 | | |
 |---|---|
 | [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk) | the TypeScript client and the `koya` CLI |
-| [docs/ADMIN-UI.md](docs/ADMIN-UI.md) | the admin UI: writing and publishing, previews, media, keys, settings |
 | [docs/SCHEMA.md](docs/SCHEMA.md) | models and fields, the rules content values meet, what a deploy changes |
 | [docs/API.md](docs/API.md) | the delivery and admin APIs: queries, what comes back, errors, webhooks |
 | [docs/openapi.yaml](docs/openapi.yaml) | the same, as an OpenAPI 3.1 document |
 | [docs/lisp-sdk.md](docs/lisp-sdk.md) | the Common Lisp SDK |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | working on koya itself |
 
 ## Running it
 

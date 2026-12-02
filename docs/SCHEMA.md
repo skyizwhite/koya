@@ -113,7 +113,7 @@ to:
 | `previewUrl` | string | optional; template for the editor's *Preview draft* link, starting with `http://` or `https://` |
 | `publicUrl` | string | optional; template for the editor's *Published page* link, starting with `http://` or `https://` |
 | `label` | string | optional; a `text` or `slug` field of this model (not one inside a custom field), whose value the admin UI shows for a content. Without it a content is shown by its id |
-| `history` | boolean | optional; `true` keeps every write to the model's contents as a revision, for the admin UI's [History](ADMIN-UI.md#history). Without it, or `false`, no revision is kept and the admin UI has no history for its contents |
+| `history` | boolean | optional; `true` keeps every write to the model's contents as a revision, for the admin UI's history. Without it, or `false`, no revision is kept and the admin UI has no history for its contents |
 | `was` | string | optional; the name this model had, see [Renames](#renames) |
 
 The URL templates substitute `{CONTENT_ID}`, `{CONTENT_SLUG}` and `{DRAFT_KEY}`.
