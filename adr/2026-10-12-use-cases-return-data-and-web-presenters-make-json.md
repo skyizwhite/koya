@@ -1,4 +1,4 @@
-# Use cases return data, and web/presenters makes the JSON
+# Use cases return data, and web/lib/presenters makes the JSON
 
 *2026-10-12, restating a decision of 2026-09-25*
 
@@ -17,7 +17,7 @@ case, they put the wire format in the use cases.
   field holds its media and an included reference holds a `delivered`, or
   nothing for one that is gone. A refused deploy's details are the changes as
   `koya-core/diff` makes them.
-- **`web/presenters` makes the JSON**: the delivered content with its system
+- **`web/lib/presenters` makes the JSON**: the delivered content with its system
   fields, the absolute URLs in richtext and the `fields` a query keeps, a media
   and its URL, a content as the admin API shows it, and a deploy's changes. It
   writes `null` for a reference that is gone.

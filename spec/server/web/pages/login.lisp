@@ -10,12 +10,26 @@
   (:import-from #:koya-server/usecases/settings #:enable-totp #:disable-totp)
   (:import-from #:koya-server/domain/totp #:totp #:unix-now)
   (:import-from #:koya-server/web/pages/settings #:begin-two-factor-action)
-  (:import-from #:koya-spec/server/main #:with-env))
+  (:import-from #:koya-spec/server/main #:with-env)
+  (:import-from #:koya-server/web/app #:*app*))
 (in-package #:koya-spec/server/web/pages/login)
 
 (setup (setup-pages) (log-in))
 
 (teardown (disconnect-db))
+
+(deftest the-session-cookie-is-secure-over-https
+  (testing "over http it is not, so an instance in development still logs in"
+    (log-in)
+    (ng (search "; secure" *set-cookie*)))
+  (testing "over https it is"
+    (with-env (("KOYA_BASE_URL" "https://cms.example.com"))
+      (let ((*app* nil))
+        (request-url :post (koya-server/web/pages/login:log-in)
+                     :form `(("secret" . ,*secret*))
+                     :headers '(("n-request" . "true") ("origin" . "https://cms.example.com")))
+        (ok (search "; secure" *set-cookie*)))))
+  (log-in))
 
 (deftest login-flow
   (setf *cookie* nil)

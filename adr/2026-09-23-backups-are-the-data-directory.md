@@ -7,7 +7,7 @@
 The design planned a `POST /admin/api/backup` that would `VACUUM INTO` a copy
 of the database, as a later phase (#7). It was meant both for keeping a copy of
 the instance and for getting data out. A space can now be exported as a zip and
-imported again (adr/2026-09-27-a-space-is-exported-as-one-zip.md),
+imported again (adr/2026-12-03-a-space-is-exported-as-one-zip-with-its-keys.md),
 which covers the second.
 
 ## Decision

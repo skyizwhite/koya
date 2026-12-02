@@ -14,7 +14,7 @@ site could delete another site's space, and a typo could grow an empty one.
   outlives any one schema.
 - A space is created and deleted on the spaces page of the admin UI.
 - A deploy addresses one space that already exists,
-  `PUT /admin/api/schema/{space}`, and gets a `404` when it does not.
+  `PUT /admin/api/{space}/schema`, and gets a `404` when it does not.
 - The schema document is one space's `{koyaSchema, webhooks, models}`. A site
   names the space it deploys to with `koya-sdk:*space*`.
 

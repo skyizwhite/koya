@@ -13,8 +13,7 @@ longer had.
 Sending each affected content as an event it already knows was weighed:
 `delete` for a removed model's contents works, but a field taken out of a
 published content is no publish, and the history keeps no entry for it, while
-every event so far is an entry of the history
-(`adr/2026-09-28-each-history-entry-is-sent-as-its-kind.md`).
+every event so far was an entry of the history.
 
 ## Decision
 
@@ -34,5 +33,5 @@ every event so far is an entry of the history
   content is.
 - A receiver that rebuilds per model handles it as it handles a publish; one
   that works per content has to read the model again.
-- An import still sends nothing (`adr/2026-09-27-an-import-sends-no-webhooks.md`):
+- An import still sends nothing:
   it replaces the schema without deploying it.

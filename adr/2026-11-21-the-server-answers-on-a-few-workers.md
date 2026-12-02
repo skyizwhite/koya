@@ -20,7 +20,7 @@ is not taken up here.
 
 - Woo runs `KOYA_WORKERS` worker threads, four when it is not set. One that is
   not a whole number of 1 or more stops the server before it starts, as a bad
-  port does (`adr/2026-10-04-a-bad-base-url-or-port-stops-the-server.md`).
+  port does.
 - It is an environment variable, not a setting in the admin UI: the server
   needs it before it opens the database
   (`adr/2026-09-27-product-settings-live-in-the-admin-ui.md`).

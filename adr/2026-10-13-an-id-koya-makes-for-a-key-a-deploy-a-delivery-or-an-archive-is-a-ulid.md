@@ -12,7 +12,7 @@ them.
 
 Every id koya makes for them is a ULID, from `koya-core/ulid`. A content's and a
 media's id are
-[made otherwise](2026-10-13-an-id-koya-makes-for-a-content-or-a-media-is-twelve-letters-and-digits.md).
+[made otherwise](2026-11-29-a-content-s-or-a-media-s-id-koya-makes-is-twelve-letters-and-digits.md).
 
 ## Consequences
 

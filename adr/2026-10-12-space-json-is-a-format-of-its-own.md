@@ -11,7 +11,7 @@ two could be taken for one format.
 ## Decision
 
 - `space.json` is koya's format for moving a space, not an answer to a request,
-  and is not made by `web/presenters`.
+  and is not made by `web/lib/presenters`.
 - `usecases/archive` builds the document it holds and checks the one an import
   reads, as Lisp data. The archive's port in `infra/` converts that document to
   and from JSON, as

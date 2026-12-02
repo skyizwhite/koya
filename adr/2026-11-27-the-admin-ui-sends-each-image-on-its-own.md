@@ -7,9 +7,7 @@
 The library and the media picker sent the images chosen together in one
 request, so they could add up to no more than one upload, 20 MB, however many
 there were. That limit is the request body limit, which holds for every request
-on every path, signed in or not, on the disk and in memory
-(`adr/2026-09-27-a-request-body-is-limited-to-an-upload.md`,
-`adr/2026-09-25-woo-holds-a-body-to-the-body-limit.md`). Raising it to let more
+on every path, signed in or not, on the disk and in memory. Raising it to let more
 images go together would raise what anyone can make the server hold.
 
 Nagi's `$post` gives nothing to wait on, so a page cannot send the files one

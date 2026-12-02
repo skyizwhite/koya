@@ -11,7 +11,7 @@ number, makes finding one among a few hundred a matter of paging.
 
 - The content list has a search box, a status filter and sortable column
   headers. Their state is in the query string, so a list as it is being read is
-  a link (see [lists are read in place](2026-09-25-lists-are-read-in-place-and-the-url-follows.md)).
+  a link (see [lists are read in place](2026-11-27-lists-are-read-in-place-and-the-url-follows.md)).
 - They are asked through `domain/query`, the same query the delivery API uses
   for its filters and order over the JSON, rather than a second way of asking.
 - The search covers the text, textarea, slug and richtext fields, and the

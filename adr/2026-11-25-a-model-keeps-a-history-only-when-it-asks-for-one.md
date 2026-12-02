@@ -44,4 +44,4 @@ nothing for it. Upgrading changes nothing by itself, and an archive made before
 it imports with its history; the first deploy of a schema that leaves `history`
 out of a model asks before its history goes. An archive written from now on is
 refused by an older koya. What a write sends to webhooks does not depend on it
-(`adr/2026-11-25-each-write-to-a-content-is-sent-as-its-kind.md`).
+(`docs/webhooks.md`).

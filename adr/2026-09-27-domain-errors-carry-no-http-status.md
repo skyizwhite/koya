@@ -12,7 +12,7 @@ actions had to catch an API error to go on.
 - `domain/errors` defines the kinds of failure: `not-found`, `conflict`,
   `invalid-input`, `rejected` and `too-large`. Each has the code that the APIs
   carry in their error object.
-- The web turns a kind into a status in one place, `error-status` in `web/http`.
+- The web turns a kind into a status in one place, `error-status` in `web/lib/http`.
   Both APIs and the actions' refusals use it.
 
 ## Consequences

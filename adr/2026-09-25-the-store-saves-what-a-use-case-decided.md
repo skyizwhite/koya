@@ -14,7 +14,7 @@ decide whether the deploy was destructive, then threw it away and called
 
 So the deploy -- what it compares, in what order renames are carried through,
 what goes in the log -- was infra's, and could be read and tested only through
-SQLite. `usecases/schema/deploy` was a guard in front of it.
+SQLite. `usecases/schema` was a guard in front of it.
 
 ## Decision
 
@@ -22,7 +22,7 @@ SQLite. `usecases/schema/deploy` was a guard in front of it.
   `save-schema` takes `(space schema changes &key by)`: it stores the schema,
   carries the renames in `changes` through to the content, and logs `changes`
   as a deploy, all in one transaction. It checks nothing and compares nothing.
-- **`usecases/schema/deploy` owns the deploy.** `deploy` checks the schema,
+- **`usecases/schema` owns the deploy.** `deploy` checks the schema,
   finds the changes, refuses the destructive ones unless forced, and saves.
   `replace-schema` does the same without refusing: what a deploy does once it
   is allowed to, and what an import does to a space with nothing to lose.
@@ -39,4 +39,4 @@ SQLite. `usecases/schema/deploy` was a guard in front of it.
   content needs the store, but a test of what is refused does not.
 - `save-schema` trusts its caller: given changes that do not match the schema
   it is handed, it will rename what the changes say and store what the schema
-  says. The port's documentation says so.
+  says.
