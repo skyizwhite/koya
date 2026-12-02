@@ -534,6 +534,13 @@
     (replace-schema "logged"
                  (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required t))))))
     (ok (= (count-deploys "logged") 2)))
+  (testing "the log keeps the newest 100 deploys of a space"
+    (dotimes (i 100)
+      (replace-schema "logged"
+                   (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required (evenp i))))))))
+    (ok (= (count-deploys "logged") 100))
+    (ok (notany (lambda (deploy) (equal (deploy-by deploy) "key:ci")) (list-deploys "logged" :limit 100))
+        "and the oldest goes first"))
   (testing "the log goes with the space"
     (delete-space "logged")
     (ok (= (count-deploys "logged") 0))))

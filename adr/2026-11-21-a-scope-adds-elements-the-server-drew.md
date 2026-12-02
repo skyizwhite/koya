@@ -4,7 +4,7 @@
 
 ## Context
 
-A Nomini scope shows, hides and changes the elements it is bound to, but makes
+A Nagi scope shows, hides and changes the elements it is bound to, but makes
 none. A list a field holds in the browser -- the chips of a many reference, the
 thumbnails of many media -- was first drawn whole by the server, every element
 it could ever show, and the scope showed or hid each one. That meant the page

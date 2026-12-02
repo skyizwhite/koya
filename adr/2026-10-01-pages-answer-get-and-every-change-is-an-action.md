@@ -18,7 +18,7 @@ reloaded the editor, its schema and every reference it offered.
 
 ## Consequences
 
-- A form calls its action from its `nm-bind` and has no `method` or `action` of
+- A form calls its action from its `n-on-submit` and has no `method` or `action` of
   its own, and a page has nothing to post to. The admin UI needs
   JavaScript.
 - A view and the handler it calls cannot drift apart, and the specs call the

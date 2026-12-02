@@ -6,7 +6,7 @@
 
 A space moves between servers as an archive, with its contents' ids, and the
 ids it holds include ones given on create before
-[koya made every id](2026-10-11-a-content-id-is-koya-s-to-make.md): two sites
+koya made every id: two sites
 on one server, each moved from a CMS that numbered its posts `1`, `2`, …, may
 hold the same ids. Were ids unique across the server, such an archive could not
 be imported where another space held one of its ids, and the refusal would

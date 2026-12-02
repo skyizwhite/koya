@@ -21,7 +21,7 @@ with a newer request.
 
 ## Decision
 
-Nagi (`assets/js/nagi.js`) is the admin UI's library in the browser. It is
+Nagi (`assets/js/nagi.min.js`) is the admin UI's library in the browser. It is
 taken as it is released, and is not changed here.
 
 ## Consequences
@@ -33,5 +33,5 @@ taken as it is released, and is not changed here.
 - What Nagi does not do is done in `assets/js/koya.js`, or asked of Nagi in a
   release of its own.
 - The ADRs written for Nomini that no later one replaces hold for Nagi, `nm-*`
-  read as `n-*`, `nomini.js` as `nagi.js`, and an `nm-bind` as the `n-bind-*` and
+  read as `n-*`, `nomini.js` as `nagi.min.js`, and an `nm-bind` as the `n-bind-*` and
   `n-on-*` it held.

@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/main
   (:use #:cl #:rove)
   (:import-from #:koya-server #:start #:stop)
-  (:import-from #:koya-server/infra/env #:setting-error #:server-workers)
+  (:import-from #:koya-server/infra/env #:setting-error #:server-workers #:archive-dir)
   (:import-from #:koya-spec/server/logs #:logged)
   (:export #:with-env))
 (in-package #:koya-spec/server/main)
@@ -41,6 +41,10 @@
     (ok (= (server-workers) 4)))
   (with-env (("KOYA_WORKERS" "2"))
     (ok (= (server-workers) 2))))
+
+(deftest archives-are-kept-beside-the-database
+  (with-env (("KOYA_DB_PATH" "/srv/koya/koya.db"))
+    (ok (equal (archive-dir) #p"/srv/koya/archives/") "on the database's volume, which has the room a space has")))
 
 (deftest the-server-logs-its-start-and-stop
   (with-env (("KOYA_BASE_URL" "http://localhost:39117") ("KOYA_PORT" "39117") ("KOYA_SECRET" "short-secret"))

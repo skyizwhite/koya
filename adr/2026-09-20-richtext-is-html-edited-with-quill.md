@@ -22,4 +22,4 @@ re-rendering when a renderer changes. Imported HTML survives.
 
 Quill is a dependency in the page, and its quirks are the admin UI's problem —
 it collapses ideographic spaces on paste and turns spaces into `&nbsp;` on the
-way out, both worked around in `koya-editor.js`.
+way out, both worked around in `koya.js`.
