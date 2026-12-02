@@ -24,9 +24,10 @@ holds. Then add `Superseded by adr/<file>` lines under the old one's title and
 move it to `adr/archives/`. `.ignore` keeps `adr/archives/` out of searches: do
 not read it unless asked.
 
-What is true *now* is specified by the spec, openapi.yaml, schema.md and
-webhooks.md; lisp-sdk.md describes the Lisp SDK. These are in `docs/`, whose
-file names are lower case, and are written from the spec and edited freely.
+What is true *now* is decided by the spec. What koya promises to a site and a
+client is specified, from the spec, in openapi.yaml, schema.md and webhooks.md;
+lisp-sdk.md describes the Lisp SDK. These are in `docs/`, whose file names are
+lower case, and are edited freely.
 README.md is written for the people who use koya from a TypeScript site and says
 nothing about Lisp.
 
