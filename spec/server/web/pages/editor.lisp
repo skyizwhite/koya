@@ -328,7 +328,7 @@
                  (search (format nil "revision=~a\"" (car (last ids))) body))
               "newest first"))
         (ok (= (count-matches "<details" body) 3) "each revision folds its changes away")
-        (ng (search "<details open" body) "and every one starts folded")
+        (ng (cl-ppcre:scan "<details[^>]*\\sopen[\\s>]" body) "and every one starts folded")
         (let ((summaries (cl-ppcre:all-matches-as-strings "(?s)<summary.*?</summary>" body)))
           (ok (= (length summaries) 3))
           (ok (every (lambda (s) (and (search "class=\"badge" s) (search "revision=" s))) summaries)
