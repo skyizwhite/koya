@@ -7,22 +7,26 @@ and read its content. Start with [README.md](README.md).
 ## Design decisions go in `adr/`
 
 One decision per file, `adr/<date>-<title>.md`, in English, with Context,
-Decision and Consequences. Record the ones a reader would otherwise ask "why is
-it like this?" about — not every edit.
+Decision and Consequences. Record a choice among alternatives whose reason
+someone would later ask for, and which would be costly to undo — not every
+edit.
 
-**An ADR records a design decision, not a work log.** A decision is a choice
-among alternatives whose reason someone could later ask for. A rename, a file or
+**An ADR records a design decision, not a work log.** A rename, a file or
 package moved, a table of what went where, or a trick that works around a
-library is a change, not a decision: git holds it, and a constraint worth
-keeping is a spec. Write what is decided, not how the code got there.
+library is a change, not a decision: git holds it. What the code must keep
+doing, a limit or a rule of behaviour, is a spec, and what koya promises a site
+is in `docs/`; neither is an ADR as well. Write what is decided, not how the
+code got there.
 
 **An ADR is not edited once it is on `master`, and it is replaced whole.** An
 ADR that only the branch being worked on has added is still a draft: edit it,
-rename it or delete it as the work goes. When a decision on `master` changes,
-write the new one, and write again, one ADR each, whatever of the old ADR still
-holds. Then add `Superseded by adr/<file>` lines under the old one's title and
-move it to `adr/archives/`. `.ignore` keeps `adr/archives/` out of searches: do
-not read it unless asked.
+rename it or delete it as the work goes. On `master`, only what it names that
+its decision does not rest on — a file, a path, a package, a document or
+another ADR — is changed, to follow a rename or a removal in the same change.
+When a decision on `master` changes, write the new one, and write again, one
+ADR each, whatever of the old ADR still holds; the new one's Context says what
+the old decision was and why it no longer holds. Then delete the old ADR: git
+keeps it.
 
 What is true *now* is decided by the spec. What koya promises to a site and a
 client is specified, from the spec, in openapi.yaml, schema.md and webhooks.md;

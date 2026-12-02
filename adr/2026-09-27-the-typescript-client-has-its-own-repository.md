@@ -11,7 +11,7 @@ apart.
 ## Decision
 
 The TypeScript client is `koya-ts-sdk`, in a repository of its own. It follows
-the API through `docs/openapi.yaml` and `docs/SCHEMA.md`, not through code
+the API through `docs/openapi.yaml` and `docs/schema.md`, not through code
 shared with this repository.
 
 ## Consequences
@@ -19,5 +19,5 @@ shared with this repository.
 The Lisp build and the Node toolchain do not meet.
 
 Two clients implement the same calls. What they must agree on is the document
-and SCHEMA.md, which stay in this repository. The client copies the document
+and schema.md, which stay in this repository. The client copies the document
 with `npm run openapi:sync`, so a change here is picked up there on purpose.
