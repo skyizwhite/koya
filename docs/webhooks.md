@@ -1,0 +1,92 @@
+# Webhooks
+
+A space's webhooks are declared in its schema (`webhooks` in
+[schema.md](schema.md#webhook)), which also says which addresses a webhook is
+sent to. This page specifies what each one is sent.
+
+- [Events](#events)
+- [Deploys](#deploys)
+- [Checking a call](#checking-a-call)
+- [Delivery](#delivery)
+
+## Events
+
+Every webhook is POSTed **every event** of every model — or only of the models
+its `only` names — and the payload says which:
+
+```json
+{
+  "space": "website",
+  "model": "blog",
+  "id": "k3x9m2qa7t0b",
+  "event": "publish",
+  "contents": { "old": null, "new": { … } }
+}
+```
+
+| `event` | When | `old` / `new` |
+|---|---|---|
+| `publish` | a content is published, first time or again | the previous published data or `null` / the new |
+| `unpublish` | a published content is taken off the delivery API | the published data / `null` |
+| `delete` | a published content is deleted | the published data / `null` |
+| `draft` | a draft is saved or created | the published data or `null` / the draft |
+| `discard` | a draft is discarded, or saved back to the published data | the draft / the published data |
+| `discard` | a content that is only a draft is deleted | the draft / `null` |
+| `deploy` | a deploy changes what the delivery API serves of a model | `null` / `null` |
+
+Each write to a content is sent as its kind, whether its model keeps a history
+or not. Deleting a content
+is sent as what it changes: `delete` when it was published, `discard` when it
+was only a draft. A write that changes nothing sends nothing, and neither does
+importing, duplicating or syncing a space. The bodies have the delivery API's shape
+([openapi.yaml](openapi.yaml)). `draft` and
+`discard` change only a draft; the others change what the delivery API serves.
+What to act on is up to the receiver.
+
+## Deploys
+
+A deploy is sent once for every model it changes the delivery API's answers of:
+one renamed, removed or turned from `list` to `object` or back, or one with a
+field renamed, removed or given another type. `id` is `null`, and `changes`
+lists that model's changes in the shape of a plan (see
+[schema.md](schema.md#changes)). A removed model is sent to the
+webhooks that covered it. A deploy that only adds, or changes options, sends
+nothing, and neither does a plan:
+
+```json
+{
+  "space": "website",
+  "model": "blog",
+  "id": null,
+  "event": "deploy",
+  "contents": { "old": null, "new": null },
+  "changes": [{ "op": "remove_field", "path": "blog.summary", "destructive": true, "description": "! - blog.summary (text)" }]
+}
+```
+
+## Checking a call
+
+Every call carries the space's webhook secret, from its **Keys** page, in
+`X-KOYA-WEBHOOK-KEY`; check it before acting:
+
+```ts
+// e.g. a Next.js route handler
+import { revalidateTag } from "next/cache";
+
+export async function POST(req: Request) {
+  if (req.headers.get("x-koya-webhook-key") !== process.env.KOYA_WEBHOOK_SECRET) {
+    return new Response("forbidden", { status: 403 });
+  }
+  const { model } = await req.json();
+  revalidateTag(model);
+  return new Response(null, { status: 204 });
+}
+```
+
+## Delivery
+
+Delivery is fire-and-forget: koya does not retry, and follows no redirect; a
+3xx is logged with its `Location`. What each call answered — its status and
+body, or the error when it never arrived — is kept for the space's newest 20
+deliveries and shown in the admin UI; the body only from a public address (see
+[schema.md](schema.md#webhook)).

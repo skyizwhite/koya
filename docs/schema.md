@@ -9,7 +9,7 @@ shapes and content validation from it. This page specifies that document, versio
 `koyaSchema: 1`. In a TypeScript site it is what `defineSchema` in
 `koya.config.ts` holds, typed field by field — see
 [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk); the endpoints are in
-[API.md](API.md) and [openapi.yaml](openapi.yaml).
+[openapi.yaml](openapi.yaml).
 
 Keys are camelCase. Names are checked with the rules below; a document that
 breaks any of them is rejected whole with `400 invalid_schema` and a message
@@ -71,7 +71,7 @@ Every webhook is sent every event -- `publish`, `unpublish`, `delete`, `draft`,
 `discard` and `deploy` -- and the payload names the event; there is nothing to
 subscribe to.
 Any other key on input (older schemas carried an `events` list) is ignored.
-The payload is described in [API.md](API.md#webhooks).
+The payload is described in [webhooks.md](webhooks.md).
 
 Where a webhook is sent is checked each time, on the addresses its host resolves
 to:
@@ -113,7 +113,7 @@ to:
 | `previewUrl` | string | optional; template for the editor's *Preview draft* link, starting with `http://` or `https://` |
 | `publicUrl` | string | optional; template for the editor's *Published page* link, starting with `http://` or `https://` |
 | `label` | string | optional; a `text` or `slug` field of this model (not one inside a custom field), whose value the admin UI shows for a content. Without it a content is shown by its id |
-| `history` | boolean | optional; `true` keeps every write to the model's contents as a revision, for the admin UI's [History](ADMIN-UI.md#history). Without it, or `false`, no revision is kept and the admin UI has no history for its contents |
+| `history` | boolean | optional; `true` keeps every write to the model's contents as a revision, for the admin UI's history. Without it, or `false`, no revision is kept and the admin UI has no history for its contents |
 | `was` | string | optional; the name this model had, see [Renames](#renames) |
 
 The URL templates substitute `{CONTENT_ID}`, `{CONTENT_SLUG}` and `{DRAFT_KEY}`.
@@ -163,7 +163,7 @@ take their names.
 | `repeater` | `required` `customFields` |
 
 A `slug` field is a second key of a list content, beside its id (see
-[API.md](API.md#reading-content)): a list model has at most one, and an object
+[openapi.yaml](openapi.yaml)): a list model has at most one, and an object
 model none. Its value is unique within the model without a `unique` option.
 
 | Option | Type | Rules |

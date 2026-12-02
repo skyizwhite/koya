@@ -133,7 +133,7 @@ schema's `customFields`: `custom`, one set of fields used as a field, and
 `repeater`, a list of rows each of one of the custom fields it names, such as a
 page's blocks. `many` makes a `select`, `media` or `reference` field a list of
 values, and `help` says in the editor what a field expects. The options and
-rules are in [docs/SCHEMA.md](docs/SCHEMA.md). A `list` model has any number of
+rules are in [docs/schema.md](docs/schema.md). A `list` model has any number of
 contents, an `object` model exactly one.
 
 ### 4. Fetch content
@@ -187,19 +187,17 @@ secret (on its **Keys** page) in `X-KOYA-WEBHOOK-KEY`:
 `draft` and `discard` change only a draft; the others change what the delivery
 API serves. `deploy` is sent for each model a schema deploy changes the answers
 of, with `id` `null` and the model's `changes`.
-What to act on is up to the receiver. See [docs/API.md](docs/API.md#webhooks).
+What to act on is up to the receiver. See [docs/webhooks.md](docs/webhooks.md).
 
 ## Documentation
 
 | | |
 |---|---|
 | [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk) | the TypeScript client and the `koya` CLI |
-| [docs/ADMIN-UI.md](docs/ADMIN-UI.md) | the admin UI: writing and publishing, previews, media, keys, settings |
-| [docs/SCHEMA.md](docs/SCHEMA.md) | models and fields, the rules content values meet, what a deploy changes |
-| [docs/API.md](docs/API.md) | the delivery and admin APIs: queries, what comes back, errors, webhooks |
-| [docs/openapi.yaml](docs/openapi.yaml) | the same, as an OpenAPI 3.1 document |
+| [docs/schema.md](docs/schema.md) | models and fields, the rules content values meet, what a deploy changes |
+| [docs/openapi.yaml](docs/openapi.yaml) | the delivery and admin APIs: queries, what comes back, errors, as an OpenAPI 3.1 document |
+| [docs/webhooks.md](docs/webhooks.md) | what a webhook is sent: events, payloads, delivery |
 | [docs/lisp-sdk.md](docs/lisp-sdk.md) | the Common Lisp SDK |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | working on koya itself |
 
 ## Running it
 
