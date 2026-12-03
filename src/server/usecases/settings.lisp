@@ -46,6 +46,7 @@
   (delete-setting "totp_secret")
   (delete-setting "totp_last_step")
   (delete-setting "totp_wrong_codes")
+  (delete-setting "totp_wrong_turn_off_codes")
   (delete-sessions :except keep-session))
 
 (defun used-step ()
@@ -58,10 +59,15 @@
       (set-setting "totp_last_step" (princ-to-string step))
       t)))
 
-(defun wrong-codes (&optional (time (unix-now)))
-  (let ((value (get-setting "totp_wrong_codes")))
+(defun wrong-codes-key (attempt)
+  (ecase attempt
+    (:login "totp_wrong_codes")
+    (:turn-off "totp_wrong_turn_off_codes")))
+
+(defun wrong-codes (attempt &optional (time (unix-now)))
+  (let ((value (get-setting (wrong-codes-key attempt))))
     (destructuring-bind (&optional step count) (and value (mapcar #'parse-integer (uiop:split-string value)))
       (if (eql step (time-step time)) count 0))))
 
-(defun count-wrong-code (&optional (time (unix-now)))
-  (set-setting "totp_wrong_codes" (format nil "~a ~a" (time-step time) (1+ (wrong-codes time)))))
+(defun count-wrong-code (attempt &optional (time (unix-now)))
+  (set-setting (wrong-codes-key attempt) (format nil "~a ~a" (time-step time) (1+ (wrong-codes attempt time)))))

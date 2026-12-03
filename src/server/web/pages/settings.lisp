@@ -135,12 +135,11 @@
           (t (values nil "That code did not match. Check the app and try again.")))))
 
 (defun disable-two-factor (params)
-  (if (not (totp-enabled-p))
-      (values nil nil)
-      (ecase (turn-off-two-factor (param params "code") :keep-session (session-id))
-        ((t) (values "Two-factor login is off." nil))
-        (:too-many-codes (values nil "Too many wrong codes. Wait for the next code, then try again." 429))
-        (:wrong-code (values nil "That code did not match; two-factor login is still on.")))))
+  (ecase (turn-off-two-factor (param params "code") :keep-session (session-id))
+    ((t) (values "Two-factor login is off." nil))
+    (:off (values nil nil))
+    (:too-many-codes (values nil "Too many wrong codes. Wait for the next code, then try again." 429))
+    (:wrong-code (values nil "That code did not match; two-factor login is still on."))))
 
 (defun answer (card message)
   (if message
