@@ -25,16 +25,26 @@ A small, self-hosted headless CMS for one owner and any number of sites.
 
 ### 1. Run the server
 
+Make the server's secret first. It is the password you log in to the admin UI
+with, so keep it, in a password manager for instance:
+
+```sh
+openssl rand -hex 32
+```
+
+Then start the server with it:
+
 ```sh
 docker run -d --name koya \
   -p 3100:3100 \
   -v koya-data:/data \
-  -e KOYA_SECRET="$(openssl rand -hex 32)" \
+  -e KOYA_SECRET=<your secret> \
   -e KOYA_BASE_URL=http://localhost:3100 \
   ghcr.io/skyizwhite/koya:latest
 ```
 
-or, next to your site in a compose file:
+or, next to your site in a compose file, with `KOYA_SECRET=<your secret>` in the
+`.env` beside it:
 
 ```yaml
 services:
@@ -43,7 +53,7 @@ services:
     ports: ["3100:3100"]
     volumes: ["koya-data:/data"]
     environment:
-      KOYA_SECRET: ${KOYA_SECRET:?set it to the output of openssl rand -hex 32}
+      KOYA_SECRET: ${KOYA_SECRET:?}
       KOYA_BASE_URL: http://localhost:3100
 volumes:
   koya-data:
