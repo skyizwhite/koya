@@ -2,9 +2,9 @@
   (:use #:cl #:hsx)
   (:import-from #:ningle #:context)
   (:import-from #:koya-server/usecases/settings
-                #:totp-enabled-p #:totp-code-valid-p #:enable-totp #:disable-totp
+                #:totp-enabled-p #:totp-code-valid-p #:enable-totp
                 #:display-timezone-name #:display-timezone #:set-display-timezone)
-  (:import-from #:koya-server/usecases/auth #:end-other-sessions)
+  (:import-from #:koya-server/usecases/auth #:end-other-sessions #:turn-off-two-factor)
   (:import-from #:koya-server/web/lib/auth #:session-id)
   (:import-from #:koya-server/domain/totp #:generate-totp-secret #:otpauth-uri)
   (:import-from #:koya-server/domain/timezone #:timezone-names #:format-local)
@@ -135,19 +135,20 @@
           (t (values nil "That code did not match. Check the app and try again.")))))
 
 (defun disable-two-factor (params)
-  (cond ((not (totp-enabled-p)) (values nil nil))
-        ((totp-code-valid-p (param params "code"))
-         (disable-totp :keep-session (session-id))
-         (values "Two-factor login is off." nil))
-        (t (values nil "That code did not match; two-factor login is still on."))))
+  (if (not (totp-enabled-p))
+      (values nil nil)
+      (ecase (turn-off-two-factor (param params "code") :keep-session (session-id))
+        ((t) (values "Two-factor login is off." nil))
+        (:too-many-codes (values nil "Too many wrong codes. Wait for the next code, then try again." 429))
+        (:wrong-code (values nil "That code did not match; two-factor login is still on.")))))
 
 (defun answer (card message)
   (if message
       (hsx (<> card (~toast :message message)))
       card))
 
-(defun refuse (part)
-  (set-response-status 422)
+(defun refuse (part &optional status)
+  (set-response-status (or status 422))
   part)
 
 (defaction save-timezone-action :post (params)
@@ -178,9 +179,9 @@
   (hsx (<> (~sessions) (~toast :message "Every other session has ended."))))
 
 (defaction disable-two-factor-action :post (params)
-  (multiple-value-bind (message error) (disable-two-factor params)
+  (multiple-value-bind (message error status) (disable-two-factor params)
     (if error
-        (refuse (hsx (~disable-form :error error)))
+        (refuse (hsx (~disable-form :error error)) status)
         (answer (hsx (~two-factor)) message))))
 
 (defun @get (params)
