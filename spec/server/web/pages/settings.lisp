@@ -10,9 +10,9 @@
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/contents #:list-contents)
   (:import-from #:koya-server/domain/content #:content-draft #:content-id)
-  (:import-from #:koya-server/domain/totp #:totp)
+  (:import-from #:koya-server/domain/totp #:totp #:unix-now)
   (:import-from #:koya-server/domain/timezone #:find-timezone)
-  (:import-from #:koya-server/usecases/settings #:totp-enabled-p #:display-timezone-name)
+  (:import-from #:koya-server/usecases/settings #:totp-enabled-p #:display-timezone-name #:enable-totp #:disable-totp)
   (:import-from #:koya-server/usecases/ports/settings #:delete-setting)
   (:import-from #:koya-server/domain/query #:parse-query)
   (:import-from #:cl-ppcre #:scan-to-strings)
@@ -87,6 +87,25 @@
       (let ((*cookie* nil))
         (multiple-value-bind (status) (post-login :form `(("secret" . ,*secret*)))
           (ok (= status 200) "secret alone logs in again"))))))
+
+(deftest five-wrong-codes-for-turning-two-factor-off-wait-for-the-next-one
+  (let ((secret "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"))
+    (enable-totp secret)
+    (unwind-protect
+         (progn
+           (loop :while (> (mod (unix-now) 30) 25) :do (sleep 1))
+           (setf *cookie* nil)
+           (post-login :form `(("secret" . ,*secret*) ("code" . ,(totp secret))))
+           (forget-used-code)
+           (dotimes (i 5)
+             (ok (= 422 (call-action :post (disable-two-factor-action) :form '(("code" . "not a code"))))))
+           (multiple-value-bind (status body) (call-action :post (disable-two-factor-action) :form `(("code" . ,(totp secret))))
+             (ok (= status 429))
+             (ok (search "Too many wrong codes" body))
+             (ok (search "<form id=\"two-factor-disable\"" body) "and the form is there to try again"))
+           (ok (totp-enabled-p) "two-factor login is still on"))
+      (disable-totp)
+      (log-in))))
 
 (deftest time-zone-setting
   (let ((origin '(("origin" . "http://localhost:3000"))))

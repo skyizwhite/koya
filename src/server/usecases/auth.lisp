@@ -7,7 +7,7 @@
   (:import-from #:koya-server/usecases/ports/config
                 #:owner-secret)
   (:import-from #:koya-server/usecases/settings
-                #:totp-enabled-p #:totp-code-valid-p #:wrong-codes #:count-wrong-code)
+                #:totp-enabled-p #:totp-code-valid-p #:wrong-codes #:count-wrong-code #:disable-totp)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
   (:import-from #:koya-server/usecases/ports/sessions
                 #:make-session-store #:delete-sessions #:+session-seconds+)
@@ -17,6 +17,7 @@
            #:+min-secret-length+
            #:owner-secret-long-enough-p
            #:check-login
+           #:turn-off-two-factor
            #:end-other-sessions
            #:make-session-store
            #:+session-seconds+))
@@ -34,13 +35,19 @@
 
 (defparameter +wrong-codes-per-step+ 5)
 
+(defun codes-closed-p (attempt time)
+  (>= (wrong-codes attempt time) +wrong-codes-per-step+))
+
+(defun code-outcome (attempt code time)
+  (cond ((totp-code-valid-p code :time time) t)
+        (t (count-wrong-code attempt time) :wrong-code)))
+
 (defun login-outcome (secret code time)
   (cond ((not (owner-secret-long-enough-p)) :short-secret)
-        ((and (totp-enabled-p) (>= (wrong-codes time) +wrong-codes-per-step+)) :too-many-codes)
+        ((and (totp-enabled-p) (codes-closed-p :login time)) :too-many-codes)
         ((not (secure-string= secret (owner-secret))) :wrong-secret)
         ((not (totp-enabled-p)) t)
-        ((totp-code-valid-p code :time time) t)
-        (t (count-wrong-code time) :wrong-code)))
+        (t (code-outcome :login code time))))
 
 (defun log-login (outcome)
   (case outcome
@@ -54,6 +61,15 @@
   (let ((outcome (with-transaction (login-outcome secret code time))))
     (log-login outcome)
     outcome))
+
+(defun turn-off-two-factor (code &key keep-session (time (unix-now)))
+  (with-transaction
+    (cond ((not (totp-enabled-p)) :off)
+          ((codes-closed-p :turn-off time) :too-many-codes)
+          (t (let ((outcome (code-outcome :turn-off code time)))
+               (when (eq outcome t)
+                 (disable-totp :keep-session keep-session))
+               outcome)))))
 
 (defun end-other-sessions (session-id)
   (delete-sessions :except session-id))

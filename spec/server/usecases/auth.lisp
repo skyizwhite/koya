@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/usecases/auth
   (:use #:cl #:rove)
-  (:import-from #:koya-server/usecases/auth #:check-login)
-  (:import-from #:koya-server/usecases/settings #:enable-totp)
+  (:import-from #:koya-server/usecases/auth #:check-login #:turn-off-two-factor)
+  (:import-from #:koya-server/usecases/settings #:enable-totp #:totp-enabled-p)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
   (:import-from #:koya-server/domain/totp #:totp #:generate-totp-secret)
@@ -97,3 +97,42 @@
       (ok (= (count t outcomes) 1) "one logs in")
       (ok (= (count :wrong-code outcomes) 5) "the code, once used, is a wrong one for the next five")
       (ok (= (count :too-many-codes outcomes) 34) "and every other is refused unread"))))
+
+(deftest wrong-codes-for-turning-two-factor-off-are-limited-as-logins-are
+  (let ((time 2100000000))
+    (unwind-protect
+         (progn
+           (dotimes (i 5)
+             (ok (eq (turn-off-two-factor (wrong-code-at time) :time time) :wrong-code)))
+           (ok (eq (turn-off-two-factor (code-at time) :time time) :too-many-codes)
+               "after five wrong codes, not even the right one turns it off")
+           (ok (totp-enabled-p))
+           (ok (eq (check-login *secret* (code-at time) :time time) t)
+               "and logging in is not closed by them, for a session alone cannot close it")
+           (ok (eq (turn-off-two-factor (code-at (+ time 30)) :time (+ time 30)) t)
+               "the next step takes codes again")
+           (ok (not (totp-enabled-p))))
+      (enable-totp *totp-secret*)))
+  (let ((time 2100000300))
+    (unwind-protect
+         (progn
+           (dotimes (i 5)
+             (check-login *secret* (wrong-code-at time) :time time))
+           (ok (eq (turn-off-two-factor (code-at time) :time time) t)
+               "nor do wrong codes at login close turning it off")
+           (ok (not (totp-enabled-p))))
+      (enable-totp *totp-secret*))))
+
+(deftest turning-two-factor-off-at-once-turns-it-off-once
+  (let* ((time 2100000600)
+         (outcomes (at-once 10 (lambda () (turn-off-two-factor (code-at time) :time time)))))
+    (unwind-protect
+         (progn
+           (ok (= 1 (count t outcomes)) "one of them turns it off")
+           (ok (= 9 (count :off outcomes)) "and the others find it off, not a wrong code")
+           (enable-totp *totp-secret*)
+           (dotimes (i 4)
+             (turn-off-two-factor (wrong-code-at time) :time time))
+           (ok (eq (turn-off-two-factor (code-at time) :time time) t)
+               "and they leave no wrong code counted, so four more still let the right one in"))
+      (enable-totp *totp-secret*))))
