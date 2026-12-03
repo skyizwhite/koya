@@ -9,7 +9,7 @@
                 #:json-null-p)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:koya-core/schema
-                #:+schema-version+ #:*field-types* #:+option-keys+ #:schema-error
+                #:+schema-version+ #:*field-types* #:field-type-options #:+option-keys+ #:schema-error #:shown
                 #:field-name #:field-type #:field-options #:make-field
                 #:custom-field-name #:custom-field-fields #:make-custom-field
                 #:webhook-label #:webhook-url #:webhook-only #:make-webhook
@@ -57,7 +57,9 @@
 (defun jobject->webhook (obj)
   (unless (hash-table-p obj) (fail "each webhook must be an object"))
   (let ((label (jget obj "label")) (url (jget obj "url")) (only (jget obj "only")))
-    (when (json-null-p only) (fail "webhook ~s: only is null" (or label url)))
+    (unless (nth-value 1 (jget obj "url"))
+      (if label (fail "webhook ~a: url is missing" (shown label)) (fail "a webhook's url is missing")))
+    (when (json-null-p only) (fail "webhook ~a: only is null" (shown (or label url))))
     (make-webhook (or label url) url :only (if (array-p only) (coerce only 'list) only))))
 
 (defun model->jobject (model)
@@ -99,13 +101,15 @@
          (type (find-keyword type-string (mapcar #'car *field-types*)))
          (options '()))
     (unless (stringp name) (fail "field without a name"))
-    (unless type (fail "field ~s has unknown type ~s" name type-string))
+    (unless type (fail "field ~a has unknown type ~a" (shown name) (shown type-string)))
     (dolist (key (jkeys obj))
       (unless (member key '("name" "type") :test #'string=)
         (let ((k (find key +option-keys+ :key #'camel-key :test #'string=))
               (value (gethash key obj)))
-          (unless k (fail "field ~s has unknown option ~s" name key))
-          (when (json-null-p value) (fail "field ~s: option ~s is null" name key))
+          (unless k (fail "field ~a has unknown option ~a" (shown name) (shown key)))
+          (when (json-null-p value) (fail "field ~a: option ~a is null" (shown name) key))
+          (when (and (member k '(:options :custom-fields)) (member k (field-type-options type)) (not (array-p value)))
+            (fail "field ~a: option ~a must be an array, got ~a" (shown name) key (shown value)))
           (setf options (append options (list k (jvalue->option k value)))))))
     (apply #'make-field name type options)))
 
@@ -114,7 +118,7 @@
   (let ((name (jget obj "name"))
         (fields (jget obj "fields")))
     (unless (stringp name) (fail "custom field without a name"))
-    (unless (array-p fields) (fail "custom field ~s: fields must be an array" name))
+    (unless (array-p fields) (fail "custom field ~a: fields must be an array" (shown name)))
     (make-custom-field name (map 'list #'jobject->field fields))))
 
 (defun forget-slug-options (obj)
@@ -130,7 +134,7 @@
 
 (defun model-value (obj name key)
   (let ((value (jget obj key)))
-    (when (json-null-p value) (fail "model ~s: ~a is null" name key))
+    (when (json-null-p value) (fail "model ~a: ~a is null" (shown name) key))
     value))
 
 (defun jobject->model (obj)
@@ -139,8 +143,8 @@
         (kind (find-keyword (jget obj "kind") '(:list :object)))
         (fields (jget obj "fields")))
     (unless (stringp name) (fail "model without a name"))
-    (unless kind (fail "model ~s: kind must be \"list\" or \"object\"" name))
-    (unless (or (null fields) (array-p fields)) (fail "model ~s: fields must be an array" name))
+    (unless kind (fail "model ~a: kind must be \"list\" or \"object\"" (shown name)))
+    (unless (or (null fields) (array-p fields)) (fail "model ~a: fields must be an array" (shown name)))
     (make-model name kind
                 (map 'list #'jobject->field (or fields #()))
                 :preview-url (model-value obj name "previewUrl")
@@ -151,9 +155,11 @@
 
 (defun jobject->schema (obj)
   (unless (hash-table-p obj) (fail "schema must be a JSON object"))
-  (let ((version (jget obj "koyaSchema")))
+  (multiple-value-bind (version given) (jget obj "koyaSchema")
+    (unless given
+      (fail "koyaSchema is missing (expected ~a)" +schema-version+))
     (unless (eql version +schema-version+)
-      (fail "unsupported koyaSchema version ~s (expected ~a)" version +schema-version+)))
+      (fail "unsupported koyaSchema version ~a (expected ~a)" (shown version) +schema-version+)))
   (let ((webhooks (jget obj "webhooks"))
         (custom-fields (jget obj "customFields"))
         (models (jget obj "models")))
