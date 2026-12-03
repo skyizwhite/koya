@@ -2,11 +2,12 @@
   (:use #:cl)
   (:import-from #:koya-core/data #:blank-p)
   (:import-from #:cl-dotenv
-                #:load-env)
+                #:read-env)
   (:import-from #:koya-server/usecases/ports/config
                 #:public-url #:owner-secret #:dev-mode-p)
   (:import-from #:quri #:uri #:uri-scheme #:uri-host #:uri-error)
   (:export #:env
+           #:load-env-file
            #:setting-error
            #:setting-error-problems
            #:check-settings
@@ -18,13 +19,18 @@
            #:server-workers))
 (in-package #:koya-server/infra/env)
 
-(let ((env-path "./.env"))
-  (when (probe-file env-path)
-    (load-env env-path)))
-
 (defun env (name &optional default)
   (let ((value (uiop:getenv name)))
     (if (blank-p value) default value)))
+
+(defun load-env-file (path)
+  (when (probe-file path)
+    (maphash (lambda (name value)
+               (unless (env name)
+                 (setf (uiop:getenv name) value)))
+             (read-env path))))
+
+(load-env-file "./.env")
 
 (defun koya-env () (env "KOYA_ENV" "production"))
 (defmethod dev-mode-p () (string= (koya-env) "dev"))
