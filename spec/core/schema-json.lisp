@@ -4,7 +4,8 @@
                 #:make-field #:make-model #:make-schema #:field-name #:field-type #:field-option
                 #:field-was #:model-field #:model-was #:schema-model #:schema-webhooks
                 #:model-preview-url #:model-public-url #:model-label #:model-history-p #:model-options #:schema-error
-                #:custom-field-name #:field-fields #:field-row-kinds #:field-key)
+                #:custom-field-name #:field-fields #:field-row-kinds #:field-key
+                #:schema-error-message #:make-webhook #:check-schema)
   (:import-from #:koya-core/schema-json
                 #:schema->jobject #:jobject->schema #:change->jobject)
   (:import-from #:koya-core/diff
@@ -184,3 +185,59 @@
         (ok (equal (jget (aref misfits 0) "message") "is required"))))
     (ng (nth-value 1 (jget (change->jobject (first (diff-schemas (blog) (blog :required t)))) "misfits"))
         "and a change with none has no list")))
+
+(defun refusal (thunk)
+  (handler-case (progn (funcall thunk) nil)
+    (schema-error (e) (schema-error-message e))))
+
+(defun read-refusal (json)
+  (refusal (lambda () (jobject->schema (parse-json json)))))
+
+(defun model-with (field)
+  (format nil "{\"koyaSchema\":1,\"models\":[{\"name\":\"x\",\"kind\":\"list\",\"fields\":[~a]}]}" field))
+
+(deftest a-schema-error-says-what-a-schema-document-says
+  (dolist (case `((,(model-with "{\"name\":\"a\",\"type\":\"text\",\"maxLength\":\"z\"}")
+                   ,(lambda () (make-field :a :text :max-length "z"))
+                   "field \"a\": option maxLength must be a positive integer, got \"z\"")
+                  (,(model-with "{\"name\":\"a\",\"type\":\"text\",\"maxLength\":[1,\"b\"]}")
+                   ,(lambda () (make-field :a :text :max-length '(1 "b")))
+                   "field \"a\": option maxLength must be a positive integer, got [1,\"b\"]")
+                  (,(model-with "{\"name\":\"a\",\"type\":\"text\",\"maxLength\":true}")
+                   ,(lambda () (make-field :a :text :max-length t))
+                   "field \"a\": option maxLength must be a positive integer, got true")
+                  (,(model-with "{\"name\":\"a\",\"type\":\"select\",\"options\":[]}")
+                   ,(lambda () (make-field :a :select :options '()))
+                   "field \"a\": option options must be a non-empty list of strings, got []")
+                  (,(model-with "{\"name\":\"a\",\"type\":\"select\",\"options\":[\"r\",\"r\"]}")
+                   ,(lambda () (make-field :a :select :options '("r" "r")))
+                   "field \"a\": option options must be a list without duplicates, got [\"r\",\"r\"]")
+                  (,(model-with "{\"name\":\"a\",\"type\":\"number\",\"maxLength\":3}")
+                   ,(lambda () (make-field :a :number :max-length 3))
+                   "option maxLength is not allowed on number field \"a\"")
+                  (,(model-with "{\"name\":\"a\",\"type\":\"text\",\"pattern\":\"(\"}")
+                   ,(lambda () (make-field :a :text :pattern "("))
+                   "field \"a\": pattern \"(\" is not a valid regular expression")
+                  (,(model-with "{\"name\":\"a\",\"type\":\"reference\",\"model\":\"Bad Name\"}")
+                   ,(lambda () (make-field :a :reference :model "Bad Name"))
+                   "field \"a\": option model must be a model name, got \"Bad Name\"")
+                  ("{\"koyaSchema\":1,\"models\":[{\"name\":\"x\",\"kind\":\"list\",\"history\":\"yes\",\"fields\":[]}]}"
+                   ,(lambda () (make-model "x" :list '() :history "yes"))
+                   "model \"x\": history must be true or false, got \"yes\"")
+                  ("{\"koyaSchema\":1,\"models\":[{\"name\":\"x\",\"kind\":\"list\",\"label\":\"nope\",\"fields\":[]}]}"
+                   ,(lambda () (check-schema (make-schema :models (list (make-model "x" :list '() :label :nope)))))
+                   "model x: label refers to unknown field \"nope\"")
+                  ("{\"koyaSchema\":1,\"webhooks\":[{\"label\":\"h\",\"url\":\"https://e.x/\",\"only\":[\"nope\"]}],\"models\":[]}"
+                   ,(lambda () (check-schema (make-schema :webhooks (list (make-webhook "h" "https://e.x/" :only '(nope))))))
+                   "webhook \"h\": only names unknown model \"nope\"")))
+    (destructuring-bind (json thunk message) case
+      (testing message
+        (ok (equal (read-refusal json) message) "read from a schema document")
+        (ok (equal (refusal thunk) message) "and declared in Lisp alike"))))
+  (testing "a value that only a schema document can hold is written as JSON"
+    (ok (equal (read-refusal (model-with "{\"name\":\"a\",\"type\":\"text\",\"maxLength\":{\"q\":1}}"))
+               "field \"a\": option maxLength must be a positive integer, got {\"q\":1}"))
+    (ok (equal (read-refusal "{\"koyaSchema\":{\"v\":1},\"models\":[]}")
+               "unsupported koyaSchema version {\"v\":1} (expected 1)"))
+    (ok (equal (read-refusal "{\"koyaSchema\":1,\"webhooks\":[{\"label\":{\"a\":1},\"url\":\"https://e.x/\"}],\"models\":[]}")
+               "webhook label must be a non-empty string, got {\"a\":1}"))))

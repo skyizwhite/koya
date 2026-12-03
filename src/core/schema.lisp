@@ -3,6 +3,7 @@
   (:import-from #:koya-core/case
                 #:camel-key #:kebab-keyword #:name-does-not-come-back)
   (:import-from #:koya-core/data #:array-p)
+  (:import-from #:koya-core/json #:to-json)
   (:import-from #:access
                 #:access #:rem-plist-val)
   (:import-from #:cl-ppcre
@@ -70,6 +71,7 @@
            #:schema-model
            #:schema-error
            #:schema-error-message
+           #:shown
            #:schema-errors
            #:check-schema
            #:check-deployable
@@ -115,6 +117,18 @@
 (defun fail (fmt &rest args)
   (error 'schema-error :message (apply #'format nil fmt args)))
 
+(defun jsonable (value)
+  (cond ((eq value t) t)
+        ((null value) nil)
+        ((symbolp value) (string-downcase (symbol-name value)))
+        ((consp value) (map 'vector #'jsonable value))
+        ((and (rationalp value) (not (integerp value))) (float value 1d0))
+        ((array-p value) (map 'vector #'jsonable value))
+        (t value)))
+
+(defun shown (value)
+  (to-json (jsonable value)))
+
 (defun slug-name-p (string)
   (and (stringp string) (scan "^[a-z][a-z0-9-]*\\z" string) t))
 
@@ -154,7 +168,8 @@
       (t value))))
 
 (defun check-option-value (field-name key value)
-  (flet ((bad (what) (fail "field ~s: option ~s must be ~a, got ~s" field-name key what value)))
+  (flet ((bad (what &optional (seen value))
+           (fail "field ~a: option ~a must be ~a, got ~a" (shown field-name) (camel-key key) what (shown seen))))
     (case key
       ((:required :unique :integer :many :default)
        (unless (member value '(t nil)) (bad "true or false")))
@@ -165,9 +180,9 @@
       (:pattern
        (unless (stringp value) (bad "a string"))
        (handler-case (create-scanner value)
-         (error () (fail "field ~s: :pattern ~s is not a valid regular expression" field-name value))))
+         (error () (fail "field ~a: pattern ~a is not a valid regular expression" (shown field-name) (shown value)))))
       (:options
-       (unless (and (consp value) (every #'stringp value)) (bad "a non-empty list of strings"))
+       (unless (and (consp value) (every #'stringp value)) (bad "a non-empty list of strings" (or value #())))
        (when (/= (length value) (length (remove-duplicates value :test #'string=)))
          (bad "a list without duplicates")))
       (:model
@@ -175,7 +190,7 @@
       (:custom-field
        (unless (field-name-p value) (bad "a field name")))
       (:custom-fields
-       (unless (and (consp value) (every #'field-name-p value)) (bad "a non-empty list of custom field names"))
+       (unless (and (consp value) (every #'field-name-p value)) (bad "a non-empty list of custom field names" (or value #())))
        (when (/= (length value) (length (remove-duplicates value :test #'string=)))
          (bad "a list without duplicates")))
       (:help
@@ -183,7 +198,7 @@
       (:was
        (unless (field-name-p value) (bad "a field name"))
        (when (member value +system-fields+ :test #'string=)
-         (fail "field ~s: :was names the system field ~s" field-name value))))))
+         (fail "field ~a: was names the system field ~a" (shown field-name) (shown value)))))))
 
 (defun make-field (name type &rest options)
   (let ((name (camel-name name))
@@ -191,25 +206,25 @@
                        :unless (and (eq k :was) (null v))
                          :append (list k (normalize-option k v)))))
     (unless (field-name-p name)
-      (fail "field name ~s must be a camelCase identifier" name))
+      (fail "field name ~a must be a camelCase identifier" (shown name)))
     (when (member name +system-fields+ :test #'string=)
-      (fail "field name ~s is reserved for a system field" name))
+      (fail "field name ~a is reserved for a system field" (shown name)))
     (unless (field-type-p type)
-      (fail "unknown field type ~s for field ~s" type name))
+      (fail "unknown field type ~a for field ~a" (shown type) (shown name)))
     (loop :for (k v) :on options :by #'cddr
           :unless (member k (field-type-options type))
-            :do (fail "option ~s is not allowed on ~a field ~s" k type name)
+            :do (fail "option ~a is not allowed on ~(~a~) field ~a" (camel-key k) type (shown name))
           :do (check-option-value name k v))
     (when (and (eq type :select) (null (getf options :options)))
-      (fail "select field ~s needs :options" name))
+      (fail "select field ~a needs options" (shown name)))
     (when (and (eq type :reference) (null (getf options :model)))
-      (fail "reference field ~s needs :model" name))
+      (fail "reference field ~a needs model" (shown name)))
     (when (and (eq type :custom) (null (getf options :custom-field)))
-      (fail "custom field ~s needs :custom-field" name))
+      (fail "custom field ~a needs customField" (shown name)))
     (when (and (eq type :repeater) (null (getf options :custom-fields)))
-      (fail "repeater ~s needs :custom-fields" name))
+      (fail "repeater ~a needs customFields" (shown name)))
     (when (equal (getf options :was) name)
-      (fail "field ~s: :was must name the field it was renamed from, not itself" name))
+      (fail "field ~a: was must name the field it was renamed from, not itself" (shown name)))
     (%make-field :name name :key (name-key name) :type type :options options)))
 
 (defun field-option (field key &optional default)
@@ -236,21 +251,21 @@
 (defun make-custom-field (name fields)
   (let ((name (camel-name name)))
     (unless (field-name-p name)
-      (fail "custom field name ~s must be a camelCase identifier" name))
+      (fail "custom field name ~a must be a camelCase identifier" (shown name)))
     (when (null fields)
-      (fail "custom field ~s has no fields" name))
+      (fail "custom field ~a has no fields" (shown name)))
     (let ((names (mapcar #'field-name fields)))
       (when (/= (length names) (length (remove-duplicates names :test #'string=)))
-        (fail "custom field ~s has duplicate field names" name)))
+        (fail "custom field ~a has duplicate field names" (shown name))))
     (dolist (field fields)
       (when (string= (field-name field) "fieldId")
-        (fail "custom field ~s: fieldId names a row's custom field and cannot be a field" name))
+        (fail "custom field ~a: fieldId names a row's custom field and cannot be a field" (shown name)))
       (when (member (field-type field) '(:slug :custom :repeater))
-        (fail "custom field ~s: a ~(~a~) field cannot be inside a custom field" name (field-type field)))
+        (fail "custom field ~a: a ~(~a~) field cannot be inside a custom field" (shown name) (field-type field)))
       (when (field-option field :unique)
-        (fail "custom field ~s: field ~s cannot be unique inside a custom field" name (field-name field)))
+        (fail "custom field ~a: field ~a cannot be unique inside a custom field" (shown name) (shown (field-name field))))
       (when (field-was field)
-        (fail "custom field ~s: field ~s cannot be renamed with :was inside a custom field" name (field-name field))))
+        (fail "custom field ~a: field ~a cannot be renamed with was inside a custom field" (shown name) (shown (field-name field)))))
     (%make-custom-field :name name :fields fields)))
 
 (defun field-row-kinds (field) (field-fields field))
@@ -323,15 +338,15 @@
   (let ((names (cond ((null only) '())
                      ((or (symbolp only) (stringp only)) (list only))
                      ((listp only) only)
-                     (t (fail "webhook ~s: :only must be a model name or a list of them, got ~s" label only)))))
+                     (t (fail "webhook ~a: only must be a model name or a list of them, got ~a" (shown label) (shown only))))))
     (let ((names (mapcar (lambda (n)
                            (let ((n (if (symbolp n) (string-downcase (symbol-name n)) n)))
                              (unless (slug-name-p n)
-                               (fail "webhook ~s: :only must name models, got ~s" label n))
+                               (fail "webhook ~a: only must name models, got ~a" (shown label) (shown n)))
                              n))
                          names)))
       (when (/= (length names) (length (remove-duplicates names :test #'string=)))
-        (fail "webhook ~s: :only names the same model twice" label))
+        (fail "webhook ~a: only names the same model twice" (shown label)))
       names)))
 
 (defun web-url-p (url)
@@ -339,9 +354,9 @@
       (and (> (length url) 8) (string-equal "https://" url :end2 8))))
 
 (defun make-webhook (label url &key only)
-  (unless (and (stringp label) (plusp (length label))) (fail "webhook label must be a non-empty string, got ~s" label))
-  (unless (and (stringp url) (plusp (length url))) (fail "webhook ~s: url must be a non-empty string, got ~s" label url))
-  (unless (web-url-p url) (fail "webhook ~s: url ~s must start with http:// or https://" label url))
+  (unless (and (stringp label) (plusp (length label))) (fail "webhook label must be a non-empty string, got ~a" (shown label)))
+  (unless (and (stringp url) (plusp (length url))) (fail "webhook ~a: url must be a non-empty string, got ~a" (shown label) (shown url)))
+  (unless (web-url-p url) (fail "webhook ~a: url ~a must start with http:// or https://" (shown label) (shown url)))
   (let ((only (normalize-only label only)))
     (append (list :label label :url url) (and only (list :only only)))))
 
@@ -352,7 +367,7 @@
 
 (defun normalize-webhooks (webhooks where)
   (unless (listp webhooks)
-    (fail "~a: :webhooks must be a list, got ~s" where webhooks))
+    (fail "~a: webhooks must be a list, got ~a" where (shown webhooks)))
   (let ((hooks (mapcar #'normalize-webhook webhooks)))
     (let ((labels (mapcar #'webhook-label hooks)))
       (when (/= (length labels) (length (remove-duplicates labels :test #'string=)))
@@ -369,10 +384,10 @@
   (let ((names (mapcar #'field-name fields))
         (renames (remove nil (mapcar #'field-was fields))))
     (when (/= (length renames) (length (remove-duplicates renames :test #'string=)))
-      (fail "model ~s: two fields are renamed from the same field" model-name))
+      (fail "model ~a: two fields are renamed from the same field" (shown model-name)))
     (dolist (was renames)
       (when (member was names :test #'string=)
-        (fail "model ~s: a field is renamed from ~s, which the model still declares" model-name was)))))
+        (fail "model ~a: a field is renamed from ~a, which the model still declares" (shown model-name) (shown was))))))
 
 (defun name-designator (value)
   (cond ((stringp value) (string-downcase value))
@@ -385,25 +400,25 @@
         (label (if (and label (symbolp label)) (camel-name label) label)))
     (dolist (url (list preview-url public-url))
       (unless (or (null url) (stringp url))
-        (fail "model ~s: URL templates must be strings" name))
+        (fail "model ~a: URL templates must be strings" (shown name)))
       (unless (or (null url) (web-url-p url))
-        (fail "model ~s: URL template ~s must start with http:// or https://" name url)))
+        (fail "model ~a: URL template ~a must start with http:// or https://" (shown name) (shown url))))
     (unless (or (null label) (stringp label))
-      (fail "model ~s: :label must name a field" name))
+      (fail "model ~a: label must name a field" (shown name)))
     (unless (member history '(t nil))
-      (fail "model ~s: :history must be true or false, got ~s" name history))
+      (fail "model ~a: history must be true or false, got ~a" (shown name) (shown history)))
     (unless (slug-name-p name)
-      (fail "model name ~s must be lowercase letters, digits and hyphens" name))
+      (fail "model name ~a must be lowercase letters, digits and hyphens" (shown name)))
     (when was
       (unless (slug-name-p was)
-        (fail "model ~s: :was ~s must be a model name" name was))
+        (fail "model ~a: was ~a must be a model name" (shown name) (shown was)))
       (when (string= was name)
-        (fail "model ~s: :was must name the model it was renamed from, not itself" name)))
+        (fail "model ~a: was must name the model it was renamed from, not itself" (shown name))))
     (unless (member kind '(:list :object))
-      (fail "model ~s: kind must be :list or :object, got ~s" name kind))
+      (fail "model ~a: kind must be \"list\" or \"object\", got ~a" (shown name) (shown kind)))
     (let ((names (mapcar #'field-name fields)))
       (when (/= (length names) (length (remove-duplicates names :test #'string=)))
-        (fail "model ~s has duplicate field names" name)))
+        (fail "model ~a has duplicate field names" (shown name))))
     (check-field-renames name fields)
     (%make-model :name name :kind kind :fields fields
                  :options (append (and preview-url (list :preview-url preview-url))
@@ -480,18 +495,18 @@
     (let ((renames (remove nil (mapcar #'model-was (schema-models schema)))))
       (dolist (was (remove-duplicates renames :test #'string= :from-end t))
         (when (> (count was renames :test #'string=) 1)
-          (push (format nil "two models are renamed from ~s; only one of them can have its contents" was)
+          (push (format nil "two models are renamed from ~a; only one of them can have its contents" (shown was))
                 errors))))
     (dolist (model (schema-models schema))
       (let ((was (model-was model)))
         (when (and was (schema-model schema was))
-          (push (format nil "model ~a is renamed from ~s, which the schema still declares"
-                        (model-name model) was)
+          (push (format nil "model ~a is renamed from ~a, which the schema still declares"
+                        (model-name model) (shown was))
                 errors))))
     (dolist (hook (schema-webhooks schema))
       (dolist (name (webhook-only hook))
         (unless (schema-model schema name)
-          (push (format nil "webhook ~s: :only names unknown model ~s" (webhook-label hook) name)
+          (push (format nil "webhook ~a: only names unknown model ~a" (shown (webhook-label hook)) (shown name))
                 errors))))
     (dolist (model (schema-models schema))
       (dolist (field (model-fields model))
@@ -499,20 +514,20 @@
           (:reference
            (let ((target (field-option field :model)))
              (unless (schema-model schema target)
-               (push (format nil "~a.~a references unknown model ~s"
-                             (model-name model) (field-name field) target)
+               (push (format nil "~a.~a references unknown model ~a"
+                             (model-name model) (field-name field) (shown target))
                      errors))))
           (:custom
            (let ((name (field-option field :custom-field)))
              (unless (schema-custom-field schema name)
-               (push (format nil "~a.~a: :customField names unknown custom field ~s"
-                             (model-name model) (field-name field) name)
+               (push (format nil "~a.~a: customField names unknown custom field ~a"
+                             (model-name model) (field-name field) (shown name))
                      errors))))
           (:repeater
            (dolist (name (field-option field :custom-fields))
              (unless (schema-custom-field schema name)
-               (push (format nil "~a.~a: :customFields names unknown custom field ~s"
-                             (model-name model) (field-name field) name)
+               (push (format nil "~a.~a: customFields names unknown custom field ~a"
+                             (model-name model) (field-name field) (shown name))
                      errors)))))))
     (dolist (model (schema-models schema))
       (when (and (notany (lambda (field) (eq (field-type field) :slug)) (model-fields model))
@@ -526,18 +541,18 @@
         (when (eq (field-type field) :reference)
           (let ((target (field-option field :model)))
             (unless (schema-model schema target)
-              (push (format nil "custom field ~a.~a references unknown model ~s"
-                            (custom-field-name custom) (field-name field) target)
+              (push (format nil "custom field ~a.~a references unknown model ~a"
+                            (custom-field-name custom) (field-name field) (shown target))
                     errors))))))
     (dolist (model (schema-models schema))
       (let ((label (model-label model)))
         (when label
           (let ((field (model-field model label)))
             (cond ((null field)
-                   (push (format nil "model ~a: :label refers to unknown field ~s" (model-name model) label)
+                   (push (format nil "model ~a: label refers to unknown field ~a" (model-name model) (shown label))
                          errors))
                   ((not (member (field-type field) '(:text :slug)))
-                   (push (format nil "model ~a: :label must name a text or slug field, and ~a is ~(~a~)"
+                   (push (format nil "model ~a: label must name a text or slug field, and ~a is ~(~a~)"
                                  (model-name model) label (field-type field))
                          errors)))))))
     (nreverse errors)))
@@ -552,7 +567,7 @@
   (loop :for field :in fields
         :for comma := (find-if (lambda (option) (find #\, option)) (field-option field :options))
         :when comma
-          :collect (format nil "~a: field ~s: option ~s holds a comma" where (field-name field) comma)))
+          :collect (format nil "~a: field ~a: option ~a holds a comma" where (shown (field-name field)) (shown comma))))
 
 (defun slug-errors (model)
   (let ((slugs (count :slug (model-fields model) :key #'field-type)))
