@@ -511,6 +511,7 @@
                (make-schema :models (list (make-model "post" :list (list (make-field :title :text)
                                                                          (make-field :lede :text)))))
                :by "key:ci")
+  (sleep 0.01)
   (replace-schema "logged"
                (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required t))))))
   (let ((deploys (list-deploys "logged")))
