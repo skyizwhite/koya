@@ -248,7 +248,10 @@
                "field \"a\": option maxLength must be a positive integer, got [null]"))
     (ok (equal (read-refusal (model-with "{\"name\":\"a\",\"type\":\"select\",\"options\":false}"))
                "field \"a\": option options must be an array, got false")
-        "and false where a list goes is false, though an empty list and false read alike"))
+        "and false where a list goes is false, though an empty list and false read alike")
+    (ok (equal (read-refusal (model-with "{\"name\":\"a\",\"type\":\"text\",\"options\":false}"))
+               "option options is not allowed on text field \"a\"")
+        "on a field that does not take the option, what is said first is that it does not"))
   (testing "a key a schema document leaves out is said to be missing, not false"
     (ok (equal (read-refusal "{\"models\":[]}") "koyaSchema is missing (expected 1)"))
     (ok (equal (read-refusal "{\"koyaSchema\":1,\"webhooks\":[{\"label\":\"h\"}],\"models\":[]}")

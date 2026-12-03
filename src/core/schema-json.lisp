@@ -9,7 +9,7 @@
                 #:json-null-p)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:koya-core/schema
-                #:+schema-version+ #:*field-types* #:+option-keys+ #:schema-error #:shown
+                #:+schema-version+ #:*field-types* #:field-type-options #:+option-keys+ #:schema-error #:shown
                 #:field-name #:field-type #:field-options #:make-field
                 #:custom-field-name #:custom-field-fields #:make-custom-field
                 #:webhook-label #:webhook-url #:webhook-only #:make-webhook
@@ -108,7 +108,7 @@
               (value (gethash key obj)))
           (unless k (fail "field ~a has unknown option ~a" (shown name) (shown key)))
           (when (json-null-p value) (fail "field ~a: option ~a is null" (shown name) key))
-          (when (and (member k '(:options :custom-fields)) (not (array-p value)))
+          (when (and (member k '(:options :custom-fields)) (member k (field-type-options type)) (not (array-p value)))
             (fail "field ~a: option ~a must be an array, got ~a" (shown name) key (shown value)))
           (setf options (append options (list k (jvalue->option k value)))))))
     (apply #'make-field name type options)))
