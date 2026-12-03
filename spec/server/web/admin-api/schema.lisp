@@ -101,6 +101,13 @@
       (ok (= status 400))
       (ok (string= (jget json "error" "code") "bad_json")))))
 
+(deftest a-message-reads-the-same-on-a-servers-worker
+  (let* ((bad (jobject "koyaSchema" 1 "models" (vector (jobject "name" "x" "kind" "list" "fields"
+                                                                (vector (jobject "name" "a" "type" "nosuch"))))))
+         (json (bt2:join-thread (bt2:make-thread (lambda () (nth-value 1 (admin :post "/admin/api/website/schema/plan" :body bad)))))))
+    (ok (string= (jget json "error" "message") "field \"a\" has unknown type \"nosuch\"")
+        "a thread made as Woo makes its workers, with *print-readably* bound to t, prints a name as a string")))
+
 (deftest an-option-with-a-comma-is-refused-on-deploy-alone
   (let ((comma (make-schema :models (list (make-model "blog" :list
                                                       (list (make-field :title :text :required t :unique t)

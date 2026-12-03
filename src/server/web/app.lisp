@@ -18,7 +18,7 @@
                 #:make-json-app #:set-response-header)
   (:import-from #:koya-server/web/lib/request-log #:*mw-error-log* #:*mw-access-log*)
   (:import-from #:koya-server/web/lib/middlewares
-                #:*mw-temporary-file* #:*mw-max-body* #:*mw-session-cookie-renewal*
+                #:*mw-temporary-file* #:*mw-max-body* #:*mw-session-cookie-renewal* #:*mw-plain-printing*
                 #:*mw-default-cache-control* #:*mw-delivery-cors* #:+max-body-bytes+)
   (:import-from #:smart-buffer)
   (:import-from #:koya-server/usecases/auth #:make-session-store #:+session-seconds+)
@@ -86,6 +86,7 @@
                    :state (session-cookie-state)
                    :keep-empty nil)))
     (lack:builder
+     *mw-plain-printing*
      (with-args *mw-mount* "/health" #'health-app)
      *mw-temporary-file*
      *mw-access-log*

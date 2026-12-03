@@ -9,8 +9,15 @@
            #:*mw-delivery-cors*
            #:*mw-max-body*
            #:*mw-session-cookie-renewal*
+           #:*mw-plain-printing*
            #:+max-body-bytes+))
 (in-package #:koya-server/web/lib/middlewares)
+
+(defparameter *mw-plain-printing*
+  (lambda (app)
+    (lambda (env)
+      (let ((*print-readably* nil))
+        (funcall app env)))))
 
 (defparameter *mw-session-cookie-renewal*
   (lambda (app)
