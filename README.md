@@ -14,8 +14,8 @@ A small, self-hosted headless CMS optimized for personal use.
   is deployed from an npm script — with a plan first, and a question before
   anything destructive.
 - **A simple admin UI that does the job.** Content with drafts and previews,
-  version history for the models that keep one, a media library, what each
-  webhook call answered, and a log of every schema deploy.
+  version history for the models that keep one, a media library, what the
+  latest webhook calls answered, and a log of recent schema deploys.
 - **Your site, built the way you want.**
   [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk) reads content with
   types generated from your schema, references embedded on request, and
