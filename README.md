@@ -18,7 +18,8 @@ A small, self-hosted headless CMS for one owner and any number of sites.
 - **A typed client.** [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk)
   reads content with types generated from your schema, references embedded on
   request.
-- **Webhooks** whenever content changes, to revalidate or rebuild your site.
+- **Webhooks** when content is edited or published, or a deploy changes what is
+  served, to revalidate or rebuild your site.
 - **One Docker image**, one volume. No database server to run.
 
 ## Quick start
@@ -171,8 +172,9 @@ Writing content from code, uploading media and more are in the
 
 ### 5. Revalidate on publish
 
-koya calls the webhooks your schema declares whenever content changes, so your
-site can revalidate or rebuild. What each call carries and how to check it are
+koya calls the webhooks your schema declares when content is edited or
+published, or a deploy changes what is served, so your site can revalidate or
+rebuild. What each call carries and how to check it are
 in [docs/webhooks.md](docs/webhooks.md).
 
 ## Documentation
