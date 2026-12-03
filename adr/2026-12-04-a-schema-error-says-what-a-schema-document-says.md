@@ -29,7 +29,9 @@ schema was declared: an option or a key by its name there (`maxLength`,
   loss, so `maxLength` names `:max-length` unambiguously.
 - A message is made where the check is, and does not depend on how the thread
   it runs on prints Lisp data.
-- An empty list and false are both `nil` once read, so where an option takes a
-  list, `nil` is written `[]`.
+- An empty list and false are both `nil` once read. A schema document's false
+  where an option takes a list is refused while it is read, so a `nil` that
+  reaches the option's check is written `[]`. A key a document leaves out is
+  said to be missing.
 - A mistake only Lisp can make, such as a webhook that is not
   `(webhook label url)`, is still described in Lisp's terms.

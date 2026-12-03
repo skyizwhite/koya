@@ -120,6 +120,7 @@
 (defun jsonable (value)
   (cond ((eq value t) t)
         ((null value) nil)
+        ((eq value 'null) value)
         ((symbolp value) (string-downcase (symbol-name value)))
         ((consp value) (map 'vector #'jsonable value))
         ((and (rationalp value) (not (integerp value))) (float value 1d0))
@@ -128,6 +129,12 @@
 
 (defun shown (value)
   (to-json (jsonable value)))
+
+(defun option-name (key)
+  (if (symbolp key)
+      (handler-case (camel-key key)
+        (name-does-not-come-back () (string-downcase (symbol-name key))))
+      (shown key)))
 
 (defun slug-name-p (string)
   (and (stringp string) (scan "^[a-z][a-z0-9-]*\\z" string) t))
@@ -213,7 +220,7 @@
       (fail "unknown field type ~a for field ~a" (shown type) (shown name)))
     (loop :for (k v) :on options :by #'cddr
           :unless (member k (field-type-options type))
-            :do (fail "option ~a is not allowed on ~(~a~) field ~a" (camel-key k) type (shown name))
+            :do (fail "option ~a is not allowed on ~(~a~) field ~a" (option-name k) type (shown name))
           :do (check-option-value name k v))
     (when (and (eq type :select) (null (getf options :options)))
       (fail "select field ~a needs options" (shown name)))

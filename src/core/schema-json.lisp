@@ -57,6 +57,8 @@
 (defun jobject->webhook (obj)
   (unless (hash-table-p obj) (fail "each webhook must be an object"))
   (let ((label (jget obj "label")) (url (jget obj "url")) (only (jget obj "only")))
+    (unless (nth-value 1 (jget obj "url"))
+      (if label (fail "webhook ~a: url is missing" (shown label)) (fail "a webhook's url is missing")))
     (when (json-null-p only) (fail "webhook ~a: only is null" (shown (or label url))))
     (make-webhook (or label url) url :only (if (array-p only) (coerce only 'list) only))))
 
@@ -106,6 +108,8 @@
               (value (gethash key obj)))
           (unless k (fail "field ~a has unknown option ~a" (shown name) (shown key)))
           (when (json-null-p value) (fail "field ~a: option ~a is null" (shown name) key))
+          (when (and (member k '(:options :custom-fields)) (not (array-p value)))
+            (fail "field ~a: option ~a must be an array, got ~a" (shown name) key (shown value)))
           (setf options (append options (list k (jvalue->option k value)))))))
     (apply #'make-field name type options)))
 
@@ -151,7 +155,9 @@
 
 (defun jobject->schema (obj)
   (unless (hash-table-p obj) (fail "schema must be a JSON object"))
-  (let ((version (jget obj "koyaSchema")))
+  (multiple-value-bind (version given) (jget obj "koyaSchema")
+    (unless given
+      (fail "koyaSchema is missing (expected ~a)" +schema-version+))
     (unless (eql version +schema-version+)
       (fail "unsupported koyaSchema version ~a (expected ~a)" (shown version) +schema-version+)))
   (let ((webhooks (jget obj "webhooks"))
