@@ -4,7 +4,8 @@
   (:import-from #:koya-server/usecases/ports/webhooks #:send-webhook)
   (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*)
   (:import-from #:usocket
-                #:socket-listen #:socket-accept #:socket-stream #:socket-close #:get-local-port)
+                #:socket-listen #:socket-accept #:socket-stream #:socket-close #:get-local-port
+                #:wait-for-input)
   (:import-from #:bordeaux-threads-2 #:make-thread #:join-thread))
 (in-package #:koya-spec/server/infra/webhook-sender)
 
@@ -19,28 +20,37 @@
                        lines)))
     (and line (string-trim " " (subseq line (1+ (length name)))))))
 
-(defun answer-body (stream framing body)
-  (ecase framing
-    (:length
-     (crlf stream "Content-Length: ~a" (length body))
-     (crlf stream "Connection: close")
-     (crlf stream "")
-     (write-string body stream))
-    ((:until-close :http/1.0)
-     (crlf stream "Connection: close")
-     (crlf stream "")
-     (force-output stream)
-     (write-string body stream))
-    (:chunked
-     (crlf stream "Transfer-Encoding: chunked")
-     (crlf stream "Connection: close")
-     (crlf stream "")
-     (crlf stream "~x" (length body))
-     (crlf stream "~a" body)
-     (crlf stream "0")
-     (crlf stream ""))))
+(defun answer-body (stream framing body keep-open)
+  (flet ((end-head ()
+           (unless keep-open (crlf stream "Connection: close"))
+           (crlf stream "")))
+    (ecase framing
+      (:none
+       (end-head))
+      (:length
+       (crlf stream "Content-Length: ~a" (length body))
+       (end-head)
+       (write-string body stream))
+      ((:until-close :http/1.0)
+       (end-head)
+       (force-output stream)
+       (write-string body stream))
+      (:chunked
+       (crlf stream "Transfer-Encoding: chunked")
+       (end-head)
+       (crlf stream "~x" (length body))
+       (crlf stream "~a" body)
+       (crlf stream "0")
+       (crlf stream "")))))
 
-(defun receive-once (host &key (status "200 OK") location (framing :length) (body "ok"))
+(defun closed-by-caller-p (connection)
+  (let ((deadline (+ (get-universal-time) 15)))
+    (loop :until (or (wait-for-input connection :timeout 1 :ready-only t)
+                     (> (get-universal-time) deadline)))
+    (and (wait-for-input connection :timeout 0 :ready-only t)
+         (null (read-char (socket-stream connection) nil nil)))))
+
+(defun receive-once (host &key (status "200 OK") location (framing :length) (body "ok") keep-open)
   (let* ((listener (socket-listen host 0 :reuse-address t :element-type 'character))
          (port (get-local-port listener)))
     (values port
@@ -57,10 +67,11 @@
                       (crlf stream "~:[HTTP/1.1~;HTTP/1.0~] ~a" (eq framing :http/1.0) status)
                       (when location (crlf stream "Location: ~a" location))
                       (crlf stream "Content-Type: text/plain")
-                      (answer-body stream framing body)
+                      (answer-body stream framing body keep-open)
                       (force-output stream)
-                      (socket-close connection)
-                      lines)
+                      (let ((closed (and keep-open (closed-by-caller-p connection))))
+                        (socket-close connection)
+                        (values lines closed)))
                  (socket-close listener)))))))
 
 (defun ipv6-here-p ()
@@ -121,3 +132,23 @@
                 (ok (null failure) "an answer that ends when the connection closes is an answer too")
                 (ok (eql got-status code))
                 (ok (equal got-body body))))))))))
+
+(deftest an-answer-on-a-connection-left-open-is-read-and-the-connection-closed
+  (let ((*webhook-sender* nil))
+    (dolist (case '(("204 No Content" :none 204 "")
+                    ("304 Not Modified" :none 304 "")
+                    ("200 OK" :length 200 "received")
+                    ("200 OK" :chunked 200 "received")
+                    ("500 Internal Server Error" :length 500 "broken")))
+      (destructuring-bind (status framing code body) case
+        (multiple-value-bind (port receiver)
+            (receive-once "127.0.0.1" :status status :framing framing :body body :keep-open t)
+          (multiple-value-bind (got-status got-body failure)
+              (send-webhook (format nil "http://receiver.invalid:~a/hook" port) "{}" '() #(127 0 0 1))
+            (multiple-value-bind (lines closed) (join-thread receiver)
+              (declare (ignore lines))
+              (testing (format nil "~a, ~(~a~)" code framing)
+                (ok (null failure) "an answer with no body to wait for is not waited on until the connection closes")
+                (ok (eql got-status code))
+                (ok (equal got-body body))
+                (ok closed "the connection is closed once its answer is read, never kept for the next call")))))))))
