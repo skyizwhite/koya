@@ -32,8 +32,9 @@ What is true *now* is decided by the spec. What koya promises to a site and a
 client is specified, from the spec, in openapi.yaml, schema.md and webhooks.md;
 lisp-sdk.md describes the Lisp SDK. These are in `docs/`, whose file names are
 lower case, and are edited freely.
-README.md is written for the people who use koya from a TypeScript site and says
-nothing about Lisp.
+README.md is written for the people who use koya from a TypeScript site: it
+sells koya as a headless CMS, not as Lisp. It may name what koya is built with,
+such as SBCL, but does not put Lisp forward or explain how to use koya from it.
 
 ## The spec comes first
 
