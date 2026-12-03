@@ -535,6 +535,7 @@
                  (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required t))))))
     (ok (= (count-deploys "logged") 2)))
   (testing "the log keeps the newest 100 deploys of a space"
+    (sleep 0.01)
     (dotimes (i 100)
       (replace-schema "logged"
                    (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required (evenp i))))))))
