@@ -18,8 +18,7 @@ A small, self-hosted headless CMS for one owner and any number of sites.
 - **A typed client.** [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk)
   reads content with types generated from your schema, references embedded on
   request.
-- **Webhooks** on every publish, unpublish, delete, draft and discard, to
-  revalidate or rebuild your site.
+- **Webhooks** whenever content changes, to revalidate or rebuild your site.
 - **One Docker image**, one volume. No database server to run.
 
 ## Quick start
@@ -127,15 +126,6 @@ npm run koya:deploy   # apply it; the editor now has these models
 npm run koya:types    # src/koya.gen.ts: a type per model
 ```
 
-Field types are `text`, `textarea`, `richtext`, `number`, `boolean`, `date`,
-`datetime`, `select`, `media`, `reference` and `slug`, and two built from the
-schema's `customFields`: `custom`, one set of fields used as a field, and
-`repeater`, a list of rows each of one of the custom fields it names, such as a
-page's blocks. `many` makes a `select`, `media` or `reference` field a list of
-values, and `help` says in the editor what a field expects. The options and
-rules are in [docs/schema.md](docs/schema.md). A `list` model has any number of
-contents, an `object` model exactly one.
-
 ### 4. Fetch content
 
 ```ts
@@ -161,14 +151,11 @@ const same = await koya.getListContent("blog", post.id);                     // 
 const about = await koya.getObject("about");
 ```
 
-Each content is typed by its model — `post.cover?.url`,
-`post.tags?.[0]?.name` with `include`, and the rows of `post.body` told apart by
-their `fieldId` (`"heading"` or `"paragraph"`) — and carries the system fields
-`id`, `createdAt`, `updatedAt`, `publishedAt` and `revisedAt`.
+Each content is typed by its model — `post.cover?.url`, and
+`post.tags?.[0]?.name` with `include` — and carries the system fields `id`,
+`createdAt`, `updatedAt`, `publishedAt` and `revisedAt`.
 
-This works on a server (server rendering, build time, an API route) and in a
-browser: the delivery API answers cross-origin requests from any site. A
-delivery key in the browser is visible to anyone who loads the page, and it
+A delivery key in the browser is visible to anyone who loads the page, and it
 reads only what is published. Keep draft keys on preview pages.
 
 Writing content from code, uploading media and more are in the
@@ -176,18 +163,9 @@ Writing content from code, uploading media and more are in the
 
 ### 5. Revalidate on publish
 
-Every webhook of the space is POSTed on every event, with the space's webhook
-secret (on its **Keys** page) in `X-KOYA-WEBHOOK-KEY`:
-
-```json
-{ "space": "website", "model": "blog", "id": "k3x9m2qa7t0b", "event": "publish", "contents": { "old": null, "new": { … } } }
-```
-
-`event` is `publish`, `unpublish`, `delete`, `draft`, `discard` or `deploy`.
-`draft` and `discard` change only a draft; the others change what the delivery
-API serves. `deploy` is sent for each model a schema deploy changes the answers
-of, with `id` `null` and the model's `changes`.
-What to act on is up to the receiver. See [docs/webhooks.md](docs/webhooks.md).
+koya calls the webhooks your schema declares whenever content changes, so your
+site can revalidate or rebuild. What each call carries and how to check it are
+in [docs/webhooks.md](docs/webhooks.md).
 
 ## Documentation
 
@@ -225,8 +203,7 @@ never writes the owner secret, a key, a session cookie, a one-time code, a
 webhook's URL or secret, or a query string, where a preview's `draftKey`
 travels, of a request's URL or its Referer.
 
-`GET /health` answers without a key, and the image declares it as its
-`HEALTHCHECK`. The server starts in about a second and stops cleanly on
+The image declares `GET /health` as its `HEALTHCHECK`. The server starts in about a second and stops cleanly on
 `docker stop`; migrations apply themselves at startup.
 
 **Back up the whole `/data` directory**: it holds the database and the uploaded
