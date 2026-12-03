@@ -56,6 +56,8 @@ the app rather than by calling handlers.
   `reload` / `write-schema-snapshot`, and `koya-sdk:plan` / `deploy` / `pull` on
   the site's side. The justfile holds only what belongs to a shell.
 - **Product settings live in the admin UI**, not in environment variables.
+  Loaded from source, the server reads `./.env` for a variable the environment
+  leaves unset or blank; a variable the environment sets keeps its value.
 - Migrations are forward-only and apply themselves at startup. After adding one,
   run `(koya-server:write-schema-snapshot)` — a test fails while `schema.sql` is
   stale.
