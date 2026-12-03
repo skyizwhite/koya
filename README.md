@@ -6,21 +6,26 @@
 
 [![CI](https://github.com/skyizwhite/koya/actions/workflows/ci.yml/badge.svg)](https://github.com/skyizwhite/koya/actions/workflows/ci.yml)
 
-A small, self-hosted headless CMS for one owner and any number of sites.
+A small, self-hosted headless CMS optimized for personal use.
 
-- **Your schema is code.** Models live in your site's repository, typed, and are
-  deployed from an npm script — with a plan first, and a question before anything
-  destructive.
-- **An admin UI built from it.** List pages and an editor for every model: rich
-  text, media, references, custom fields and repeating blocks, drafts, previews
-  and, for the models that ask for it with `history: true`, the history of every
-  version.
-- **A typed client.** [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk)
-  reads content with types generated from your schema, references embedded on
-  request.
-- **Webhooks** when content is edited or published, or a deploy changes what is
-  served, to revalidate or rebuild your site.
-- **One Docker image**, one volume. No database server to run.
+- **One user, many spaces.** Only you sign in, and each of your sites gets a
+  space of its own, with its content, media and keys kept apart from the others.
+- **Models are code.** Your schema lives in your site's repository, typed, and
+  is deployed from an npm script — with a plan first, and a question before
+  anything destructive.
+- **A simple admin UI that does the job.** Content with drafts and previews,
+  version history for the models that keep one, a media library, what the
+  latest webhook calls answered, and a log of recent schema deploys.
+- **Your site, built the way you want.**
+  [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk) reads content with
+  types generated from your schema, references embedded on request, and
+  webhooks tell your site when content is edited or published, or a deploy
+  changes what is served, so it can revalidate or rebuild just what changed.
+- **Light and fast.** One executable natively compiled by SBCL, with an
+  embedded SQLite database and pages rendered on the server.
+- **Easy to set up and to keep running.** One Docker image and one volume to
+  back up, no database server, and migrations that apply themselves when you
+  upgrade.
 
 ## Quick start
 
