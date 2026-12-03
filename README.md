@@ -157,15 +157,14 @@ const { contents, totalCount } = await koya.getList("blog", {
 
 const post = await koya.getListContentBySlug("blog", slug);                  // one content, by its slug
 const preview = await koya.getListContentBySlug("blog", slug, { draftKey }); // its draft, for a preview page
-const same = await koya.getListContent("blog", post.id);                     // or by its id
 ```
 
 Each content is typed by its model — `post.cover?.url`, and
 `post.tags?.[0]?.name` with `include` — and carries the system fields `id`,
 `createdAt`, `updatedAt`, `publishedAt` and `revisedAt`.
 
-A delivery key in the browser is visible to anyone who loads the page, and it
-reads only what is published. Keep draft keys on preview pages.
+A delivery key in the browser is visible to anyone who loads the page. Keep
+draft keys on preview pages.
 
 Writing content from code, uploading media and more are in the
 [koya-ts-sdk README](https://github.com/skyizwhite/koya-ts-sdk#readme).
@@ -181,45 +180,43 @@ in [docs/webhooks.md](docs/webhooks.md).
 | | |
 |---|---|
 | [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk) | the TypeScript client and the `koya` CLI |
+| [docs/lisp-sdk.md](docs/lisp-sdk.md) | the Common Lisp SDK |
 | [docs/schema.md](docs/schema.md) | models and fields, the rules content values meet, what a deploy changes |
 | [docs/openapi.yaml](docs/openapi.yaml) | the delivery and admin APIs: queries, what comes back, errors, as an OpenAPI 3.1 document |
 | [docs/webhooks.md](docs/webhooks.md) | what a webhook is sent: events, payloads, delivery |
-| [docs/lisp-sdk.md](docs/lisp-sdk.md) | the Common Lisp SDK |
 
 ## Running it
 
 The image is `ghcr.io/skyizwhite/koya` for `linux/amd64` and `linux/arm64`:
-`latest` and `X.Y.Z` / `X.Y` are releases, `edge` follows `master`. It serves on
-port 3100 and keeps everything under `/data`; mount a persistent volume there.
+`latest` and `X.Y.Z` / `X.Y` are releases, `edge` follows `master`.
 
 | Variable | Required | Meaning |
 |---|---|---|
-| `KOYA_SECRET` | yes | the admin UI's login password, at least 32 characters, e.g. from `openssl rand -hex 32`. With a shorter one, or none, the server runs but logging in is off |
-| `KOYA_BASE_URL` | yes | the server's public URL, e.g. `https://cms.example.com`: media URLs, the same-origin check and the Secure cookie flag use it. Without it, or with something that is not an http or https URL, the server does not start |
-| `KOYA_PORT` | no | listen port, default `3100`. One that is not a port number stops the server from starting |
-| `KOYA_WORKERS` | no | how many requests are answered at once, default `4`. More than the host's CPU cores gains nothing. One that is not a whole number of 1 or more stops the server from starting |
+| `KOYA_SECRET` | yes | the admin UI's login password, at least 32 characters. With a shorter one, or none, the server runs but logging in is off |
+| `KOYA_BASE_URL` | yes | the server's public http or https URL, e.g. `https://cms.example.com`: media URLs, the same-origin check and the Secure cookie flag use it |
+| `KOYA_PORT` | no | listen port, default `3100` |
+| `KOYA_WORKERS` | no | how many requests are answered at once, a whole number of 1 or more, default `4`. More than the host's CPU cores gains nothing |
 | `KOYA_DB_PATH`, `KOYA_MEDIA_DIR` | no | default `/data/koya.db` and `/data/media` |
 | `KOYA_ENV` | no | `production` (default) hides error details; `dev` shows them |
 
-The server logs to standard output, a line per event with its time, level and
-what it is about, such as
-`2026-11-21 09:00:00 [WARN ] <KOYA.AUTH>: a login was refused: wrong secret`:
-its start and stop, migrations applied, logins and refused logins, schema
-deploys, a space's export, import, duplication and sync, a webhook that fails (by its label), each
-request but `/health` (`<KOYA.ACCESS>`), and an error left unhandled, with the
-method, the path and, a line each under it, the functions it went through. It
-never writes the owner secret, a key, a session cookie, a one-time code, a
-webhook's URL or secret, or a query string, where a preview's `draftKey`
-travels, of a request's URL or its Referer.
+Without `KOYA_BASE_URL`, or with a `KOYA_BASE_URL`, `KOYA_PORT` or
+`KOYA_WORKERS` that is not what its row says, the server does not start.
 
-The image declares `GET /health` as its `HEALTHCHECK`. The server starts in about a second and stops cleanly on
-`docker stop`; migrations apply themselves at startup.
+The server logs to standard output, a line per event, such as
+`2026-11-21 09:00:00 [WARN ] <KOYA.AUTH>: a login was refused: wrong secret`.
+It never writes a secret, a key, a session cookie, a one-time code, a webhook's
+URL, or the query string of a request's URL or Referer, where a preview's
+`draftKey` travels.
 
-**Back up the whole `/data` directory**: it holds the database and the uploaded
-media. `/data/archives` holds only an export on its way out or an import on its
-way in, and a backup may leave it out. To move one space to another server, use
-**Export** on its page and **Import** on the new server's spaces page, whatever
-its size; its keys come along, so the site's `.env` keeps working.
+The image declares `GET /health` as its `HEALTHCHECK`, and the server stops
+cleanly on `docker stop`.
+
+**Mount a persistent volume on `/data` and back it up whole**: it holds the
+database and the uploaded media. `/data/archives` holds only an export on its
+way out or an import on its way in, and a backup may leave it out. To move one
+space to another server, use **Export** on its page and **Import** on the new
+server's spaces page, whatever its size; its keys come along, so the site's
+`.env` keeps working.
 
 ## License
 
