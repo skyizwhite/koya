@@ -89,11 +89,6 @@ import { defineConfig, defineSchema } from "koya-ts-sdk";
 export default defineConfig({
   schema: defineSchema({
     webhooks: [{ label: "revalidate", url: "https://example.com/api/revalidate" }],
-    customFields: [
-      { name: "heading", fields: [{ name: "text", type: "text", required: true }] },
-      { name: "paragraph", fields: [{ name: "text", type: "richtext", required: true }] },
-      { name: "seo", fields: [{ name: "description", type: "textarea" }, { name: "image", type: "media" }] },
-    ],
     models: [
       {
         name: "blog",
@@ -105,15 +100,20 @@ export default defineConfig({
         fields: [
           { name: "title", type: "text", required: true },
           { name: "slug", type: "slug", required: true },
-          { name: "cover", type: "media", help: "1200x630, also shown when the post is shared" },
-          { name: "body", type: "repeater", customFields: ["heading", "paragraph"] },
-          { name: "gallery", type: "media", many: true },
+          { name: "cover", type: "media" },
+          { name: "body", type: "richtext", required: true },
           { name: "tags", type: "reference", model: "tag", many: true },
-          { name: "seo", type: "custom", customField: "seo" },
         ],
       },
-      { name: "tag", kind: "list", fields: [{ name: "name", type: "text", required: true }] },
-      { name: "about", kind: "object", fields: [{ name: "body", type: "richtext" }] },
+      {
+        name: "tag",
+        kind: "list",
+        label: "name",
+        fields: [
+          { name: "name", type: "text", required: true },
+          { name: "slug", type: "slug", required: true },
+        ],
+      },
     ],
   }),
   types: { out: "src/koya.gen.ts" },
@@ -158,7 +158,6 @@ const { contents, totalCount } = await koya.getList("blog", {
 const post = await koya.getListContentBySlug("blog", slug);                  // one content, by its slug
 const preview = await koya.getListContentBySlug("blog", slug, { draftKey }); // its draft, for a preview page
 const same = await koya.getListContent("blog", post.id);                     // or by its id
-const about = await koya.getObject("about");
 ```
 
 Each content is typed by its model — `post.cover?.url`, and
