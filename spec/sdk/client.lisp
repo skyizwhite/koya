@@ -282,9 +282,12 @@
       (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable))
       (join-thread receiver)))
   (testing "an answer that does not come in time"
-    (multiple-value-bind (url receiver) (answer-once nil :wait 3)
-      (let ((dexador:*default-read-timeout* 1))
-        (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable)))
+    (multiple-value-bind (url receiver) (answer-once nil :wait 5)
+      (let ((dexador:*default-read-timeout* 1)
+            (start (get-internal-real-time)))
+        (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable))
+        (ok (< (- (get-internal-real-time) start) (* 4 internal-time-units-per-second))
+            "given up on before the server closes the connection"))
       (join-thread receiver)))
   (testing "a status that is no HTTP status"
     (multiple-value-bind (url receiver)
@@ -304,18 +307,27 @@
     (let ((e (signalled-at "127.0.0.1:1" (lambda () (get-list 'blog)))))
       (ok (typep e 'error))
       (ng (typep e 'koya-unreachable))
-      (ok (search "http:// or https://" (princ-to-string e)) "the message says what the URL lacks"))))
+      (ok (search "http:// or https://" (princ-to-string e)) "the message says what the URL lacks")))
+  (testing "nor a server URL with no host"
+    (dolist (url '("http://" "http:example.com" "http:/example.com"))
+      (let ((e (signalled-at url (lambda () (get-list 'blog)))))
+        (ok (typep e 'error) url)
+        (ng (typep e 'koya-unreachable) url)))))
 
 (deftest an-error-answer-not-from-koya-is-http-error
-  (multiple-value-bind (url receiver)
-      (answer-once (crlf-lines "HTTP/1.1 502 Bad Gateway" "Content-Type: text/plain" "Content-Length: 11"
-                               "Connection: close" "" "Bad Gateway"))
-    (let ((e (signalled-at url (lambda () (get-list 'blog)))))
-      (ok (typep e 'koya-error))
-      (ok (= (koya-error-status e) 502))
-      (ok (string= (koya-error-code e) "http_error") "the code says it is no error object of koya's")
-      (ok (string= (koya-error-message e) "HTTP 502")))
-    (join-thread receiver)))
+  (dolist (case (list (list "a body that is not JSON" "Content-Length: 11" "Bad Gateway")
+                      (list "an empty body" "Content-Length: 0" "")))
+    (destructuring-bind (what length body) case
+      (testing what
+        (multiple-value-bind (url receiver)
+            (answer-once (crlf-lines "HTTP/1.1 502 Bad Gateway" "Content-Type: text/plain" length
+                                     "Connection: close" "" body))
+          (let ((e (signalled-at url (lambda () (get-list 'blog)))))
+            (ok (typep e 'koya-error))
+            (ok (eql (koya-error-status e) 502))
+            (ok (equal (koya-error-code e) "http_error") "the code says it is no error object of koya's")
+            (ok (equal (koya-error-message e) "HTTP 502")))
+          (join-thread receiver))))))
 
 (deftest a-2xx-answer-that-is-not-json-is-http-error
   (dolist (case (list (list "HTML from something in front of the server"

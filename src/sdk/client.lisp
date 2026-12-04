@@ -47,8 +47,10 @@ given; the others keep their values."
 
 (defun base-url ()
   (let ((url (string-right-trim "/" (setting '*base-url* "KOYA_URL" "the server URL"))))
-    (unless (member (quri:uri-scheme (quri:uri url)) '("http" "https") :test #'equal)
-      (error "koya client: the server URL must start with http:// or https:// (set koya-sdk:*base-url* or KOYA_URL)"))
+    (let ((uri (quri:uri url)))
+      (unless (and (member (quri:uri-scheme uri) '("http" "https") :test #'equal)
+                   (plusp (length (quri:uri-host uri))))
+        (error "koya client: the server URL must be http:// or https:// and a host (set koya-sdk:*base-url* or KOYA_URL)")))
     url))
 (defun management-key () (setting '*management-key* "KOYA_MANAGEMENT_KEY" "a management key"))
 (defun delivery-key () (setting '*delivery-key* "KOYA_DELIVERY_KEY" "a delivery key"))
@@ -102,7 +104,8 @@ what comes back is not HTTP. KOYA-UNREACHABLE-CAUSE is the condition underneath.
          :details (and err (jvalue->lisp (jget err "details")))))
 
 (defun error-object (text)
-  (let ((json (and (stringp text) (handler-case (parse-json text) (json-parse-error () nil)))))
+  (let ((json (and (stringp text) (plusp (length text))
+                   (handler-case (parse-json text) (json-parse-error () nil)))))
     (and (hash-table-p json) (jget json "error"))))
 
 (defun request (method path &key query body form auth)

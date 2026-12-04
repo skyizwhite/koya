@@ -73,8 +73,9 @@ call time:
 so a site's `.env` cannot touch another site's content; the owner secret
 (`KOYA_SECRET`) only logs into the admin UI and is not accepted here. Note that
 the server's own public URL is `KOYA_BASE_URL`; the client reads `KOYA_URL`, so
-both can sit in one `.env` without colliding. A missing setting
-signals an error naming what to set. Calls that take `:space` accept a symbol or
+both can sit in one `.env` without colliding. A missing setting, or a server URL
+that is not `http://` or `https://` and a host, signals an error naming what to
+set. Calls that take `:space` accept a symbol or
 a string and downcase it, and default to `koya-sdk:*space*`.
 
 ## Defining the schema
