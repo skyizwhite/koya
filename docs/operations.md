@@ -1,7 +1,7 @@
 # Running koya
 
 How to run the koya server and keep it running: the image, its settings, what
-it logs, and its data.
+it logs, its data, and upgrading it.
 
 ## The image
 
@@ -48,10 +48,9 @@ docker exec koya koya backup /backups/2026-12-04
 ```
 
 The backup is a new directory holding `koya.db` and `media/`; keep it wherever
-your backups go. Take one before upgrading too, as migrations only go forward.
-To put one back, stop the server, restore into its volume with the image it
-runs, and start it again; `koya restore` refuses while a server has the
-database open, and one cut short is finished by running it again:
+your backups go. To put one back, stop the server, restore into its volume with
+the image it runs, and start it again; `koya restore` refuses while a server
+has the database open, and one cut short is finished by running it again:
 
 ```sh
 docker stop koya
@@ -62,6 +61,17 @@ docker start koya
 
 `/data/archives` holds only an export on its way out or an import on its way in,
 and a backup leaves it out.
+
+## Upgrading
+
+First read the notes of every
+[release](https://github.com/skyizwhite/koya/releases) since the one you run:
+each says what upgrading to it asks, such as a change to a site or to
+koya-ts-sdk. Then pull the new tag and start it on the same volume. Migrations
+apply themselves when the server starts and only go forward, so do not start an
+older image on a database a newer one has opened; to go back, restore a
+[backup](#data-and-backups) taken before with `koya restore` from the newer
+image, then start the older one.
 
 ## Moving a space
 
