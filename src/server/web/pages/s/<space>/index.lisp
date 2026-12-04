@@ -93,7 +93,10 @@
               (section
                 (h2 :class "mb-2 text-sm font-semibold text-muted" "Models")
                 (if (null (schema-models schema))
-                    (hsx (~empty-state "This space has no models."))
+                    (hsx (~empty-state
+                           (p "This space has no models.")
+                           (p :class "mt-2" "Deploy them from your site with koya-ts-sdk's "
+                              (code "koya deploy") " and a management key from " (strong "Keys") ".")))
                     (hsx (ul :class "tiles tiles-3"
                            (loop :for model :in (schema-models schema) :collect
                              (hsx (li (a :href (model-url name (model-name model))

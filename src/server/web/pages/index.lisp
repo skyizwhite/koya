@@ -128,8 +128,8 @@
      (if (null spaces)
          (hsx (~empty-state
                 (p "No spaces yet.")
-                (p :class "mt-2" "Make one with " (strong "New space") ", then deploy its models with "
-                   (code "(koya-sdk:deploy)") " from your project's REPL.")))
+                (p :class "mt-2" "Make one with " (strong "New space") ", then deploy its models from your site with "
+                   "koya-ts-sdk's " (code "koya deploy") ".")))
          (hsx (<> (ul :class "tiles tiles-3"
                     (loop :for space :in spaces :collect (hsx (~space-row :space space))))
                   (loop :for space :in spaces :collect (hsx (~duplicate-space-dialog :name (getf space :name))))
