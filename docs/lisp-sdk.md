@@ -73,8 +73,9 @@ call time:
 so a site's `.env` cannot touch another site's content; the owner secret
 (`KOYA_SECRET`) only logs into the admin UI and is not accepted here. Note that
 the server's own public URL is `KOYA_BASE_URL`; the client reads `KOYA_URL`, so
-both can sit in one `.env` without colliding. A missing setting
-signals an error naming what to set. Calls that take `:space` accept a symbol or
+both can sit in one `.env` without colliding. A missing setting, or a server URL
+that is not `http://` or `https://` and a host, signals an error naming what to
+set. Calls that take `:space` accept a symbol or
 a string and downcase it, and default to `koya-sdk:*space*`.
 
 ## Defining the schema
@@ -440,9 +441,16 @@ still uses the file, as a `:media` value or inside rich text — `get-media`'s
 
 ## Errors
 
-Anything but a 2xx signals `koya-sdk:koya-error`, with readers
+Any answer but a 2xx signals `koya-sdk:koya-error`, with readers
 `koya-error-status`, `koya-error-code`, `koya-error-message` and
-`koya-error-details`.
+`koya-error-details`. An answer that is not koya's, such as a proxy's `502`, has
+the code `"http_error"` and the message `"HTTP <status>"`, and so does a 2xx
+whose body is not JSON.
+
+A call that gets no answer at all — the connection is refused or closed, the
+host is not found, TLS fails, the answer times out, or what comes back is not
+HTTP — signals `koya-sdk:koya-unreachable` instead, whose
+`koya-unreachable-cause` is the condition underneath.
 
 The status and code of every error each endpoint can return are listed in
 [openapi.yaml](openapi.yaml). Two carry `details`: `422 validation_failed`, where

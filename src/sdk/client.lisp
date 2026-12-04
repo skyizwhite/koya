@@ -14,6 +14,7 @@
   (:export #:*base-url* #:*management-key* #:*delivery-key* #:*space*
            #:configure
            #:koya-error #:koya-error-status #:koya-error-code #:koya-error-message #:koya-error-details
+           #:koya-unreachable #:koya-unreachable-cause
            #:plan #:deploy #:pull
            #:get-list #:get-list-content #:get-list-content-by-slug #:get-object
            #:admin-get-list #:admin-get-list-content #:admin-get-list-content-by-slug
@@ -44,7 +45,13 @@ given; the others keep their values."
   (or (symbol-value var) (uiop:getenv env-name)
       (error "koya client: ~a is not configured (set koya-sdk:~(~a~) or ~a)" what var env-name)))
 
-(defun base-url () (string-right-trim "/" (setting '*base-url* "KOYA_URL" "the server URL")))
+(defun base-url ()
+  (let ((url (string-right-trim "/" (setting '*base-url* "KOYA_URL" "the server URL"))))
+    (let ((uri (quri:uri url)))
+      (unless (and (member (quri:uri-scheme uri) '("http" "https") :test #'equal)
+                   (plusp (length (quri:uri-host uri))))
+        (error "koya client: the server URL must be http:// or https:// and a host (set koya-sdk:*base-url* or KOYA_URL)")))
+    url))
 (defun management-key () (setting '*management-key* "KOYA_MANAGEMENT_KEY" "a management key"))
 (defun delivery-key () (setting '*delivery-key* "KOYA_DELIVERY_KEY" "a delivery key"))
 (defun space-name (space) (string-downcase (string (or space (setting '*space* "KOYA_SPACE" "the space")))))
@@ -54,11 +61,19 @@ given; the others keep their values."
    (code :initarg :code :reader koya-error-code)
    (message :initarg :message :reader koya-error-message)
    (details :initarg :details :initform nil :reader koya-error-details))
-  (:documentation "Signalled for any answer but a 2xx. KOYA-ERROR-STATUS is the HTTP status,
-KOYA-ERROR-CODE and KOYA-ERROR-MESSAGE the error object's code and message, and
+  (:documentation "Signalled for any answer but a 2xx, and for a 2xx that is not JSON.
+KOYA-ERROR-STATUS is the HTTP status, KOYA-ERROR-CODE and KOYA-ERROR-MESSAGE the error object's code and message, and
 KOYA-ERROR-DETAILS its details: the problems of a 422, or the changes a refused
 deploy would make.")
   (:report (lambda (c s) (format s "koya: ~a ~a: ~a" (koya-error-status c) (koya-error-code c) (koya-error-message c)))))
+
+(define-condition koya-unreachable (error)
+  ((server :initarg :server :reader koya-unreachable-server)
+   (cause :initarg :cause :reader koya-unreachable-cause))
+  (:documentation "Signalled when a call gets no answer from the server: the connection is
+refused or closed, the host is not found, TLS fails, the answer times out, or
+what comes back is not HTTP. KOYA-UNREACHABLE-CAUSE is the condition underneath.")
+  (:report (lambda (c s) (format s "koya: no answer from ~a: ~a" (koya-unreachable-server c) (koya-unreachable-cause c)))))
 
 (defun query-alist (query)
   (loop :for (k v) :on query :by #'cddr
@@ -72,6 +87,27 @@ deploy would make.")
     (when query (setf (quri:uri-query-params uri) (query-alist query)))
     (render-uri uri)))
 
+(defun unreachable (cause)
+  (error 'koya-unreachable :server (base-url) :cause cause))
+
+(defun send (method url headers content)
+  (handler-case (dexador:request url :method method :headers headers :content content :force-string t)
+    (dexador:http-request-failed (e)
+      (if (< (dexador:response-status e) 100) (unreachable e) (error e)))
+    (error (e) (unreachable e))))
+
+(defun error-answer (status err)
+  (error 'koya-error
+         :status status
+         :code (or (and err (jget err "code")) "http_error")
+         :message (or (and err (jget err "message")) (format nil "HTTP ~a" status))
+         :details (and err (jvalue->lisp (jget err "details")))))
+
+(defun error-object (text)
+  (let ((json (and (stringp text) (plusp (length text))
+                   (handler-case (parse-json text) (json-parse-error () nil)))))
+    (and (hash-table-p json) (jget json "error"))))
+
 (defun request (method path &key query body form auth)
   (let ((headers (list (cons "Accept" "application/json"))))
     (ecase auth
@@ -80,22 +116,14 @@ deploy would make.")
       ((nil)))
     (when body (push (cons "Content-Type" "application/json") headers))
     (handler-case
-        (multiple-value-bind (response-body status)
-            (dexador:request (build-url path query) :method method :headers headers
-                             :content (cond (body (to-json body)) (form form) (t nil)) :force-string t)
-          (declare (ignore status))
-          (if (and (stringp response-body) (plusp (length response-body)))
-              (parse-json response-body)
+        (multiple-value-bind (text status)
+            (send method (build-url path query) headers (cond (body (to-json body)) (form form) (t nil)))
+          (if (and (stringp text) (plusp (length text)))
+              (handler-case (parse-json text)
+                (json-parse-error () (error-answer status nil)))
               (jobject)))
       (dexador:http-request-failed (e)
-        (let* ((text (dexador:response-body e))
-               (json (and (stringp text) (handler-case (parse-json text) (json-parse-error () nil))))
-               (err (and (hash-table-p json) (jget json "error"))))
-          (error 'koya-error
-                 :status (dexador:response-status e)
-                 :code (or (and err (jget err "code")) "http_error")
-                 :message (or (and err (jget err "message")) (format nil "HTTP ~a" (dexador:response-status e)))
-                 :details (and err (jvalue->lisp (jget err "details")))))))))
+        (error-answer (dexador:response-status e) (error-object (dexador:response-body e)))))))
 
 (defun print-changes (changes stream)
   (if (null changes)
@@ -289,6 +317,8 @@ object when it has none yet. PUBLISHED-AT overrides the publish date."
 (defun upload-media (file &key space (alt ""))
   "Upload FILE (a pathname or namestring of a PNG, JPEG, GIF or WebP image) to SPACE's
 library. Returns the new media as a plist, :url included."
+  (with-open-file (stream file :element-type '(unsigned-byte 8))
+    (read-byte stream nil))
   (first (getf (jvalue->lisp (request :post (media-path space)
                                       :form (list (cons "alt" alt) (cons "file" (pathname file)))
                                       :auth :management))

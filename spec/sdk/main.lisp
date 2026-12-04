@@ -15,6 +15,7 @@
     "LIST-MEDIA" "GET-MEDIA" "UPLOAD-MEDIA" "UPDATE-MEDIA" "DELETE-MEDIA"
     "LIST-DELIVERY-KEYS" "CREATE-DELIVERY-KEY" "DELETE-DELIVERY-KEY" "WEBHOOK-SECRET"
     "KOYA-ERROR" "KOYA-ERROR-STATUS" "KOYA-ERROR-CODE" "KOYA-ERROR-MESSAGE" "KOYA-ERROR-DETAILS"
+    "KOYA-UNREACHABLE" "KOYA-UNREACHABLE-CAUSE"
     "NOW-ISO" "FORMAT-ISO" "PARSE-ISO"))
 
 (deftest a-site-sees-its-api-and-nothing-else
@@ -24,17 +25,19 @@
     (ok (null (set-difference +site-api+ exported :test #'string=)) "all of it")
     (ok (null (set-difference exported +site-api+ :test #'string=)) "and nothing else")))
 
-(defparameter +error-readers+
-  '("KOYA-ERROR-STATUS" "KOYA-ERROR-CODE" "KOYA-ERROR-MESSAGE" "KOYA-ERROR-DETAILS"))
+(defparameter +condition-readers+
+  '(("KOYA-ERROR" "KOYA-ERROR-STATUS" "KOYA-ERROR-CODE" "KOYA-ERROR-MESSAGE" "KOYA-ERROR-DETAILS")
+    ("KOYA-UNREACHABLE" "KOYA-UNREACHABLE-CAUSE")))
 
 (deftest the-api-is-documented-where-a-site-reads-it
-  (dolist (name (set-difference +site-api+ +error-readers+ :test #'string=))
+  (dolist (name (set-difference +site-api+ (mapcan #'rest (copy-tree +condition-readers+)) :test #'string=))
     (let ((symbol (find-symbol name :koya-sdk)))
       (ok (or (documentation symbol 'function)
               (documentation symbol 'variable)
               (documentation symbol 'type))
           name)))
-  (testing "the error's readers are named where the error is"
-    (let ((documentation (documentation (find-symbol "KOYA-ERROR" :koya-sdk) 'type)))
-      (dolist (name +error-readers+)
-        (ok (search name documentation) name)))))
+  (testing "a condition's readers are named where the condition is"
+    (loop :for (condition . readers) :in +condition-readers+
+          :for documentation := (documentation (find-symbol condition :koya-sdk) 'type)
+          :do (dolist (name readers)
+                (ok (search name documentation) name)))))
