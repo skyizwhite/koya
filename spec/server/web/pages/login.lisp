@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
                 #:post-login #:moved-to #:*secret* #:*cookie* #:*set-cookie* #:request
-                #:request-url #:location #:call-action #:setup-pages #:log-in)
+                #:request-url #:location #:call-action #:setup-pages #:log-in #:acting)
   (:import-from #:koya-server/web/ui/layout #:logout)
   (:import-from #:koya-server/web/pages/s/<space>/keys #:create-key)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:fetch-one #:col)
@@ -39,7 +39,9 @@
     (ok (string= (location headers) "/login")))
   (multiple-value-bind (status body) (request :get "/login")
     (ok (= status 200))
-    (ok (search "Owner secret" body)))
+    (ok (search "Owner secret" body))
+    (ok (search (acting "n-on-submit.prevent" (koya-server/web/pages/login:log-in) "$post(postUrl, e)") body)
+        "the form posts what is typed"))
   (multiple-value-bind (status body) (post-login :form '(("secret" . "nope")))
     (ok (= status 401))
     (ok (search "Wrong secret" body)))
@@ -106,7 +108,8 @@
     (log-in)
     (ok (search "n-on-fetchredirect=\"koya.leave()\"" (nth-value 1 (request :get "/settings")))
         "and leaves without asking, as the page asked before logging out")
-    (ok (search "koya.mayLeave() &amp;&amp; $post" (nth-value 1 (request :get "/settings")))
+    (ok (search (acting "n-on-submit.prevent" (logout) "koya.mayLeave() && $post(postUrl, e)")
+                (nth-value 1 (request :get "/settings")))
         "unsaved edits are asked about before the session is ended, not after")))
 
 (deftest a-login-does-not-keep-the-session-id-it-was-sent

@@ -20,9 +20,8 @@ which a function of `koya.js` can see only when the markup hands it over.
 
 ## Decision
 
-`koya.js` reads no `data-*` attribute and finds no element by an attribute of
-koya's. A function of it, a factory or any other, is handed in its call what it
-works on:
+`koya.js` reads no `data-*` attribute and finds no element by one. A function
+of it, a factory or any other, is handed in its call what it works on:
 
 - a string the server gives it, by the name it is read by, as
   `koya.mediaField(mediaId, mediaUrl, mediaAlt, mediaName)` or

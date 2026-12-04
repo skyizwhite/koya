@@ -58,6 +58,11 @@
     (ok (= (length (list-delivery-keys "website")) 1)))
   (testing "deleting answers the section and a toast out of band"
     (let ((id (key-id (first (list-delivery-keys "website")))))
+      (ok (search (acting "n-on-submit.prevent" (delete-key :space "website" :kind "delivery")
+                          "confirm(confirmText) && $post(postUrl, e)"
+                          :confirm "Delete this key? Whatever uses it stops working.")
+                  (nth-value 1 (request :get "/s/website/keys")))
+          "a key's form asks before it posts")
       (multiple-value-bind (status body) (call-action :post (delete-key :space "website" :kind "delivery")
                                                       :form `(("id" . ,id)))
         (ok (= status 200))

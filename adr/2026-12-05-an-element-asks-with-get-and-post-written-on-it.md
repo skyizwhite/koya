@@ -18,8 +18,9 @@ the handler names
 
 - An element asks with `$get` or `$post` in one of its `n-on-*` attributes,
   with the action's URL in its own `data-get-url` or `data-post-url`: a form on
-  submit, a button on click, a link as it is followed, a search as the typing
-  stops, a placeholder as it comes into view.
+  submit, a button on click, a link as it is followed, a placeholder as it
+  comes into view. A search form asks as the typing stops through its scope,
+  `koya.search()`, with the URL in the form's `data-search-url`.
 - A form sends what the browser would: it is handed to `$post` as the event
   that submits it, or as the form itself.
 - An answer that sends the browser to another page, or replaces the page's URL,

@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/web/pages/media
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:replaced-url #:searching #:revealing #:escaped #:count-matches #:post-login #:edit #:*secret* #:*cookie* #:blog-model #:request
+                #:acting #:bound #:replaced-url #:searching #:revealing #:escaped #:count-matches #:post-login #:edit #:*secret* #:*cookie* #:blog-model #:request
                 #:request-url #:call-action #:setup-pages #:log-in)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/contents #:list-contents)
@@ -103,6 +103,10 @@
       (let ((body (nth-value 1 (request :get "/s/website/media"))))
         (ok (search (searching (browse-media :space "website")) body)
             "the box searches as the typing stops")
+        (ok (cl-ppcre:scan (format nil "data-post-url=\"[^\"]*/actions/delete-media-action-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
+                                   (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $post(postUrl, e)")))
+                           body)
+            "a card deletes its file once it is asked")
         (ok (cl-ppcre:scan "class=\"block w-full cursor-zoom-in\" data-get-url=\"[^\"]+\" n-on-click=\"koya\\.follow\\(e\\) &amp;&amp; \\$get\\(getUrl\\)\"" body)
             "and a file's preview is got in place"))
       (multiple-value-bind (status body)
@@ -185,7 +189,13 @@
           (ok (search "<dialog id=\"media-preview\" closedby=\"any\" n-on-init=\"$el.showModal()\"" body)
               "the dialog is drawn for the file, and opens itself")
           (ok (search "4×4" body))
-          (ok (search "value=\"\"" body) "with its alt text"))
+          (ok (search "value=\"\"" body) "with its alt text")
+          (ok (search (acting "n-on-submit.prevent" (save-alt :space "website" :id id) "$post(postUrl, e)") body)
+              "which its form posts")
+          (ok (cl-ppcre:scan (format nil "data-post-url=\"[^\"]*/actions/delete-media-action-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
+                                     (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $post(postUrl, e)")))
+                             body)
+              "and a file is deleted from it once it is asked"))
         (multiple-value-bind (status body) (call-action :post (save-alt :space "website" :id id) :form '(("alt" . "New alt")))
           (ok (= status 200))
           (ok (search "<span id=\"alt-saved\" class=\"shrink-0 text-sm text-ok\">Saved.</span>" body)))
