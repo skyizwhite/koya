@@ -656,3 +656,59 @@
         (testing "a key a row's custom field does not have is refused, null or not"
           (ok (signals (update-draft "website" page (content-id content) (list :cards (rows :bogus :null)))
                        'validation-error)))))))
+
+(defun note-schema (&key required-body (with-gone t))
+  (make-schema :models (append (list (make-model "note" :list (list (make-field :title :text)
+                                                                    (make-field :body :text :required required-body))))
+                               (and with-gone (list (make-model "gone" :list (list (make-field :title :text))))))))
+
+(deftest a-content-is-checked-against-the-model-stored-when-it-is-written
+  (create-space "later")
+  (replace-schema "later" (note-schema))
+  (let ((read-before (find-model "later" "note"))
+        (gone (find-model "later" "gone")))
+    (replace-schema "later" (note-schema :required-body t :with-gone nil))
+    (let ((id (content-id (create "later" (find-model "later" "note") (list :title "kept" :body "text")))))
+      (testing "a model read before a deploy made a field required"
+        (ok (signals (create "later" read-before (list :title "no body")) 'validation-error)
+            "a new content without the field is refused")
+        (ok (signals (update-draft "later" read-before id (list :title "no body") :replace t) 'validation-error)
+            "a draft without the field is refused")
+        (ok (signals (publish "later" read-before id :data (list :title "no body")) 'validation-error)
+            "publishing without the field is refused")
+        (ok (= 1 (length (model-contents "later" "note"))) "only the content that has the field is stored"))
+      (testing "a model read before a deploy removed it"
+        (ok (signals (create "later" gone (list :title "orphan")) 'not-found))
+        (ok (null (model-contents "later" "gone")))))))
+
+(deftest a-content-is-deleted-as-the-model-stored-when-it-is-deleted
+  (create-space "flipped")
+  (replace-schema "flipped" (make-schema :models (list (make-model "about" :list (list (make-field :body :text))))))
+  (let ((read-before (find-model "flipped" "about")))
+    (replace-schema "flipped" (make-schema :models (list (make-model "about" :object (list (make-field :body :text))))))
+    (let ((id (content-id (create "flipped" (find-model "flipped" "about") (list :body "the one")))))
+      (ok (eq :object-stays (handler-case (progn (destroy "flipped" read-before id) :deleted)
+                              (conflict (e) (and (equal (koya-error-code e) "object_stays") :object-stays))))
+          "a model read as a list before a deploy made it an object does not delete the object's content")
+      (ok (= 1 (length (model-contents "flipped" "about")))))))
+
+(deftest a-content-is-kept-as-the-model-stored-when-it-changes
+  (create-space "kept")
+  (replace-schema "kept" (make-schema :models (list (make-model "diary" :list (list (make-field :title :text))))))
+  (let ((read-before (find-model "kept" "diary")))
+    (replace-schema "kept" (make-schema :models (list (make-model "diary" :list (list (make-field :title :text)
+                                                                                     (make-field :slug :slug))
+                                                                  :history t))))
+    (let ((id (content-id (create "kept" (find-model "kept" "diary") (list :title "Day" :slug "day") :publish t))))
+      (draft-key "kept" read-before id)
+      (ok (equal id (content-id (content-by-slug "kept" "diary" "day")))
+          "a draft key made with a model read before a deploy added a slug keeps the slug")
+      (update-draft "kept" read-before id (list :title "Night"))
+      (discard "kept" read-before id)
+      (unpublish "kept" read-before id)
+      (ok (= 4 (count-revisions "kept" id))
+          "a discard and an unpublish made with a model read before a deploy kept its history are kept"))))
+
+(deftest an-unknown-field-is-refused-before-a-bad-timestamp
+  (ok (signals (create "website" (find-model "website" "tag") (list :name "x" :bogus 1) :created-at "nope")
+          'validation-error)))
