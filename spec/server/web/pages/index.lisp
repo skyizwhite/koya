@@ -206,7 +206,7 @@
   (multiple-value-bind (status body) (request :get "/")
     (ok (= status 200))
     (ok (search "No spaces yet." body))
-    (ok (search "New space" body))
+    (ok (search "<strong>New space</strong>" body) "says to make one first")
     (ok (search "<code>koya deploy</code>" body) "a site deploys with koya-ts-sdk")
     (ok (search "koya-ts-sdk" body))
     (ng (search "koya-sdk:deploy" body) "not from a Lisp REPL")
