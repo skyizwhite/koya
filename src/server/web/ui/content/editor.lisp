@@ -89,19 +89,19 @@
   (let ((prefix (row-prefix field key))
         (name (field-param-name field)))
     (hsx
-     (div :class "rounded-md border border-line bg-panel" :data-row key
+     (div :class "rounded-md border border-line bg-panel"
           :n-on-init (and fresh "koya.rowAdded($el)")
        (div :class "flex items-center justify-between gap-2 border-b border-line px-3 py-1"
          (div :class "flex items-center gap-2 text-sm"
-           (span :class "cursor-move select-none text-muted" :aria-hidden "true" :data-drag-handle t "⠿")
+           (span :class "cursor-move select-none text-muted" :aria-hidden "true" :n-on-pointerdown "koya.grab($refs.rows, $el)" "⠿")
            (span :class "font-medium" (custom-field-name kind)))
          (div :class "flex items-center gap-1"
            (button :type "button" :class "btn btn-icon py-1" :aria-label "Move row up"
-                   :n-on-click "koya.moveRow($el, -1)" (~icon :name :up))
+                   :n-on-click "koya.moveRow($refs.rows, $el, -1)" (~icon :name :up))
            (button :type "button" :class "btn btn-icon py-1" :aria-label "Move row down"
-                   :n-on-click "koya.moveRow($el, 1)" (~icon :name :down))
+                   :n-on-click "koya.moveRow($refs.rows, $el, 1)" (~icon :name :down))
            (button :type "button" :class "btn btn-icon py-1" :aria-label "Remove row"
-                   :n-on-click "koya.removeRow($el)" (~icon :name :close))))
+                   :n-on-click "koya.removeRow($refs.rows, $el)" (~icon :name :close))))
        (input :type "hidden" :name name :value key)
        (input :type "hidden" :name (format nil "~a.~a.fieldId" name key) :value (custom-field-name kind))
        (div :class "space-y-4 p-4"
@@ -179,8 +179,8 @@
     (flet ((act ()
              (hsx (button :type "button" :class class
                           :commandfor dialog :command (and dialog "close")
-                          :n-scope t :data-post-url (editor-action :space space :model model :id id :op op)
-                          :n-on-click "write(postUrl, $refs.form)"
+                          :data-post-url (editor-action :space space :model model :id id :op op)
+                          :n-on-click "$post(postUrl, $refs.form)"
                           :n-bind-disabled (and (equal op "save") "unchanged()")
                     (when icon (hsx (~icon :name icon)))
                     children))))
@@ -237,7 +237,7 @@
          (public-url (and published (expand-url-template (model-public-url model)
                                                          :id id :slug (slug-value model (content-published content))))))
     (hsx
-     (div :id "editor" :n-scope (if (or restoring original) "koya.editor($el, true)" "koya.editor($el, false)") :n-let-write "$post"
+     (div :id "editor" :n-scope (if (or restoring original) "koya.editor($el, true)" "koya.editor($el, false)")
           :n-on-fetchredirect.window "koya.leave()"
        (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 border-b border-line bg-base/95 px-4 py-3 backdrop-blur"
          (div :class "flex items-center justify-between gap-3"
@@ -282,8 +282,8 @@
                                         :revision (getf restoring :revision) :notes (getf restoring :notes))))
        (when original (hsx (~duplicating :space space-name :model model :original original)))
        (form :id "editor-form" :class "space-y-6" :n-ref "form"
-             :n-scope t :data-post-url (editor-action :space space-name :model model-name :id id :op "save")
-             :n-on-submit.prevent "write(postUrl, e)"
+             :data-post-url (editor-action :space space-name :model model-name :id id :op "save")
+             :n-on-submit.prevent "$post(postUrl, e)"
              :n-on-input "track()" :n-on-change "track()"
          (when content
            (hsx (input :type "hidden" :name "updated-at" :value (content-updated-at content))))

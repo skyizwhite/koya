@@ -107,10 +107,10 @@
       (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\"" body))
       (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\" class=\"koya-dialog max-w-sm\" n-scope=\"koya.phrase(confirmPhrase)\" data-confirm-phrase=\"delete blog\"" body)
           "the dialog holds what is typed")
-      (ok (search (format nil "data-confirm-phrase=\"delete blog\" data-post-url=\"~a\" n-on-close=\"reset()\"><form n-on-submit.prevent=\"$post(postUrl, e)\">"
+      (ok (search (format nil "data-confirm-phrase=\"delete blog\" n-on-close=\"reset()\"><form data-post-url=\"~a\" n-on-submit.prevent=\"$post(postUrl, e)\">"
                           (delete-space-action))
                   body)
-          "and where its form posts, so the form's error stays among the dialog's refs")
+          "and its form posts the name")
       (ok (search "n-bind-value=\"typed\" n-on-input=\"typed = $el.value\"" body) "what is typed is the field's own value")
       (ok (search "<input type=\"text\" id=\"delete-phrase-blog\"" body))
       (ok (search "type=\"submit\" class=\"btn btn-danger\" disabled n-bind-disabled=\"!confirmed()\"" body)

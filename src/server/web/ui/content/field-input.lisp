@@ -24,19 +24,19 @@
 
 (defcomp ~reference-card (&key name id label status href many)
   (hsx
-   (li :class "flex w-fit max-w-full items-center gap-2 rounded-md border border-line bg-panel px-3 py-2" :data-row t
+   (li :class "flex w-fit max-w-full items-center gap-2 rounded-md border border-line bg-panel px-3 py-2"
      (when many
-       (hsx (span :class "cursor-move select-none text-muted" :aria-hidden "true" :data-drag-handle t "⠿")))
+       (hsx (span :class "cursor-move select-none text-muted" :aria-hidden "true" :n-on-pointerdown "koya.grab($refs.list, $el)" "⠿")))
      (if href
          (hsx (a :href href :class "min-w-0 flex-1 truncate text-sm font-medium hover:underline" label))
          (hsx (span :class "min-w-0 flex-1 truncate text-sm text-muted" label)))
      (when status (hsx (~status-badge :status status)))
      (when many
-       (hsx (<> (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Move ~a up" label) :n-on-click "koya.moveRow($el, -1)"
+       (hsx (<> (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Move ~a up" label) :n-on-click "koya.moveRow($refs.list, $el, -1)"
                   (~icon :name :up))
-                (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Move ~a down" label) :n-on-click "koya.moveRow($el, 1)"
+                (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Move ~a down" label) :n-on-click "koya.moveRow($refs.list, $el, 1)"
                   (~icon :name :down)))))
-     (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Remove ~a" label) :n-on-click "koya.removeRow($el)"
+     (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Remove ~a" label) :n-on-click "koya.removeRow($refs.list, $el)"
        (~icon :name :close))
      (input :type "hidden" :name name :value id))))
 
@@ -80,22 +80,26 @@
              (~icon :name :close) "Clear")))))))
 
 (defcomp ~media-entry (&key name id media)
-  (hsx
-   (li :class "w-28 space-y-1" :data-row t
-     (img :src (if media (media-url media :absolute nil) "") :alt (if media (media-alt media) "")
-          :data-drag-handle t :draggable "false"
-          :class "h-28 w-28 cursor-move rounded-md border border-line bg-panel object-contain")
-     (div :class "truncate text-xs text-muted" :data-media-name t
-          :title (cond (media (media-filename media)) (id (format nil "~a (missing)" id)) (t ""))
-       (cond (media (media-filename media)) (id (format nil "~a (missing)" id)) (t "")))
-     (div :class "flex gap-1"
-       (button :type "button" :class "btn btn-icon py-1" :aria-label "Move image left" :n-on-click "koya.moveRow($el, -1)"
-         (~icon :name :prev))
-       (button :type "button" :class "btn btn-icon py-1" :aria-label "Move image right" :n-on-click "koya.moveRow($el, 1)"
-         (~icon :name :next))
-       (button :type "button" :class "btn btn-icon py-1" :aria-label "Remove image" :n-on-click "koya.removeRow($el)"
-         (~icon :name :close)))
-     (input :type "hidden" :name name :value (or id "")))))
+  (let ((url (if media (media-url media :absolute nil) ""))
+        (alt (if media (media-alt media) ""))
+        (label (cond (media (media-filename media)) (id (format nil "~a (missing)" id)) (t ""))))
+    (hsx
+     (li :class "w-28 space-y-1"
+         :n-scope "{ id: mediaId, url: mediaUrl, alt: mediaAlt, name: mediaName }"
+         :data-media-id (or id "") :data-media-url url :data-media-alt alt :data-media-name label
+       (img :src url :alt alt :n-bind-src "url" :n-bind-alt "alt"
+            :draggable "false" :n-on-pointerdown "koya.grab($refs.list, $el)"
+            :class "h-28 w-28 cursor-move rounded-md border border-line bg-panel object-contain")
+       (div :class "truncate text-xs text-muted" :title label :n-bind-title "name" :n-bind-textcontent "name"
+         label)
+       (div :class "flex gap-1"
+         (button :type "button" :class "btn btn-icon py-1" :aria-label "Move image left" :n-on-click "koya.moveRow($refs.list, $el, -1)"
+           (~icon :name :prev))
+         (button :type "button" :class "btn btn-icon py-1" :aria-label "Move image right" :n-on-click "koya.moveRow($refs.list, $el, 1)"
+           (~icon :name :next))
+         (button :type "button" :class "btn btn-icon py-1" :aria-label "Remove image" :n-on-click "koya.removeRow($refs.list, $el)"
+           (~icon :name :close)))
+       (input :type "hidden" :name name :value (or id "") :n-bind-value "id")))))
 
 (defcomp ~media-list-control (&key name entries)
   (hsx
@@ -155,7 +159,7 @@
                   (field-option field :help)))))
        (div :class "space-y-3 rounded-md border border-line p-4"
          (div :id (format nil "~a-rows" name) :class "space-y-3 empty:hidden" :role "list" :aria-labelledby (format nil "~a-label" name)
-              :n-on-init "koya.sortable($el)"
+              :n-ref "rows" :n-on-init "koya.sortable($el)"
            children)
          (div :class "flex items-center gap-2"
            (select :aria-label (format nil "Custom field of a new ~a row" (field-name field)) :n-ref "kind" :class "w-auto"
@@ -187,7 +191,7 @@
           (hsx
            (div :class "richtext"
              (input :type "hidden" :id id :name name :value string)
-             (div :class "quill-editor" :n-scope t :data-quill-for id
+             (div :class "quill-editor" :data-quill-for id
                   :n-on-init "koya.quill($el, quillFor)"))))
          (:number
           (hsx (input :type "number" :id id :name name :value string :step "any" :class "input")))

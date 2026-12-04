@@ -121,7 +121,7 @@
   (format nil "~a=\"~a\"" name (attribute js)))
 
 (defun acting (event url code &key confirm)
-  (format nil "n-scope ~a~@[ ~a~] ~a"
+  (format nil "~a~@[ ~a~] ~a"
           (bound "data-post-url" url) (and confirm (bound "data-confirm-text" confirm)) (bound event code)))
 
 (defun searching (url &key changes-only)
@@ -132,7 +132,7 @@
           (bound "n-on-change" "ask(searchUrl, $el)")))
 
 (defun revealing (url)
-  (format nil "n-scope ~a n-on-init=\"koya.reveal(e)\" n-on-revealed=\"read(getUrl)\""
+  (format nil "~a n-on-init=\"koya.reveal(e)\" n-on-revealed=\"$get(getUrl)\""
           (bound "data-get-url" url)))
 
 (defun moved-to (headers)

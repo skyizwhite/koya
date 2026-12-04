@@ -51,7 +51,7 @@
          (page (min page pages))
          (items (list-deploys space :limit +page-size+ :offset (page-offset page))))
     (hsx
-     (div :id "deploys" :n-scope t :n-let-read "$get"
+     (div :id "deploys"
        (if (null items)
            (hsx (~empty-state "Nothing has been deployed yet."))
            (hsx (ul :class "divide-y divide-line overflow-hidden rounded-md border border-line bg-panel"

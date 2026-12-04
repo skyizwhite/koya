@@ -29,7 +29,6 @@
   (hsx
    (li
      (button :type "button" :class "w-full space-y-1 rounded-md p-1 text-left text-xs ring-accent hover:bg-accent/5"
-             :n-scope t
              :data-pick-id (media-id media)
              :data-pick-url (media-url media :absolute nil)
              :data-pick-alt (media-alt media)
@@ -44,7 +43,7 @@
    (<> (loop :for media :in items :collect (hsx (~pick-card :media media)))
        (when more
          (hsx (li :id more :class "col-span-full py-2 text-center text-xs text-muted"
-                  :n-scope t :data-get-url more :n-on-init "koya.reveal(e)" :n-on-revealed "read(getUrl)"
+                  :data-get-url more :n-on-init "koya.reveal(e)" :n-on-revealed "$get(getUrl)"
                 "Loading…"))))))
 
 (defcomp ~media-grid (&key items more)

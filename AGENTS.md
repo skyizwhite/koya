@@ -83,9 +83,10 @@ the app rather than by calling handlers.
   as it is released and not changed here: what it does not do goes in
   `assets/js/koya.js`, or is asked of a Nagi release. Nagi runs an `n-*`
   attribute as code, so it holds only code written in the source: a value the
-  server writes goes in a `data-*` attribute of a scope's element and is read
-  by name as a constant of that scope, never through `$el.dataset`; an element
-  that needs a value of its own is a scope holding it.
+  server writes goes in a `data-*` attribute and is read by name, never through
+  `$el.dataset`: an element's own in its own `n-on-*` and `n-bind-*`, or its
+  scope's. `koya.js` reads no `data-*` and is handed what it works on in its
+  calls.
 - **`docs/openapi.yaml` changes with the API** — the TypeScript client is
   generated from it.
 - **`koya-core` and `koya-sdk` are MIT, `koya-server` is AGPL.** Moving a file

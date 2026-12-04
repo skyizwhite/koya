@@ -65,7 +65,7 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p label model)
        (hsx (a :href (webhook-log-url space)
-               :n-scope t :data-get-url (browse-deliveries :space space :clear "1") :n-on-click "koya.follow(e) && read(getUrl)"
+               :data-get-url (browse-deliveries :space space :clear "1") :n-on-click "koya.follow(e) && $get(getUrl)"
                :class "btn"
               "Clear"))))))
 
@@ -78,7 +78,6 @@
             (~search-form :id "filters" :method "get" :action (format nil "~a/webhooks" (space-url space))
                   :url (browse-deliveries :space space) :changes-only t
                   :class "mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-line bg-panel px-4 py-3"
-                  :n-let-read "$get"
               (~filter-select :name "label" :label "Webhook" :all "All webhooks"
                               :options labels :selected label)
               (~filter-select :name "model" :label "Model" :all "All models"

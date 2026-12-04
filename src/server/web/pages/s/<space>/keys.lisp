@@ -54,7 +54,7 @@
                                 (key-label key)))
                           (td :class "py-2 pr-4 whitespace-nowrap text-muted" (short-time (key-created-at key)))
                           (td :class "py-2 pl-4 pr-4 text-right"
-                            (form :n-scope t :data-post-url (delete-key :space space :kind kind)
+                            (form :data-post-url (delete-key :space space :kind kind)
                                   :data-confirm-text "Delete this key? Whatever uses it stops working."
                                   :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, e)"
                               (input :type "hidden" :name "id" :value (key-id key))
@@ -69,7 +69,7 @@
        (p :class "mb-4 text-sm text-muted" (getf k :lead))
        (when new-key (hsx (~new-key :key new-key)))
        (~key-table :space space :kind kind :keys (funcall (getf k :list) space))
-       (form :n-scope t :data-post-url (create-key :space space :kind kind) :n-on-submit.prevent "$post(postUrl, e)"
+       (form :data-post-url (create-key :space space :kind kind) :n-on-submit.prevent "$post(postUrl, e)"
              :class "mt-4 flex items-end gap-3"
          (div :class "flex-1"
            (label :class "label" "Label")
@@ -85,7 +85,7 @@
      (div :class "flex items-center gap-3"
        (code :class "select-all break-all rounded border border-line bg-panel px-2 py-1 font-mono text-sm"
          (space-webhook-secret space))
-       (form :n-scope t :data-post-url (rotate-secret :space space)
+       (form :data-post-url (rotate-secret :space space)
              :data-confirm-text "Rotate the webhook secret? Receivers checking the old one start refusing."
              :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, e)"
          (button :type "submit" :class "btn" (~icon :name :rotate) "Rotate"))))))

@@ -49,7 +49,7 @@
   (let ((secret nil))
     (multiple-value-bind (status body) (request :get "/settings")
       (ok (= status 200))
-      (ok (search "n-scope data-qr=\"otpauth://totp/koya:owner?secret=" body) "QR code carries the otpauth URI")
+      (ok (search "data-qr=\"otpauth://totp/koya:owner?secret=" body) "QR code carries the otpauth URI")
       (multiple-value-bind (match groups) (scan-to-strings "secret=([A-Z2-7]+)&amp;" body)
         (ok match)
         (setf secret (and match (aref groups 0)))))
