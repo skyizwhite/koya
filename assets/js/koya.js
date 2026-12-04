@@ -153,8 +153,8 @@
         .replace(ownMedia, '$1="/media/')
         .trim();
 
-    koya.quill = (holder) => {
-      const input = document.getElementById(holder.dataset.quillFor);
+    koya.quill = (holder, inputId) => {
+      const input = document.getElementById(inputId);
       const quill = new Quill(holder, {
         theme: "snow",
         placeholder: "Write here",
@@ -281,7 +281,7 @@
     changed(list);
   };
 
-  koya.sortable = (list) => {
+  koya.sortable = (list, axis) => {
     let dragged = null;
     list.addEventListener("pointerdown", (event) => {
       const handle = event.target.closest?.("[data-drag-handle]");
@@ -299,7 +299,7 @@
       event.dataTransfer.setData("text/plain", "");
       dragged.classList.add("opacity-50");
     });
-    const across = list.dataset.sortAxis === "x";
+    const across = axis === "x";
     list.addEventListener("dragover", (event) => {
       if (!dragged) return;
       const over = event.target.closest?.("[data-row]");
@@ -356,22 +356,22 @@
       taken(id) {
         return this.held.includes(id);
       },
-      pick(button) {
-        const id = button.dataset.pickId;
+      pick(item) {
+        const id = item.id;
         if (this.many) {
           if (this.has(id)) {
             this.chosen = this.chosen.filter((chosen) => chosen !== id);
             items.delete(id);
           } else {
-            items.set(id, itemOf(button));
+            items.set(id, itemOf(item));
             this.chosen = [...this.chosen, id];
           }
           return;
         }
         const onpick = this.onpick;
-        const item = itemOf(button);
+        const picked = itemOf(item);
         this.close();
-        onpick?.(item);
+        onpick?.(picked);
       },
       done() {
         const onpick = this.onpick;
@@ -382,16 +382,10 @@
     };
   };
 
-  koya.mediaPicker = (dialog, url) =>
-    picker(dialog, url, (button) => ({
-      id: button.dataset.pickId,
-      url: button.dataset.pickUrl,
-      alt: button.dataset.pickAlt,
-      name: button.dataset.pickName,
-    }));
+  koya.mediaPicker = (dialog, url) => picker(dialog, url, (item) => item);
 
   koya.referencePicker = (dialog, url) =>
-    picker(dialog, url, (button) => button.nextElementSibling.content.firstElementChild.cloneNode(true));
+    picker(dialog, url, ({ card }) => card.content.firstElementChild.cloneNode(true));
 
   const addMedia = (list, template, item) => {
     if ([...list.querySelectorAll("input")].some((input) => input.value === item.id)) return;
@@ -439,9 +433,9 @@
     },
   });
 
-  koya.qr = (el) => {
+  koya.qr = (el, text) => {
     if (typeof QRCode === "undefined") return;
-    new QRCode(el, { text: el.dataset.qr, width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M });
+    new QRCode(el, { text, width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M });
   };
 
   koya.bulk = (el) => ({

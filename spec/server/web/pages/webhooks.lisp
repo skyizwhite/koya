@@ -137,6 +137,8 @@
       (ok (search (searching (browse-deliveries :space "website") :changes-only t)
                   body)
           "either select, as its change bubbles")
+      (ok (search "n-let-read=\"$get\" n-scope=\"koya.search()\"" body)
+          "one filter at a time")
       (ng (search ">Filter<" body) "so there is no button to press")))
   (testing "a filter draws #deliveries and the count, and puts itself in the URL"
     (multiple-value-bind (status body headers)
@@ -146,6 +148,8 @@
       (ok (search "1 call matches." body) "the count, out of band")
       (ok (search "id=\"filters-clear\"" body) "and the Clear button")
       (ok (search ">Clear<" body))
+      (ok (cl-ppcre:scan "<a href=\"/s/website/webhooks\" n-scope data-get-url=\"[^\"]+\" n-on-click=\"koya\\.follow\\(e\\) &amp;&amp; read\\(getUrl\\)\"" body)
+          "which is got in place through the filters")
       (ng (search "id=\"filters\"" body) "the selects stay as they are")
       (ok (string= (replaced-url headers) "/s/website/webhooks?model=about"))))
   (testing "nothing filtered takes the Clear button away"

@@ -1,7 +1,6 @@
 (defpackage #:koya-server/web/ui/content/editor
   (:use #:cl #:hsx)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/binds #:submit #:post)
   (:import-from #:koya-core/schema
                 #:model-kind #:model-fields #:field-name #:field-type #:webhook-covers-p
                 #:model-name #:model-preview-url #:model-public-url #:model-history-p #:field-fields #:field-option
@@ -180,8 +179,8 @@
     (flet ((act ()
              (hsx (button :type "button" :class class
                           :commandfor dialog :command (and dialog "close")
-                          :data-post-url (editor-action :space space :model model :id id :op op)
-                          :n-on-click (post :data "$refs.form")
+                          :n-scope t :data-post-url (editor-action :space space :model model :id id :op op)
+                          :n-on-click "$post(postUrl, $refs.form)"
                           :n-bind-disabled (and (equal op "save") "unchanged()")
                     (when icon (hsx (~icon :name icon)))
                     children))))
@@ -283,8 +282,8 @@
                                         :revision (getf restoring :revision) :notes (getf restoring :notes))))
        (when original (hsx (~duplicating :space space-name :model model :original original)))
        (form :id "editor-form" :class "space-y-6" :n-ref "form"
-             :data-post-url (editor-action :space space-name :model model-name :id id :op "save")
-             :n-on-submit.prevent (submit)
+             :n-scope t :data-post-url (editor-action :space space-name :model model-name :id id :op "save")
+             :n-on-submit.prevent "$post(postUrl, e)"
              :n-on-input "track()" :n-on-change "track()"
          (when content
            (hsx (input :type "hidden" :name "updated-at" :value (content-updated-at content))))

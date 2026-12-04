@@ -3,7 +3,6 @@
   (:import-from #:koya-core/data #:blank-p)
   (:import-from #:quri #:make-uri #:render-uri)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/binds #:submit #:follow)
   (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/domain/media
                 #:media-id #:media-filename #:media-size #:media-alt #:media-created-at)
@@ -55,14 +54,14 @@
               :class "absolute left-1 top-1 z-10 h-4 w-4 cursor-pointer"
               :aria-label (format nil "Select ~a" (media-filename media)))
        (button :type "button" :class "block w-full cursor-zoom-in"
-               :data-get-url (preview-media :space space :id id :q (or search "") :page page) :n-on-click (follow)
+               :n-scope t :data-get-url (preview-media :space space :id id :q (or search "") :page page) :n-on-click "koya.follow(e) && read(getUrl)"
                :title (media-filename media)
                :aria-label (format nil "Preview ~a" (media-filename media))
          (~thumb :media media))
        (form :class "absolute right-1 top-1"
-             :data-post-url (delete-media-action :space space :q (or search "") :page page)
+             :n-scope t :data-post-url (delete-media-action :space space :q (or search "") :page page)
              :data-confirm-text (delete-confirmation media references)
-             :n-on-submit.prevent (submit :confirm t)
+             :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, e)"
          (input :type "hidden" :name "id" :value id)
          (button :type "submit" :class "btn btn-danger btn-icon"
                  :disabled in-use
@@ -78,7 +77,7 @@
          (references (media-reference-counts space (mapcar #'media-id items)))
          (q (or search "")))
     (hsx
-     (div :id "library" :n-scope "koya.bulk($el)"
+     (div :id "library" :n-scope "koya.bulk($el)" :n-let-read "$get"
        (if (null items)
            (hsx (~empty-state (if (blank-p q) "No media yet. Upload an image above." "No file matches.")))
            (hsx
@@ -89,9 +88,9 @@
                          :n-bind-checked "all()" :n-bind-indeterminate "partly()" :n-on-change "pickAll($el.checked)")
                   "Select all on this page")
                 (form :id +bulk-form+
-                      :data-post-url (delete-selected-media :space space :q q :page page)
+                      :n-scope t :data-post-url (delete-selected-media :space space :q q :page page)
                       :data-confirm-text "Delete the selected files? This cannot be undone."
-                      :n-on-submit.prevent (submit :data "{ id: chosen }" :confirm t)
+                      :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, { id: chosen })"
                   (div :hidden t :n-bind-hidden "!count()" :class "flex flex-wrap items-center gap-2 text-sm"
                     (span :class "mr-1 text-muted" :n-bind-textcontent "`${count()} selected`" "0 selected")
                     (button :type "submit" :class "btn btn-danger" (~icon :name :delete) "Delete"))))
@@ -136,9 +135,9 @@
                   (format nil "~a · ~a · ~a" (dimensions media) (human-size (media-size media))
                           (short-time (media-created-at media)))))
               (div :class "flex shrink-0 items-center gap-2"
-                (form :data-post-url (delete-media-action :space space :q (or search "") :page page)
+                (form :n-scope t :data-post-url (delete-media-action :space space :q (or search "") :page page)
                       :data-confirm-text (delete-confirmation media count)
-                      :n-on-submit.prevent (submit :confirm t)
+                      :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, e)"
                   (input :type "hidden" :name "id" :value (media-id media))
                   (button :type "submit" :class "btn btn-danger btn-icon" :aria-label "Delete"
                           :disabled in-use :title (and in-use (delete-confirmation media count))
@@ -148,8 +147,8 @@
             (div :class "flex max-h-[65vh] items-center justify-center bg-fg/5 p-4"
               (img :src (media-url media :absolute nil) :alt (media-alt media)
                    :class "max-h-[60vh] max-w-full object-contain"))
-            (form :data-post-url (save-alt :space space :id (media-id media))
-                  :n-on-submit.prevent (submit)
+            (form :n-scope t :data-post-url (save-alt :space space :id (media-id media))
+                  :n-on-submit.prevent "$post(postUrl, e)"
                   :class "flex items-center gap-2 border-t border-line px-4 py-3"
               (input :type "text" :name "alt" :value (media-alt media) :placeholder "alt text"
                      :class "input" :aria-label "alt text")

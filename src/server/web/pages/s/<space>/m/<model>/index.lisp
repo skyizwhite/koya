@@ -19,7 +19,6 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/binds #:follow #:post)
   (:import-from #:koya-server/usecases/listing
                 #:parse-sort #:content-page #:page-media #:count-contents #:find-object-content)
   (:import-from #:koya-server/usecases/held #:held-names #:held-entry)
@@ -121,7 +120,7 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p state)
        (hsx (a :href (list-url space model state :search-text nil :status nil :page 1)
-               :data-get-url (browse-url space model state :search-text "" :status "" :page 1 :clear t) :n-on-click (follow)
+               :n-scope t :data-get-url (browse-url space model state :search-text "" :status "" :page 1 :clear t) :n-on-click "koya.follow(e) && read(getUrl)"
                :class "btn"
               "Clear"))))))
 
@@ -131,6 +130,7 @@
      (~search-form :id "filters" :method "get" :action (model-url space model)
            :url (browse-contents :space space :model model)
            :class "mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line bg-panel px-4 py-3"
+           :n-let-read "$get"
        (~sort-input :sort-key (getf state :sort-key))
        (input :type "search" :name "q" :value (or (getf state :search-text) "") :placeholder "Search text and ids"
               :aria-label "Search" :class "input w-64 max-w-full")
@@ -155,7 +155,7 @@
      (th :class "py-2 pr-4 font-medium"
          :aria-sort (case direction (:asc "ascending") (:desc "descending"))
        (a :href (list-url space model state :sort-key next :page 1)
-          :data-get-url (browse-url space model state :sort-key next :page 1) :n-on-click (follow)
+          :n-scope t :data-get-url (browse-url space model state :sort-key next :page 1) :n-on-click "koya.follow(e) && read(getUrl)"
           :class (clsx "flex items-center gap-1 hover:text-fg" (column-width field))
          (if direction
              (hsx (span :class "shrink-0 text-accent" (~icon :name (if (eq direction :asc) :up :down))))
@@ -175,7 +175,7 @@
                               label))
                         (~confirm-dialog :id dialog :title title :message message
                           (button :type "button" :class class :commandfor dialog :command "close"
-                                  :data-post-url (url op) :n-on-click (post :data "{ id: chosen }")
+                                  :n-scope t :data-post-url (url op) :n-on-click "$post(postUrl, { id: chosen })"
                             (~icon :name icon) label)))))))
     (hsx
      (div :hidden t :n-bind-hidden "!count()"
@@ -226,7 +226,7 @@
            (hsx (~empty-state (cond ((not (blank-p search-text)) "Nothing matches this search.")
                                     ((not (blank-p status)) "No contents with this status.")
                                     (t "No contents yet."))))
-           (hsx (form :n-scope "koya.bulk($el)"
+           (hsx (form :n-scope "koya.bulk($el)" :n-let-read "$get"
                   (div :class "overflow-x-auto rounded-md border border-line bg-panel"
                     (table :class "w-full text-sm"
                       (thead (tr :class "border-b border-line text-left text-muted"

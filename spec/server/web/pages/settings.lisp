@@ -1,6 +1,5 @@
 (defpackage #:koya-spec/server/web/pages/settings
   (:use #:cl #:rove)
-  (:import-from #:koya-server/web/lib/binds #:post #:submit)
   (:import-from #:koya-spec/server/web/pages/support
                 #:acting #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
                 #:call-action #:setup-pages #:log-in)
@@ -50,7 +49,7 @@
   (let ((secret nil))
     (multiple-value-bind (status body) (request :get "/settings")
       (ok (= status 200))
-      (ok (search "data-qr=\"otpauth://totp/koya:owner?secret=" body) "QR code carries the otpauth URI")
+      (ok (search "n-scope data-qr=\"otpauth://totp/koya:owner?secret=" body) "QR code carries the otpauth URI")
       (multiple-value-bind (match groups) (scan-to-strings "secret=([A-Z2-7]+)&amp;" body)
         (ok match)
         (setf secret (and match (aref groups 0)))))
@@ -175,8 +174,8 @@
         (ok (= status 200))
         (ok (search "id=\"two-factor\"" body))
         (ok (search "data-qr=\"otpauth://" body))
-        (ok (search "n-on-init=\"koya.qr($el)\"" body) "drawn as it comes in")
-        (ok (search (format nil "<button type=\"button\" class=\"btn\" ~a" (acting "n-on-click" (cancel-two-factor-action) (post))) body)
+        (ok (search "\" n-on-init=\"koya.qr($el, qr)\"" body) "drawn as it comes in")
+        (ok (search (format nil "<button type=\"button\" class=\"btn\" ~a" (acting "n-on-click" (cancel-two-factor-action) "$post(postUrl)")) body)
             "cancelling sends no form, so it needs no code")
         (multiple-value-bind (match groups) (scan-to-strings "secret=([A-Z2-7]+)&amp;" body)
           (ok match)
@@ -229,7 +228,7 @@
   (let ((other (another-session)))
     (let ((body (nth-value 1 (request :get "/settings"))))
       (ok (search "Log out other sessions" body))
-      (ok (search (acting "n-on-submit.prevent" (end-other-sessions-action) (submit)) body)))
+      (ok (search (acting "n-on-submit.prevent" (end-other-sessions-action) "$post(postUrl, e)") body)))
     (multiple-value-bind (status body) (call-action :post (end-other-sessions-action))
       (ok (= status 200))
       (ok (search "Every other session has ended." body)))

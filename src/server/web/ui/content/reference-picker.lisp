@@ -1,7 +1,6 @@
 (defpackage #:koya-server/web/ui/content/reference-picker
   (:use #:cl #:hsx)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/binds #:ask)
   (:import-from #:koya-server/web/lib/http #:param #:set-response-status)
   (:import-from #:koya-server/web/lib/paging #:page-number)
   (:import-from #:koya-server/web/lib/urls #:editor-url)
@@ -33,14 +32,13 @@
   (let ((id (content-id content))
         (label (content-label content model)))
     (hsx
-     (li
+     (li :n-scope t :data-pick-id id
        (button :type "button"
                :class "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm ring-accent hover:bg-accent/5 disabled:opacity-50"
-               :data-pick-id id
-               :n-on-click "pick($el)" :n-bind-class.ring-2 "has($el.dataset.pickId)" :n-bind-disabled "taken($el.dataset.pickId)" :n-bind-ariapressed "many ? String(has($el.dataset.pickId)) : null"
+               :n-on-click "pick({ id: pickId, card: $refs.card })" :n-bind-class.ring-2 "has(pickId)" :n-bind-disabled "taken(pickId)" :n-bind-ariapressed "many ? String(has(pickId)) : null"
          (span :class "min-w-0 flex-1 truncate" label)
          (~status-badge :status (content-status content)))
-       (template
+       (template :n-ref "card"
          (~reference-card :name "" :many many :id id :label label :status (content-status content)
                           :href (editor-url space model id)))))))
 
@@ -49,7 +47,7 @@
    (<> (loop :for content :in items :collect
          (hsx (~pick-item :space space :model model :content content :many many)))
        (when more
-         (hsx (li :id more :class "py-2 text-center text-xs text-muted" :n-on-init "koya.reveal(e)" :data-get-url more :n-on-revealed (ask)
+         (hsx (li :id more :class "py-2 text-center text-xs text-muted" :n-scope t :data-get-url more :n-on-init "koya.reveal(e)" :n-on-revealed "read(getUrl)"
                 "Loading…"))))))
 
 (defcomp ~pick-list (&key space model many search)

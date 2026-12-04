@@ -15,7 +15,6 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/binds #:submit #:post)
   (:export #:@get
            #:save-timezone-action #:begin-two-factor-action #:cancel-two-factor-action
            #:enable-two-factor-action #:disable-two-factor-action #:end-other-sessions-action))
@@ -38,20 +37,20 @@
 
 (defcomp ~disable-form (&key error)
   (hsx (form :id "two-factor-disable" :class "space-y-3"
-             :data-post-url (disable-two-factor-action) :n-on-submit.prevent (submit)
+             :n-scope t :data-post-url (disable-two-factor-action) :n-on-submit.prevent "$post(postUrl, e)"
          (~card-error :message error)
          (~code-input :label "Enter a current code to turn it off")
          (button :type "submit" :class "btn btn-danger" (~icon :name :close) "Disable two-factor login"))))
 
 (defcomp ~enable-form (&key error)
   (hsx (form :id "two-factor-enable" :class "space-y-3"
-             :data-post-url (enable-two-factor-action) :n-on-submit.prevent (submit)
+             :n-scope t :data-post-url (enable-two-factor-action) :n-on-submit.prevent "$post(postUrl, e)"
          (~card-error :message error)
          (~code-input :label "Code shown by the app")
          (div :class "flex gap-2"
            (button :type "submit" :class "btn btn-primary" (~icon :name :check) "Enable two-factor login")
-           (button :type "button" :class "btn" :data-post-url (cancel-two-factor-action)
-                                               :n-on-click (post)
+           (button :type "button" :class "btn" :n-scope t :data-post-url (cancel-two-factor-action)
+                                               :n-on-click "$post(postUrl)"
              (~icon :name :close) "Cancel")))))
 
 (defcomp ~two-factor (&key pending)
@@ -69,8 +68,8 @@
         (hsx (<>
                (p :class "mb-4 text-sm" "Scan the QR code with your authenticator app, or enter the secret by hand, then type the code it shows to finish.")
                (div :class "mb-4 flex flex-wrap items-start gap-6"
-                 (div :class "rounded-md border border-line bg-white p-2" :data-qr (otpauth-uri pending)
-                      :n-on-init "koya.qr($el)")
+                 (div :class "rounded-md border border-line bg-white p-2" :n-scope t :data-qr (otpauth-uri pending)
+                      :n-on-init "koya.qr($el, qr)")
                  (dl :class "space-y-2 text-sm"
                    (dt :class "text-muted" "Secret")
                    (dd (code :class "select-all break-all" pending))
@@ -80,7 +79,7 @@
        (t
         (hsx (<>
                (p :class "mb-4 text-sm" (span :class "badge bg-line text-muted" "Disabled"))
-               (form :data-post-url (begin-two-factor-action) :n-on-submit.prevent (submit)
+               (form :n-scope t :data-post-url (begin-two-factor-action) :n-on-submit.prevent "$post(postUrl, e)"
                  (button :type "submit" :class "btn btn-primary" (~icon :name :shield) "Set up two-factor login")))))))))
 
 (defcomp ~time-zone ()
@@ -92,7 +91,7 @@
        "Stored values and the delivery API stay UTC.")
      (~card-error :id "time-zone-error")
      (form :class "flex flex-wrap items-end gap-3"
-           :data-post-url (save-timezone-action) :n-on-submit.prevent (submit)
+           :n-scope t :data-post-url (save-timezone-action) :n-on-submit.prevent "$post(postUrl, e)"
        (div
          (label :for "timezone" :class "label" "IANA name")
          (input :type "text" :id "timezone" :name "timezone" :list "timezones" :required t :autocomplete "off"
@@ -109,7 +108,7 @@
      (p :class "mb-4 text-sm text-muted"
        "End every session but this one, such as a browser you are no longer at. "
        "Turning two-factor login on or off does the same, and a new owner secret ends them all.")
-     (form :data-post-url (end-other-sessions-action) :n-on-submit.prevent (submit)
+     (form :n-scope t :data-post-url (end-other-sessions-action) :n-on-submit.prevent "$post(postUrl, e)"
        (button :type "submit" :class "btn btn-danger" (~icon :name :logout) "Log out other sessions")))))
 
 (defcomp ~settings-page (&key pending)

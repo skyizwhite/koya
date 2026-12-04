@@ -432,7 +432,7 @@
                         ("updated-at" . ,(content-updated-at (stored-content "website" id)))))
       (testing "the editor of a list content links to its duplicate"
         (ok (search (format nil "href=\"~a\"" (escaped copy-url)) (nth-value 1 (request :get url))))
-        (ok (cl-ppcre:scan "</svg>Duplicate</a><button type=\"button\" class=\"btn\" data-post-url=\"[^\"]*op=save\""
+        (ok (cl-ppcre:scan "</svg>Duplicate</a><button type=\"button\" class=\"btn\" n-scope data-post-url=\"[^\"]*op=save\""
                            (nth-value 1 (request :get url)))
             "among the buttons on the right, just before Save draft")
         (ng (search "?from=" (nth-value 1 (request :get "/s/website/m/blog/new"))) "a new content has nothing to duplicate")
@@ -535,9 +535,9 @@
           (testing (format nil "~a opens a dialog, and the dialog does it" op)
             (ok (asked-first body (format nil "confirm-~a" op) (post id op)))))
         (testing "saving a draft is not asked"
-          (ok (search (format nil "~a ~a n-bind-disabled=\"unchanged()\""
+          (ok (search (format nil "n-scope ~a ~a n-bind-disabled=\"unchanged()\""
                               (bound "data-post-url" (post id "save"))
-                              (bound "n-on-click" (koya-server/web/lib/binds:post :data "$refs.form")))
+                              (bound "n-on-click" "$post(postUrl, $refs.form)"))
                       body)
               "its button posts the draft itself")
           (ng (search "confirm-save" body)))
@@ -709,7 +709,7 @@
       (ok (search "n-on-click=\"choose()\"" body) "the field adds from the picker")
       (ok (search "</svg>Add</button>" body) "its button says what it does, with no ellipsis")
       (ok (search "<dialog id=\"reference-picker\"" body) "which the editor holds")
-      (ok (search (format nil "n-scope=\"koya.referencePicker($el, pickerUrl)\" data-picker-url=\"~a\""
+      (ok (search (format nil "n-scope=\"koya.referencePicker($el, pickerUrl)\" data-picker-url=\"~a\" n-let-read=\"$get\""
                           (escaped (reference-picker :space "website")))
                   body)))
     (with-schema ("website" (with-link))
@@ -747,7 +747,7 @@
           (ok (search (format nil "data-pick-id=\"~a\"" drafted) body))
           (ok (search "Drafted only" body) "each by its label")
           (ok (search ">draft</span>" body) "and how it stands")
-          (ok (search "n-on-click=\"pick($el)\" n-bind-class.ring-2=\"has($el.dataset.pickId)\" n-bind-disabled=\"taken($el.dataset.pickId)\" n-bind-ariapressed=\"many ? String(has($el.dataset.pickId)) : null\""
+          (ok (search "n-on-click=\"pick({ id: pickId, card: $refs.card })\" n-bind-class.ring-2=\"has(pickId)\" n-bind-disabled=\"taken(pickId)\" n-bind-ariapressed=\"many ? String(has(pickId)) : null\""
                       body)
               "a content is picked by a click, and one the field holds is not offered again")
           (ok (search (format nil "<input type=\"hidden\" name=\"\" value=\"~a\">" published) body)
@@ -999,7 +999,7 @@
       (let ((body (nth-value 1 (request :get "/s/website/m/album/new"))))
         (ok (search "n-on-click=\"add()\"><svg" body) "images are added several at a time")
         (ok (search "n-scope=\"koya.mediaList()\"" body) "the images are the field's own list")
-        (ok (search "class=\"flex flex-wrap gap-3 empty:hidden\" n-ref=\"list\" data-sort-axis=\"x\" n-on-init=\"koya.sortable($el)\"" body)
+        (ok (search "class=\"flex flex-wrap gap-3 empty:hidden\" n-ref=\"list\" n-on-init=\"koya.sortable($el, 'x')\"" body)
             "which can be dragged into order")
         (ok (search "</svg>Add</button>" body) "by a button saying Add, as a reference's does")
         (ng (search "Add images" body))

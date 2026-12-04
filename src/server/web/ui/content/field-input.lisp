@@ -100,8 +100,8 @@
 (defcomp ~media-list-control (&key name entries)
   (hsx
    (div :class "space-y-2" :n-scope "koya.mediaList()"
-     (ul :id name :class "flex flex-wrap gap-3 empty:hidden" :n-ref "list" :data-sort-axis "x"
-         :n-on-init "koya.sortable($el)"
+     (ul :id name :class "flex flex-wrap gap-3 empty:hidden" :n-ref "list"
+         :n-on-init "koya.sortable($el, 'x')"
        (loop :for (id . media) :in entries :collect (hsx (~media-entry :name name :id id :media media))))
      (template :n-ref "template" (~media-entry :name name))
      (button :type "button" :class "btn" :n-on-click "add()"
@@ -187,8 +187,8 @@
           (hsx
            (div :class "richtext"
              (input :type "hidden" :id id :name name :value string)
-             (div :class "quill-editor" :data-quill-for id
-                  :n-on-init "koya.quill($el)"))))
+             (div :class "quill-editor" :n-scope t :data-quill-for id
+                  :n-on-init "koya.quill($el, quillFor)"))))
          (:number
           (hsx (input :type "number" :id id :name name :value string :step "any" :class "input")))
          (:boolean

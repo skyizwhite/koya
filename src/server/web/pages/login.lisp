@@ -10,7 +10,6 @@
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~footer)
   (:import-from #:koya-server/web/ui/icon #:~icon)
-    (:import-from #:koya-server/web/lib/binds #:submit)
   (:export #:@get #:log-in))
 (in-package #:koya-server/web/pages/login)
 
@@ -26,7 +25,7 @@
 (defcomp ~login-fields (&key error next)
   (hsx
    (form :id "login" :class "space-y-4"
-         :data-post-url (log-in) :n-on-submit.prevent (submit)
+         :n-scope t :data-post-url (log-in) :n-on-submit.prevent "$post(postUrl, e)"
      (when next (hsx (input :type "hidden" :name "next" :value next)))
      (div
        (label :for "username" :class "label" "Account")

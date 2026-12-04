@@ -48,7 +48,6 @@
                "koya-spec/server/logs"
                "koya-spec/server/web/app"
                "koya-spec/server/web/lib/auth"
-               "koya-spec/server/web/lib/binds"
                "koya-spec/server/web/lib/forms"
                "koya-spec/server/web/lib/health"
                "koya-spec/server/web/lib/value-text"

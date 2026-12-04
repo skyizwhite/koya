@@ -9,7 +9,6 @@
                 #:asset-url)
   (:import-from #:koya-server/web/lib/urls
                 #:space-url)
-  (:import-from #:koya-server/web/lib/binds #:submit)
   (:import-from #:koya-server/web/ui/icon
                 #:~icon)
   (:import-from #:koya-server/web/ui/toast
@@ -62,7 +61,7 @@
          (div :class "flex shrink-0 items-center gap-2"
            (a :href "/settings" :class "btn" :aria-label "Settings"
               (~icon :name :settings) (span :class "hidden sm:inline" "Settings"))
-           (form :data-post-url (logout) :n-on-submit.prevent (submit :guard "koya.mayLeave()") :n-on-fetchredirect "koya.leave()"
+           (form :n-scope t :data-post-url (logout) :n-on-submit.prevent "koya.mayLeave() && $post(postUrl, e)" :n-on-fetchredirect "koya.leave()"
              (button :type "submit" :class "btn" :aria-label "Log out"
                      (~icon :name :logout) (span :class "hidden sm:inline" "Log out"))))))
      (main :class "mx-auto w-full max-w-5xl flex-1 px-4 py-8"

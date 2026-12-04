@@ -1,7 +1,6 @@
 (defpackage #:koya-spec/server/web/pages/keys
   (:use #:cl #:rove)
   (:import-from #:koya-server/domain/key #:key-id)
-  (:import-from #:koya-server/web/lib/binds #:submit)
   (:import-from #:koya-spec/server/web/pages/support
                 #:acting #:request #:request-url #:call-action #:setup-pages #:log-in #:count-ids)
   (:import-from #:koya-server/web/pages/s/<space>/keys #:create-key #:delete-key #:rotate-secret)
@@ -43,8 +42,8 @@
   (testing "the page's forms call the actions"
     (multiple-value-bind (status body) (request :get "/s/website/keys")
       (ok (= status 200))
-      (ok (search (acting "n-on-submit.prevent" (create-key :space "website" :kind "delivery") (submit)) body))
-      (ok (search (acting "n-on-submit.prevent" (rotate-secret :space "website") (submit :confirm t)
+      (ok (search (acting "n-on-submit.prevent" (create-key :space "website" :kind "delivery") "$post(postUrl, e)") body))
+      (ok (search (acting "n-on-submit.prevent" (rotate-secret :space "website") "confirm(confirmText) && $post(postUrl, e)"
                           :confirm "Rotate the webhook secret? Receivers checking the old one start refusing.")
                   body)
           "rotating asks first, and so does deleting a key")))

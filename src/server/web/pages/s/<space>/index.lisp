@@ -15,7 +15,6 @@
   (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/usecases/duplicate #:sync-space #:space-sync)
   (:import-from #:koya-core/diff #:format-change)
-  (:import-from #:koya-server/web/lib/binds #:submit)
   (:import-from #:koya-server/web/ui/toast #:set-toast #:action-refusal)
   (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-message)
   (:import-from #:ningle-actions #:defaction)
@@ -28,7 +27,7 @@
 (defcomp ~sync-dialog (&key space origin)
   (hsx
    (dialog :id "sync-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :data-post-url (sync-space-action :space space) :n-on-submit.prevent (submit)
+     (form :n-scope t :data-post-url (sync-space-action :space space) :n-on-submit.prevent "$post(postUrl, e)"
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "Sync space")
          (button :type "button" :commandfor "sync-space" :command "close" :class "btn btn-icon" :aria-label "Close"

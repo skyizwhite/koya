@@ -1,6 +1,5 @@
 (defpackage #:koya-spec/server/web/app
   (:use #:cl #:rove)
-  (:import-from #:koya-server/web/lib/binds #:submit)
   (:import-from #:koya-server/web/ui/content/editor #:editor-action)
   (:import-from #:koya-server/web/ui/media/picker #:media-picker)
   (:import-from #:koya-spec/server/web/pages/support
@@ -40,7 +39,7 @@
     (ok (search "name=\"f-body\"" body))
     (ok (search "type=\"checkbox\"" body))
     (ok (search "datetime-local" body))
-    (ok (search "data-quill-for=\"f-body\" n-on-init=\"koya.quill($el)\"" body)
+    (ok (search "n-scope data-quill-for=\"f-body\" n-on-init=\"koya.quill($el, quillFor)\"" body)
         "rich text gets a Quill holder")
     (ok (search "<div class=\"richtext\"><input type=\"hidden\" id=\"f-body\"" body)
         "in a box that marks the editor and its toolbar while either has the focus, as an input is marked")
@@ -58,7 +57,7 @@
         "on a phone in two columns of one width, the links down the left and the actions down the right, each button as wide as its column")
     (ok (search (format nil "<form id=\"editor-form\" class=\"space-y-6\" n-ref=\"form\" ~a n-on-input=\"track()\" n-on-change=\"track()\""
                         (acting "n-on-submit.prevent" (editor-action :space "website" :model "blog" :id "new" :op "save")
-                                (submit)))
+                                "$post(postUrl, e)"))
                 body)
         "the form is an action"))
   (multiple-value-bind (status) (request :get "/s/nope")

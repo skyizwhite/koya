@@ -1,7 +1,6 @@
 (defpackage #:koya-server/web/ui/elements
   (:use #:cl #:hsx)
   (:import-from #:koya-server/web/ui/icon #:~icon)
-  (:import-from #:koya-server/web/lib/binds #:follow)
   (:import-from #:koya-server/web/lib/urls #:editor-url)
   (:import-from #:koya-core/schema #:model-name)
   (:export #:~errors
@@ -47,7 +46,7 @@
 
 (defcomp ~pager (&key page pages href browse)
   (flet ((link (n)
-           (hsx (a :href (funcall href n) :data-get-url (funcall browse n) :n-on-click (follow) :class "btn"
+           (hsx (a :href (funcall href n) :n-scope t :data-get-url (funcall browse n) :n-on-click "koya.follow(e) && $get(getUrl)" :class "btn"
                    (if (< n page)
                        (hsx (<> (~icon :name :prev) "Previous"))
                        (hsx (<> "Next" (~icon :name :next))))))))
