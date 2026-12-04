@@ -55,7 +55,7 @@
                     "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"fields\": [{\"name\": \"f\", \"type\": \"select\", \"options\": \"abc\"}]}]}"
                     "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"fields\": [{\"name\": \"t\", \"type\": \"text\"}, {\"name\": \"s\", \"type\": \"slug\", \"from\": \"t\"}]}]}"
                     "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"fields\": [{\"name\": \"s\", \"type\": \"slug\", \"unique\": true}]}]}"))
-      (ok (signals (jobject->schema (parse-json json)) 'schema-error) json))
+      (ok (signals (jobject->schema (parse-json json) :strict t) 'schema-error) json))
     (ok (signals (jobject->schema (parse-json "{\"koyaSchema\": 1, \"models\": [{\"name\": \"about\", \"kind\": \"object\", \"previewUrl\": \"javascript:alert(1)\"}]}"))
                  'schema-error)
         "a URL template that is not a web address")
@@ -293,3 +293,12 @@
       (ok (equal (list (model-preview-url post) (model-public-url post) (model-label post) (model-history-p post) (model-was post))
                  '("https://e.x/preview/{CONTENT_ID}" "https://e.x/{CONTENT_ID}" "title" t "article"))
           "and every model key is kept"))))
+
+(deftest an-option-koya-does-not-know-is-dropped-when-read-leniently
+  (let ((schema (jobject->schema
+                 (parse-json "{\"koyaSchema\":1,
+                               \"customFields\":[{\"name\":\"meta\",\"fields\":[{\"name\":\"title\",\"type\":\"text\",\"newOption\":1}]}],
+                               \"models\":[{\"name\":\"post\",\"kind\":\"list\",\"fields\":[{\"name\":\"title\",\"type\":\"text\",\"required\":true,\"newOption\":1}]}]}"))))
+    (ok (equal (to-json (schema->jobject schema))
+               "{\"koyaSchema\":1,\"webhooks\":[],\"models\":[{\"name\":\"post\",\"kind\":\"list\",\"fields\":[{\"name\":\"title\",\"type\":\"text\",\"required\":true}]}],\"customFields\":[{\"name\":\"meta\",\"fields\":[{\"name\":\"title\",\"type\":\"text\"}]}]}")
+        "a model's field and a custom field's alike keep the options koya knows")))

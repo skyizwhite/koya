@@ -261,6 +261,11 @@ with `403 forbidden` rather than quietly making one: a management key reaches it
 own space and nothing else, so a typo in `KOYA_SPACE` cannot grow a second, empty
 space.
 
+`pull` reads what a newer koya stores too: a key or a field option this SDK does
+not know is left out of the schema it returns, so deploying that schema back
+takes it away. The server refuses a key it does not know in a schema
+`plan` or `deploy` sends.
+
 Both `plan` and `deploy` take `:schema` (defaulting to `(current-schema)`) and
 `:stream`; `deploy` also takes `:confirm` (default `t`). When a deploy would
 change something destructive the server refuses it; `deploy` then prints the
