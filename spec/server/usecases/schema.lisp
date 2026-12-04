@@ -1,0 +1,40 @@
+(defpackage #:koya-spec/server/usecases/schema
+  (:use #:cl #:rove)
+  (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
+  (:import-from #:koya-server/infra/db/migrations #:migrate)
+  (:import-from #:koya-server/domain/errors #:conflict #:koya-error-code)
+  (:import-from #:koya-server/usecases/spaces #:create-space)
+  (:import-from #:koya-server/usecases/schema #:deploy)
+  (:import-from #:koya-core/schema
+                #:make-schema #:make-model #:make-field)
+  (:import-from #:koya-spec/server/threads #:at-once)
+  (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
+  (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*))
+(in-package #:koya-spec/server/usecases/schema)
+
+(setup
+  (setf *webhook-async* nil)
+  (setf *webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))
+  (connect-db ":memory:")
+  (migrate))
+
+(teardown
+  (disconnect-db))
+
+(defun models (&rest names)
+  (make-schema :models (mapcar (lambda (name) (make-model name :list (list (make-field "title" :text)))) names)))
+
+(defun refused-as (outcome code)
+  (and (typep outcome 'conflict) (equal (koya-error-code outcome) code)))
+
+(deftest deploys-at-once-are-checked-as-one-after-the-other
+  (dotimes (run 20)
+    (let ((space (format nil "two-deploys-~a" run)))
+      (create-space space)
+      (deploy space (models "post"))
+      (let* ((schemas (list (models "post" "tag") (models "post" "page")))
+             (lock (bt2:make-lock))
+             (outcomes (at-once 2 (lambda () (deploy space (bt2:with-lock-held (lock) (pop schemas)))))))
+        (ok (= 1 (count-if #'listp outcomes)) "one deploy is stored")
+        (ok (= 1 (count-if (lambda (o) (refused-as o "destructive_changes")) outcomes))
+            "the other is checked against the schema the first stored, whose model it would remove")))))
