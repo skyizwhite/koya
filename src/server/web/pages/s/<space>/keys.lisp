@@ -3,8 +3,8 @@
   (:import-from #:koya-core/data #:blank-p)
   (:import-from #:koya-server/usecases/keys
                 #:space-webhook-secret #:rotate-webhook-secret #:create-delivery-key
-                #:list-delivery-keys #:delete-delivery-key #:create-management-key
-                #:list-management-keys #:delete-management-key)
+                #:list-delivery-keys #:remove-delivery-key #:create-management-key
+                #:list-management-keys #:remove-management-key)
   (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/domain/key #:key-id #:key-label #:key-created-at)
   (:import-from #:koya-server/web/lib/http #:path-param #:param)
@@ -13,7 +13,8 @@
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
   (:import-from #:koya-server/web/ui/elements #:~empty-state)
   (:import-from #:koya-server/web/ui/icon #:~icon)
-  (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
+  (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal #:action-refused)
+  (:import-from #:koya-server/domain/errors #:koya-error)
   (:import-from #:ningle-actions #:defaction)
   (:import-from #:koya-server/web/lib/binds #:submit)
   (:export #:@get #:create-key #:delete-key #:rotate-secret))
@@ -23,11 +24,11 @@
   (cond ((equal kind "delivery")
          (list :title "Delivery keys" :lead "Read-only access to this space's published content."
                :placeholder "e.g. production site"
-               :list #'list-delivery-keys :create #'create-delivery-key :delete #'delete-delivery-key))
+               :list #'list-delivery-keys :create #'create-delivery-key :delete #'remove-delivery-key))
         ((equal kind "management")
          (list :title "Management keys" :lead "Read and write content, and deploy schema changes."
                :placeholder "e.g. deploys from CI"
-               :list #'list-management-keys :create #'create-management-key :delete #'delete-management-key))))
+               :list #'list-management-keys :create #'create-management-key :delete #'remove-management-key))))
 
 (defun section-id (kind) (format nil "~a-keys" kind))
 
@@ -113,9 +114,11 @@
 (defaction delete-key :post (params)
   (multiple-value-bind (space kind) (action-target params)
     (if (and space kind)
-        (progn (funcall (getf (key-kind kind) :delete) space (or (param params "id") ""))
-               (hsx (<> (~key-section :space space :kind kind)
-                        (~toast :message "Key deleted."))))
+        (handler-case
+            (progn (funcall (getf (key-kind kind) :delete) space (or (param params "id") ""))
+                   (hsx (<> (~key-section :space space :kind kind)
+                            (~toast :message "Key deleted."))))
+          (koya-error (e) (action-refused e)))
         (action-refusal "Unknown space or kind of key." 404))))
 
 (defaction rotate-secret :post (params)

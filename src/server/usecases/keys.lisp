@@ -5,7 +5,7 @@
   (:import-from #:koya-core/time
                 #:now-iso)
   (:import-from #:koya-server/domain/key
-                #:new-delivery-key #:new-management-key #:hash-key #:new-webhook-secret #:key-id)
+                #:new-delivery-key #:new-management-key #:hash-key #:new-webhook-secret)
   (:import-from #:koya-server/domain/errors #:fail #:not-found)
   (:import-from #:koya-server/usecases/ports/keys
                 #:insert-delivery-key #:list-delivery-keys #:delete-delivery-key
@@ -16,12 +16,11 @@
                 #:space-webhook-secret #:set-webhook-secret)
   (:export #:create-delivery-key
            #:list-delivery-keys
-           #:delete-delivery-key
            #:remove-delivery-key
            #:space-for-delivery-key
            #:create-management-key
            #:list-management-keys
-           #:delete-management-key
+           #:remove-management-key
            #:space-for-management-key
            #:management-key-label
            #:space-webhook-secret
@@ -54,7 +53,11 @@
     (set-webhook-secret space secret)
     secret))
 
+(defun no-such-key (id)
+  (fail 'not-found (format nil "Key ~a does not exist" id)))
+
 (defun remove-delivery-key (space id)
-  (unless (find id (list-delivery-keys space) :key #'key-id :test #'equal)
-    (fail 'not-found (format nil "Key ~a does not exist" id)))
-  (delete-delivery-key space id))
+  (or (delete-delivery-key space id) (no-such-key id)))
+
+(defun remove-management-key (space id)
+  (or (delete-management-key space id) (no-such-key id)))

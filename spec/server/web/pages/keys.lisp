@@ -8,6 +8,7 @@
   (:import-from #:koya-server/usecases/keys #:list-delivery-keys #:list-management-keys
                 #:create-delivery-key #:create-management-key)
   (:import-from #:koya-server/usecases/ports/spaces #:space-webhook-secret)
+  (:import-from #:koya-server/usecases/spaces #:create-space #:remove-space)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db))
 (in-package #:koya-spec/server/web/pages/keys)
 
@@ -91,3 +92,24 @@
     (ok (uiop:string-prefix-p "koya_" delivery))
     (ng (uiop:string-prefix-p "koya_mgmt_" delivery) "a delivery key is not taken for one that deploys")
     (ok (uiop:string-prefix-p "koya_mgmt_" management))))
+
+(deftest a-key-already-gone-is-not-said-to-be-deleted
+  (dolist (kind '("delivery" "management"))
+    (testing kind
+      (let ((id (if (equal kind "delivery")
+                    (nth-value 1 (create-delivery-key "website" :label "stale"))
+                    (nth-value 1 (create-management-key "website" :label "stale")))))
+        (ok (= 200 (call-action :post (delete-key :space "website" :kind kind) :form `(("id" . ,id)))))
+        (multiple-value-bind (status body)
+            (call-action :post (delete-key :space "website" :kind kind) :form `(("id" . ,id)))
+          (ok (= status 404) "a tab still showing a key another deleted is told it is gone")
+          (ok (search "does not exist" body))
+          (ng (search "Key deleted." body))
+          (ok (eql 0 (search "<div id=\"toast\"" body)) "the toast alone, as for any refused action")
+          (ok (= 1 (count-ids body)) "and nothing else to put in the page")))))
+  (testing "a key of another space is not deleted through this one"
+    (create-space "other")
+    (let ((id (nth-value 1 (create-management-key "other" :label "theirs"))))
+      (ok (= 404 (call-action :post (delete-key :space "website" :kind "management") :form `(("id" . ,id)))))
+      (ok (= 1 (length (list-management-keys "other"))))
+      (remove-space "other"))))

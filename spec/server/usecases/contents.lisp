@@ -28,7 +28,7 @@
   (:import-from #:koya-server/domain/revision
                 #:revision-id #:revision-event #:revision-data #:revision-by)
   (:import-from #:koya-server/usecases/keys
-                #:create-delivery-key #:list-delivery-keys #:delete-delivery-key
+                #:create-delivery-key #:list-delivery-keys #:remove-delivery-key
                 #:space-for-delivery-key)
   (:import-from #:koya-server/domain/query
                 #:parse-query #:make-query #:query-limit #:query-offset #:query-orders
@@ -558,7 +558,7 @@
     (ng (space-for-delivery-key "koya_nope"))
     (ng (space-for-delivery-key nil))
     (ok (equal (mapcar #'key-label (list-delivery-keys "website")) '("site")))
-    (delete-delivery-key "website" id)
+    (remove-delivery-key "website" id)
     (ok (null (list-delivery-keys "website")))
     (ng (space-for-delivery-key key))))
 

@@ -1,6 +1,6 @@
 (defpackage #:koya-server/infra/db/management-keys
   (:use #:cl)
-  (:import-from #:koya-server/infra/db/connection #:exec #:fetch #:fetch-one #:fetch-value #:col)
+  (:import-from #:koya-server/infra/db/connection #:fetch #:fetch-one #:fetch-value #:col)
   (:import-from #:koya-server/domain/key #:make-key)
   (:import-from #:koya-server/usecases/ports/keys
                 #:insert-management-key #:stored-management-keys
@@ -21,7 +21,7 @@
           (fetch "SELECT id, label, created_at FROM management_keys WHERE space = ? ORDER BY created_at" space)))
 
 (defmethod delete-management-key (space id)
-  (exec "DELETE FROM management_keys WHERE space = ? AND id = ?" space id))
+  (and (fetch-one "DELETE FROM management_keys WHERE space = ? AND id = ? RETURNING id" space id) t))
 
 (defmethod label-by-management-key-hash (hash)
   (fetch-value "SELECT label FROM management_keys WHERE key_hash = ?" hash))

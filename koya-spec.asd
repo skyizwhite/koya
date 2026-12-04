@@ -25,6 +25,7 @@
                "koya-spec/server/domain/id"
                "koya-spec/server/domain/query"
                "koya-spec/server/usecases/settings"
+               "koya-spec/server/usecases/keys"
                "koya-spec/server/usecases/auth"
                "koya-spec/server/infra/db"
                "koya-spec/server/infra/env"
