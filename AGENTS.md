@@ -90,7 +90,8 @@ upgrading across several releases reads each one, so every release answers the
 same questions in the same place:
 
 1. An opening paragraph with no heading: what the release changes, in a
-   sentence or two. A release that fixes a security problem says so here.
+   sentence or two. A release that fixes a security problem, or changes the
+   licence of any of koya's files, says so here.
 2. `## Upgrading`, always, with these three, each said even when the answer
    is none:
    - the image: "Pull `ghcr.io/skyizwhite/koya:X.Y.Z` (or `latest`).";
@@ -98,7 +99,7 @@ same questions in the same place:
      "There is no migration.";
    - a site: whether its schema, its queries or its SDK have to change, naming
      the koya-ts-sdk version it needs, or "A site needs no change, and
-     koya-ts-sdk stays at X.Y.Z."
+     koya-ts-sdk stays at A.B.C." (koya-ts-sdk has versions of its own)
    What has to be done follows as numbered steps, in the order to do them,
    each change that would break something starting with a sentence in bold.
 3. One section for each part that changed, in this order, leaving out the
