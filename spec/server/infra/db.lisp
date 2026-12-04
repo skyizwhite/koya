@@ -9,7 +9,7 @@
   (:import-from #:koya-server/infra/db/sql
                 #:sql #:sql-text #:sql-params #:bound #:fragment #:all-of #:any-of #:in-list #:like-pattern #:json-at)
   (:import-from #:koya-core/time #:iso-from-now)
-  (:import-from #:koya-server/infra/db/migrations #:migrate #:current-version)
+  (:import-from #:koya-server/infra/db/migrations #:migrate #:current-version #:newer-database)
   (:import-from #:koya-server/infra/db/schema-dump #:migrated-snapshot #:read-snapshot)
   (:import-from #:koya-server/usecases/ports/spaces
                 #:load-schema #:find-model #:list-spaces #:delete-space #:space-webhooks
@@ -87,6 +87,16 @@
   (ok (= (current-version) 21))
   (ok (null (migrate)) "second run applies nothing")
   (ok (fetch-one "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'contents'")))
+
+(deftest a-database-a-newer-koya-migrated-is-not-opened
+  (migrated-fully)
+  (exec "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)" 99 "2026-12-04T00:00:00Z")
+  (let ((refusal (handler-case (progn (migrate) nil)
+                   (newer-database (e) (princ-to-string e)))))
+    (ok (search "version 99" (or refusal "")) "the database's version is named")
+    (ok (search "knows up to 21" (or refusal "")) "and the newest this koya knows"))
+  (ok (= (current-version) 99) "and nothing is written to it")
+  (migrated-fully))
 
 (deftest a-media-id-becomes-its-space-s-own
   (migrated-to 20)
