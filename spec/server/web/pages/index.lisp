@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/web/lib/binds #:submit)
   (:import-from #:koya-spec/server/web/pages/support
-                #:bound #:request #:call-action #:setup-pages #:log-in)
+                #:acting #:request #:call-action #:setup-pages #:log-in)
   (:import-from #:koya-server/web/pages/index #:create-space-action #:delete-space-action #:duplicate-space-action)
   (:import-from #:koya-server/usecases/spaces #:remove-space)
   (:import-from #:koya-server/usecases/ports/spaces #:load-schema)
@@ -29,7 +29,7 @@
     (ok (search "<ul class=\"tiles tiles-3\">" body) "the spaces in tiles, three to a row on a wide screen")
     (ok (search "commandfor=\"new-space\"" body) "the form is behind a button")
     (ok (search "<dialog id=\"new-space\"" body) "and lives in a dialog on the page")
-    (ok (search (bound "n-on-submit.prevent" (submit (create-space-action))) body)))
+    (ok (search (acting "n-on-submit.prevent" (create-space-action) (submit)) body)))
   (testing "each space shows how many models and media it holds"
     (ok (= 200 (call-action :post (create-space-action) :form '(("name" . "counted")))))
     (let ((body (nth-value 1 (request :get "/"))))
@@ -146,7 +146,7 @@
           "in the space's menu")
       (ok (search "commandfor=\"duplicate-space-website\" command=\"show-modal\"" body))
       (ok (search "<dialog id=\"duplicate-space-website\" closedby=\"any\"" body))
-      (ok (search (bound "n-on-submit.prevent" (submit (duplicate-space-action))) body))
+      (ok (search (acting "n-on-submit.prevent" (duplicate-space-action) (submit)) body))
       (ok (search "<input type=\"hidden\" name=\"source\" value=\"website\">" body))
       (ok (search "id=\"duplicate-name-website\" name=\"name\" value=\"website-copy\"" body)
           "named after the space, with -copy")))

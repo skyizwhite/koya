@@ -116,7 +116,7 @@
                    :after (revision-data revision)))))))
 
 (defcomp ~tab (&key href browse active children)
-  (hsx (a :href href :n-on-click (follow browse)
+  (hsx (a :href href :data-get-url browse :n-on-click (follow)
           :class (clsx "border-b-2 px-3 py-2 text-sm"
                        (if active "border-accent font-medium text-fg" "border-transparent text-muted hover:text-fg"))
           children)))
@@ -132,7 +132,8 @@
        (~confirm-dialog :id "confirm-clear-history" :title "Clear history"
                         :message "Clear this content's history? Every saved version is deleted for good; the content stays as it is."
          (button :type "button" :class "btn btn-danger" :commandfor "confirm-clear-history" :command "close"
-                 :n-on-click (post (clear-history-action :space space :model model :id id))
+                 :data-post-url (clear-history-action :space space :model model :id id)
+                 :n-on-click (post)
            (~icon :name :delete) "Clear history")))))
 
 (defcomp ~revisions (&key space model content published-only page)

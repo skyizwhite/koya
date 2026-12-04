@@ -1,44 +1,40 @@
 (defpackage #:koya-spec/server/web/lib/binds
   (:use #:cl #:rove)
   (:import-from #:koya-server/web/lib/binds
-                #:js-string #:post #:submit #:follow #:ask))
+                #:post #:submit #:follow #:ask))
 (in-package #:koya-spec/server/web/lib/binds)
 
-(deftest js-string
-  (ok (string= (js-string "/s/web site") "\"/s/web site\"") "a string is written as a JavaScript string")
-  (ok (string= (js-string "say \"no\"") "\"say \\\"no\\\"\"") "what would end it is escaped"))
-
 (deftest submit
-  (ok (string= (submit "/act")
-               "$post(\"/act\", e)")
-      "a form posts its fields, sent as the event that submits it")
-  (ok (string= (submit "/act" :data "{ id: chosen }")
-               "$post(\"/act\", { id: chosen })")
+  (ok (string= (submit)
+               "$post($el.dataset.postUrl, e)")
+      "a form posts its fields to the URL in its data-post-url, sent as the event that submits it")
+  (ok (string= (submit :data "{ id: chosen }")
+               "$post($el.dataset.postUrl, { id: chosen })")
       "or what it is given")
-  (ok (string= (submit "/act" :confirm "Delete \"it\"?")
-               "confirm(\"Delete \\\"it\\\"?\") && $post(\"/act\", e)")
-      "a question asked first stops it unless it is answered yes")
-  (ok (string= (submit "/act" :guard "koya.mayLeave()")
-               "koya.mayLeave() && $post(\"/act\", e)")
+  (ok (string= (submit :confirm t)
+               "confirm($el.dataset.confirmText) && $post($el.dataset.postUrl, e)")
+      "a question in its data-confirm-text, asked first, stops it unless it is answered yes")
+  (ok (string= (submit :guard "koya.mayLeave()")
+               "koya.mayLeave() && $post($el.dataset.postUrl, e)")
       "and so does a guard, asked before the question"))
 
 (deftest post
-  (ok (string= (post "/act")
-               "$post(\"/act\")")
-      "a button posts, sending nothing of its own")
-  (ok (string= (post "/act" :data "{ id: chosen }")
-               "$post(\"/act\", { id: chosen })")
+  (ok (string= (post)
+               "$post($el.dataset.postUrl)")
+      "a button posts to the URL in its data-post-url, sending nothing of its own")
+  (ok (string= (post :data "{ id: chosen }")
+               "$post($el.dataset.postUrl, { id: chosen })")
       "or what it is given")
-  (ok (string= (post "/act" :confirm "Sure?")
-               "confirm(\"Sure?\") && $post(\"/act\")")
+  (ok (string= (post :confirm t)
+               "confirm($el.dataset.confirmText) && $post($el.dataset.postUrl)")
       "a question asked first stops it unless it is answered yes"))
 
 (deftest follow
-  (ok (string= (follow "/list?page=2")
-               "koya.follow(e) && $get(\"/list?page=2\")")
-      "a link is got in place as it is followed, unless koya.follow leaves it to the browser"))
+  (ok (string= (follow)
+               "koya.follow(e) && $get($el.dataset.getUrl)")
+      "a link gets the URL in its data-get-url in place as it is followed, unless koya.follow leaves it to the browser"))
 
 (deftest ask
-  (ok (string= (ask "/more")
-               "$get(\"/more\")")
-      "a placeholder gets what it stands for"))
+  (ok (string= (ask)
+               "$get($el.dataset.getUrl)")
+      "a placeholder gets the URL in its data-get-url"))

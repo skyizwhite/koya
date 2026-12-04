@@ -121,7 +121,7 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p state)
        (hsx (a :href (list-url space model state :search-text nil :status nil :page 1)
-               :n-on-click (follow (browse-url space model state :search-text "" :status "" :page 1 :clear t))
+               :data-get-url (browse-url space model state :search-text "" :status "" :page 1 :clear t) :n-on-click (follow)
                :class "btn"
               "Clear"))))))
 
@@ -155,7 +155,7 @@
      (th :class "py-2 pr-4 font-medium"
          :aria-sort (case direction (:asc "ascending") (:desc "descending"))
        (a :href (list-url space model state :sort-key next :page 1)
-          :n-on-click (follow (browse-url space model state :sort-key next :page 1))
+          :data-get-url (browse-url space model state :sort-key next :page 1) :n-on-click (follow)
           :class (clsx "flex items-center gap-1 hover:text-fg" (column-width field))
          (if direction
              (hsx (span :class "shrink-0 text-accent" (~icon :name (if (eq direction :asc) :up :down))))
@@ -175,7 +175,7 @@
                               label))
                         (~confirm-dialog :id dialog :title title :message message
                           (button :type "button" :class class :commandfor dialog :command "close"
-                                  :n-on-click (post (url op) :data "{ id: chosen }")
+                                  :data-post-url (url op) :n-on-click (post :data "{ id: chosen }")
                             (~icon :name icon) label)))))))
     (hsx
      (div :hidden t :n-bind-hidden "!count()"

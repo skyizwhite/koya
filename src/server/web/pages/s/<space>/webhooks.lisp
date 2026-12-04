@@ -66,7 +66,7 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p label model)
        (hsx (a :href (webhook-log-url space)
-               :n-on-click (follow (browse-deliveries :space space :clear "1"))
+               :data-get-url (browse-deliveries :space space :clear "1") :n-on-click (follow)
                :class "btn"
               "Clear"))))))
 

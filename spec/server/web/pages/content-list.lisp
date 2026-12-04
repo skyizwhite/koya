@@ -48,7 +48,7 @@
       (ok (= status 200))
       (ok (search "Page 2 of 2" body))
       (ok (search "Page filler 000" body))
-      (ok (search "<a href=\"/s/website/m/blog\" n-on-click=\"koya.follow(e) &amp;&amp; $get(" body)
+      (ok (search "<a href=\"/s/website/m/blog\" data-get-url=" body)
           "and back, to the list's own URL: page 1 is not a query"))
     (multiple-value-bind (status body) (request :get "/s/website/m/blog" :query "q=filler&status=draft&sort=title")
       (ok (= status 200))

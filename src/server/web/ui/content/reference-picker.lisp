@@ -49,7 +49,7 @@
    (<> (loop :for content :in items :collect
          (hsx (~pick-item :space space :model model :content content :many many)))
        (when more
-         (hsx (li :id more :class "py-2 text-center text-xs text-muted" :n-on-init "koya.reveal(e)" :n-on-revealed (ask more)
+         (hsx (li :id more :class "py-2 text-center text-xs text-muted" :n-on-init "koya.reveal(e)" :data-get-url more :n-on-revealed (ask)
                 "Loading…"))))))
 
 (defcomp ~pick-list (&key space model many search)
@@ -109,5 +109,5 @@
         (unknown))))
 
 (defcomp ~reference-picker-dialog (&key space)
-  (hsx (~picker-dialog :id "reference-picker" :class "max-w-xl" :title "Contents" :factory "referencePicker"
+  (hsx (~picker-dialog :id "reference-picker" :class "max-w-xl" :title "Contents" :scope "koya.referencePicker($el, pickerUrl)"
                        :url (reference-picker :space space) :add-label "Add")))

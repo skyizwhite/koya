@@ -44,7 +44,7 @@
    (<> (loop :for media :in items :collect (hsx (~pick-card :media media)))
        (when more
          (hsx (li :id more :class "col-span-full py-2 text-center text-xs text-muted"
-                  :n-on-init "koya.reveal(e)" :n-on-revealed (ask more)
+                  :n-on-init "koya.reveal(e)" :data-get-url more :n-on-revealed (ask)
                 "Loading…"))))))
 
 (defcomp ~media-grid (&key items more)

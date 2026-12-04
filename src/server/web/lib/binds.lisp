@@ -1,24 +1,20 @@
 (defpackage #:koya-server/web/lib/binds
   (:use #:cl)
-  (:import-from #:koya-core/json #:to-json)
-  (:export #:js-string
-           #:post
+  (:export #:post
            #:submit
            #:follow
            #:ask))
 (in-package #:koya-server/web/lib/binds)
 
-(defun js-string (string) (to-json string))
+(defun post (&key data confirm guard)
+  (format nil "~@[~a && ~]~:[~;confirm($el.dataset.confirmText) && ~]$post($el.dataset.postUrl~@[, ~a~])"
+          guard confirm data))
 
-(defun post (url &key data confirm guard)
-  (format nil "~@[~a && ~]~@[confirm(~a) && ~]$post(~a~@[, ~a~])"
-          guard (and confirm (js-string confirm)) (js-string url) data))
+(defun submit (&key (data "e") confirm guard)
+  (post :data data :confirm confirm :guard guard))
 
-(defun submit (url &key (data "e") confirm guard)
-  (post url :data data :confirm confirm :guard guard))
+(defun follow ()
+  "koya.follow(e) && $get($el.dataset.getUrl)")
 
-(defun follow (url)
-  (format nil "koya.follow(e) && $get(~a)" (js-string url)))
-
-(defun ask (url)
-  (format nil "$get(~a)" (js-string url)))
+(defun ask ()
+  "$get($el.dataset.getUrl)")

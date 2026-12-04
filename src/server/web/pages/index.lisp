@@ -39,7 +39,7 @@
     (hsx
      (dialog :id id :closedby "any" :class "koya-dialog max-w-sm" :n-scope "koya.phrase(confirmPhrase)" :data-confirm-phrase phrase
              :n-on-close "reset()"
-       (form :n-on-submit.prevent (submit (delete-space-action))
+       (form :data-post-url (delete-space-action) :n-on-submit.prevent (submit)
          (input :type "hidden" :name "name" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
            (h2 :class "font-semibold" "Delete space")
@@ -73,7 +73,7 @@
         (input (duplicate-name-id name)))
     (hsx
      (dialog :id id :closedby "any" :class "koya-dialog max-w-sm"
-       (form :n-on-submit.prevent (submit (duplicate-space-action))
+       (form :data-post-url (duplicate-space-action) :n-on-submit.prevent (submit)
          (input :type "hidden" :name "source" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
            (h2 :class "font-semibold" "Duplicate space")
@@ -141,7 +141,7 @@
 (defcomp ~new-space-dialog ()
   (hsx
    (dialog :id "new-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :n-on-submit.prevent (submit (create-space-action))
+     (form :data-post-url (create-space-action) :n-on-submit.prevent (submit)
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "New space")
          (button :type "button" :commandfor "new-space" :command "close" :class "btn btn-icon" :aria-label "Close"

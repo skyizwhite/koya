@@ -180,8 +180,8 @@
     (flet ((act ()
              (hsx (button :type "button" :class class
                           :commandfor dialog :command (and dialog "close")
-                          :n-on-click (post (editor-action :space space :model model :id id :op op)
-                                            :data "$refs.form")
+                          :data-post-url (editor-action :space space :model model :id id :op op)
+                          :n-on-click (post :data "$refs.form")
                           :n-bind-disabled (and (equal op "save") "unchanged()")
                     (when icon (hsx (~icon :name icon)))
                     children))))
@@ -238,7 +238,7 @@
          (public-url (and published (expand-url-template (model-public-url model)
                                                          :id id :slug (slug-value model (content-published content))))))
     (hsx
-     (div :id "editor" :n-scope (format nil "koya.editor($el, ~:[false~;true~])" (or restoring original))
+     (div :id "editor" :n-scope (if (or restoring original) "koya.editor($el, true)" "koya.editor($el, false)")
           :n-on-fetchredirect.window "koya.leave()"
        (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 border-b border-line bg-base/95 px-4 py-3 backdrop-blur"
          (div :class "flex items-center justify-between gap-3"
@@ -283,7 +283,8 @@
                                         :revision (getf restoring :revision) :notes (getf restoring :notes))))
        (when original (hsx (~duplicating :space space-name :model model :original original)))
        (form :id "editor-form" :class "space-y-6" :n-ref "form"
-             :n-on-submit.prevent (submit (editor-action :space space-name :model model-name :id id :op "save"))
+             :data-post-url (editor-action :space space-name :model model-name :id id :op "save")
+             :n-on-submit.prevent (submit)
              :n-on-input "track()" :n-on-change "track()"
          (when content
            (hsx (input :type "hidden" :name "updated-at" :value (content-updated-at content))))

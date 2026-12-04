@@ -4,10 +4,10 @@
   (:export #:~picker-dialog))
 (in-package #:koya-server/web/ui/picker)
 
-(defcomp ~picker-dialog (&key id class title factory url add-label)
+(defcomp ~picker-dialog (&key id class title scope url add-label)
   (hsx
    (dialog :id id :class (clsx "koya-dialog koya-dialog-wide" class)
-           :n-scope (format nil "koya.~a($el, pickerUrl)" factory) :data-picker-url url
+           :n-scope scope :data-picker-url url
            :n-on-click "e.target === $el && close()" :n-on-openpicker "open(e.detail)"
      (div :class "flex items-center justify-between border-b border-line px-4 py-3"
        (h2 :class "font-semibold" title)

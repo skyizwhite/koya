@@ -38,19 +38,20 @@
 
 (defcomp ~disable-form (&key error)
   (hsx (form :id "two-factor-disable" :class "space-y-3"
-             :n-on-submit.prevent (submit (disable-two-factor-action))
+             :data-post-url (disable-two-factor-action) :n-on-submit.prevent (submit)
          (~card-error :message error)
          (~code-input :label "Enter a current code to turn it off")
          (button :type "submit" :class "btn btn-danger" (~icon :name :close) "Disable two-factor login"))))
 
 (defcomp ~enable-form (&key error)
   (hsx (form :id "two-factor-enable" :class "space-y-3"
-             :n-on-submit.prevent (submit (enable-two-factor-action))
+             :data-post-url (enable-two-factor-action) :n-on-submit.prevent (submit)
          (~card-error :message error)
          (~code-input :label "Code shown by the app")
          (div :class "flex gap-2"
            (button :type "submit" :class "btn btn-primary" (~icon :name :check) "Enable two-factor login")
-           (button :type "button" :class "btn" :n-on-click (post (cancel-two-factor-action))
+           (button :type "button" :class "btn" :data-post-url (cancel-two-factor-action)
+                                               :n-on-click (post)
              (~icon :name :close) "Cancel")))))
 
 (defcomp ~two-factor (&key pending)
@@ -79,7 +80,7 @@
        (t
         (hsx (<>
                (p :class "mb-4 text-sm" (span :class "badge bg-line text-muted" "Disabled"))
-               (form :n-on-submit.prevent (submit (begin-two-factor-action))
+               (form :data-post-url (begin-two-factor-action) :n-on-submit.prevent (submit)
                  (button :type "submit" :class "btn btn-primary" (~icon :name :shield) "Set up two-factor login")))))))))
 
 (defcomp ~time-zone ()
@@ -91,7 +92,7 @@
        "Stored values and the delivery API stay UTC.")
      (~card-error :id "time-zone-error")
      (form :class "flex flex-wrap items-end gap-3"
-           :n-on-submit.prevent (submit (save-timezone-action))
+           :data-post-url (save-timezone-action) :n-on-submit.prevent (submit)
        (div
          (label :for "timezone" :class "label" "IANA name")
          (input :type "text" :id "timezone" :name "timezone" :list "timezones" :required t :autocomplete "off"
@@ -108,7 +109,7 @@
      (p :class "mb-4 text-sm text-muted"
        "End every session but this one, such as a browser you are no longer at. "
        "Turning two-factor login on or off does the same, and a new owner secret ends them all.")
-     (form :n-on-submit.prevent (submit (end-other-sessions-action))
+     (form :data-post-url (end-other-sessions-action) :n-on-submit.prevent (submit)
        (button :type "submit" :class "btn btn-danger" (~icon :name :logout) "Log out other sessions")))))
 
 (defcomp ~settings-page (&key pending)

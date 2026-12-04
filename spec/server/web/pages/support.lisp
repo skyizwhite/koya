@@ -15,7 +15,7 @@
   (:import-from #:flexi-streams #:make-in-memory-input-stream)
   (:import-from #:quri #:url-encode-params)
   (:export #:*secret* #:*cookie* #:*set-cookie* #:blog-model #:request #:location #:request-url #:call-action #:edit #:moved-to #:post-login #:setup-pages #:log-in
-           #:asked-first #:count-ids #:replaced-url #:bound #:searching #:revealing #:escaped #:count-matches))
+           #:asked-first #:count-ids #:replaced-url #:bound #:acting #:searching #:revealing #:escaped #:count-matches))
 (in-package #:koya-spec/server/web/pages/support)
 
 (defparameter *secret* "ui-secret-long-enough-to-log-in-with-it")
@@ -120,15 +120,20 @@
 (defun bound (name js)
   (format nil "~a=\"~a\"" name (attribute js)))
 
+(defun acting (event url code &key confirm)
+  (format nil "~a~@[ ~a~] ~a"
+          (bound "data-post-url" url) (and confirm (bound "data-confirm-text" confirm)) (bound event code)))
+
 (defun searching (url &key changes-only)
-  (let ((url (koya-server/web/lib/binds:js-string url)))
-    (format nil "n-scope=\"koya.search()\" ~a~@[ ~a~] ~a"
-            (bound "n-on-submit.prevent" (format nil "ask(~a, $el, true)" url))
-            (and (not changes-only) (bound "n-on-input.debounce300" (format nil "ask(~a, $el)" url)))
-            (bound "n-on-change" (format nil "ask(~a, $el)" url)))))
+  (format nil "n-scope=\"koya.search()\" ~a ~a~@[ ~a~] ~a"
+          (bound "data-search-url" url)
+          (bound "n-on-submit.prevent" "ask(searchUrl, $el, true)")
+          (and (not changes-only) (bound "n-on-input.debounce300" "ask(searchUrl, $el)"))
+          (bound "n-on-change" "ask(searchUrl, $el)")))
 
 (defun revealing (url)
-  (format nil "n-on-init=\"koya.reveal(e)\" ~a" (bound "n-on-revealed" (koya-server/web/lib/binds:ask url))))
+  (format nil "n-on-init=\"koya.reveal(e)\" ~a ~a"
+          (bound "data-get-url" url) (bound "n-on-revealed" (koya-server/web/lib/binds:ask))))
 
 (defun moved-to (headers)
   (getf headers :n-redirect))
@@ -141,7 +146,7 @@
         :while start :count t))
 
 (defun asked-first (body dialog post)
-  (let* ((post (attribute (koya-server/web/lib/binds:js-string post)))
+  (let* ((post (bound "data-post-url" post))
          (start (search (format nil "<dialog id=\"~a\"" dialog) body))
          (end (and start (search "</dialog>" body :start2 start)))
          (at (search post body)))

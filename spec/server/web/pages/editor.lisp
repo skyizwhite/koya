@@ -432,7 +432,7 @@
                         ("updated-at" . ,(content-updated-at (stored-content "website" id)))))
       (testing "the editor of a list content links to its duplicate"
         (ok (search (format nil "href=\"~a\"" (escaped copy-url)) (nth-value 1 (request :get url))))
-        (ok (cl-ppcre:scan "</svg>Duplicate</a><button type=\"button\" class=\"btn\" n-on-click=\"[^\"]*op=save&quot;"
+        (ok (cl-ppcre:scan "</svg>Duplicate</a><button type=\"button\" class=\"btn\" data-post-url=\"[^\"]*op=save\""
                            (nth-value 1 (request :get url)))
             "among the buttons on the right, just before Save draft")
         (ng (search "?from=" (nth-value 1 (request :get "/s/website/m/blog/new"))) "a new content has nothing to duplicate")
@@ -535,8 +535,9 @@
           (testing (format nil "~a opens a dialog, and the dialog does it" op)
             (ok (asked-first body (format nil "confirm-~a" op) (post id op)))))
         (testing "saving a draft is not asked"
-          (ok (search (format nil "~a n-bind-disabled=\"unchanged()\""
-                                  (bound "n-on-click" (koya-server/web/lib/binds:post (post id "save") :data "$refs.form")))
+          (ok (search (format nil "~a ~a n-bind-disabled=\"unchanged()\""
+                              (bound "data-post-url" (post id "save"))
+                              (bound "n-on-click" (koya-server/web/lib/binds:post :data "$refs.form")))
                       body)
               "its button posts the draft itself")
           (ng (search "confirm-save" body)))

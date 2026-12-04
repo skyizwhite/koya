@@ -44,7 +44,7 @@
   (let ((many (field-many-p field)))
     (hsx
      (div :class "space-y-2"
-          :n-scope (format nil "koya.references(referenceModel, ~:[false~;true~])" many)
+          :n-scope (if many "koya.references(referenceModel, true)" "koya.references(referenceModel, false)")
           :data-reference-model (field-option field :model)
        (ul :id name :class "space-y-2 empty:hidden" :n-ref "list"
            :n-on-init (and many "koya.sortable($el)")
@@ -115,7 +115,7 @@
          (required (field-required-p field))
          (on (or required present)))
     (hsx
-     (div :class "space-y-1.5" :n-scope (format nil "koya.customField(~:[false~;true~])" on)
+     (div :class "space-y-1.5" :n-scope (if on "koya.customField(true)" "koya.customField(false)")
        (div :class "flex items-center justify-between gap-3"
          (div :id (format nil "~a-label" name) :class "label"
            (field-name field)
