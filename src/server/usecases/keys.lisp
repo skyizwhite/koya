@@ -22,6 +22,7 @@
            #:create-management-key
            #:list-management-keys
            #:delete-management-key
+           #:remove-management-key
            #:space-for-management-key
            #:management-key-label
            #:space-webhook-secret
@@ -54,7 +55,14 @@
     (set-webhook-secret space secret)
     secret))
 
+(defun check-key-exists (keys id)
+  (unless (find id keys :key #'key-id :test #'equal)
+    (fail 'not-found (format nil "Key ~a does not exist" id))))
+
 (defun remove-delivery-key (space id)
-  (unless (find id (list-delivery-keys space) :key #'key-id :test #'equal)
-    (fail 'not-found (format nil "Key ~a does not exist" id)))
+  (check-key-exists (list-delivery-keys space) id)
   (delete-delivery-key space id))
+
+(defun remove-management-key (space id)
+  (check-key-exists (list-management-keys space) id)
+  (delete-management-key space id))
