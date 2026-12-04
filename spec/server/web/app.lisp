@@ -6,7 +6,8 @@
   (:import-from #:koya-spec/server/web/pages/support
                 #:bound #:edit #:*cookie* #:request #:request-url #:call-action #:location #:setup-pages #:log-in
                 #:count-matches)
-  (:import-from #:koya-server/web/app #:app #:*page-app* #:*api-app*)
+  (:import-from #:koya-server/web/app #:app #:*app* #:*page-app* #:*api-app*)
+  (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:koya-server/web/pages/index #:create-space-action)
   (:import-from #:koya-spec/server/logs #:logged)
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key)
@@ -140,6 +141,54 @@
       (ok (string= (getf headers :cache-control) "no-store") "pages are not cached")
       (ok (search "/assets/style/dist.css?v=" body) "asset URLs carry a version")
       (ok (search "/assets/icon.svg?v=" body)))))
+
+(defparameter +security-headers+
+  '(:content-security-policy :x-frame-options :referrer-policy :strict-transport-security :x-content-type-options
+    :cross-origin-opener-policy :cross-origin-resource-policy :cross-origin-embedder-policy :origin-agent-cluster
+    :x-dns-prefetch-control :x-download-options :x-permitted-cross-domain-policies :x-xss-protection))
+
+(defun security-headers (headers)
+  (sort (loop :for (name value) :on headers :by #'cddr
+              :when (member name +security-headers+) :collect (cons name value))
+        #'string< :key #'car))
+
+(defparameter +admin-ui-headers+
+  '((:content-security-policy . "frame-ancestors 'none'")
+    (:referrer-policy . "same-origin")
+    (:x-content-type-options . "nosniff")
+    (:x-frame-options . "DENY")))
+
+(deftest the-admin-ui-cannot-be-framed
+  (testing "a page, logged in or not, a redirect, and an action's answer carry these and no other"
+    (ok (equal (security-headers (nth-value 2 (request :get "/s/website"))) +admin-ui-headers+)
+        "a same-origin referrer, not none, under which a browser posts Origin: null and every action is refused")
+    (ok (equal (security-headers (nth-value 2 (request :get "/s/nope"))) +admin-ui-headers+) "a missing page")
+    (let ((*cookie* nil))
+      (ok (equal (security-headers (nth-value 2 (request :get "/login"))) +admin-ui-headers+))
+      (ok (equal (security-headers (nth-value 2 (request :get "/s/website"))) +admin-ui-headers+)
+          "the redirect to log in"))
+    (ok (equal (security-headers (nth-value 2 (call-action :post (create-space-action)
+                                                           :form '(("name" . "Not A Slug")))))
+               +admin-ui-headers+)))
+  (testing "HSTS is sent only when the server is reached over https"
+    (with-env (("KOYA_BASE_URL" "https://cms.example.com"))
+      (let ((*app* nil))
+        (ok (equal (getf (nth-value 2 (request :get "/login")) :strict-transport-security) "max-age=15552000")
+            "for the host alone, not its subdomains")))))
+
+(deftest what-a-site-loads-is-not-sniffed-and-stays-embeddable
+  (let ((delivery `(("x-koya-delivery-key" . ,(create-delivery-key "website"))))
+        (management `(("authorization" . ,(format nil "Bearer ~a" (create-management-key "website"))))))
+    (dolist (case (list (list "/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png" nil)
+                        (list "/api/v1/website/lists/blog" delivery)
+                        (list "/admin/api/website/schema" management)
+                        (list "/assets/icon.svg" nil)
+                        (list "/health" nil)))
+      (destructuring-bind (path headers) case
+        (testing path
+          (ok (equal (security-headers (nth-value 2 (request :get path :headers headers)))
+                     '((:x-content-type-options . "nosniff")))
+              "nothing that keeps a site on another origin from loading it"))))))
 
 (deftest assets-skip-the-session
   (let* ((fetches 0)

@@ -19,7 +19,7 @@
   (:import-from #:koya-server/web/lib/request-log #:*mw-error-log* #:*mw-access-log*)
   (:import-from #:koya-server/web/lib/middlewares
                 #:*mw-temporary-file* #:*mw-max-body* #:*mw-session-cookie-renewal* #:*mw-plain-printing*
-                #:*mw-default-cache-control* #:*mw-delivery-cors* #:+max-body-bytes+)
+                #:*mw-default-cache-control* #:*mw-nosniff* #:adding-headers #:*mw-delivery-cors* #:+max-body-bytes+)
   (:import-from #:smart-buffer)
   (:import-from #:koya-server/usecases/auth #:make-session-store #:+session-seconds+)
   (:import-from #:koya-server/web/lib/auth
@@ -61,11 +61,21 @@
   (set-response-header :content-type "text/html; charset=utf-8")
   (call-next-method app (and result (hsx:render-to-string (hsx:hsx result)))))
 
+(defun over-https-p ()
+  (and (>= (length (public-url)) 8) (string-equal "https://" (public-url) :end2 8)))
+
 (defun session-cookie-state ()
   (make-cookie-state :httponly t
                      :samesite :lax
                      :expires +session-seconds+
-                     :secure (and (>= (length (public-url)) 8) (string-equal "https://" (public-url) :end2 8))))
+                     :secure (over-https-p)))
+
+(defun admin-ui-headers ()
+  (apply #'adding-headers
+         :content-security-policy "frame-ancestors 'none'"
+         :x-frame-options "DENY"
+         :referrer-policy "same-origin"
+         (and (over-https-p) (list :strict-transport-security "max-age=15552000"))))
 
 (defun delivery-api-app ()
   (lack:builder *mw-delivery-cors* *mw-trim-trailing-slash* *mw-delivery-auth* *api-app*))
@@ -74,10 +84,12 @@
   (lack:builder *mw-trim-trailing-slash* *mw-admin-auth* *admin-api-app*))
 
 (defun actions-app (session)
-  (lack:builder *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-actions-auth* *actions-app*))
+  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-actions-auth*
+                *actions-app*))
 
 (defun pages-app (session)
-  (lack:builder *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-pages-auth* *page-app*))
+  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-pages-auth*
+                *page-app*))
 
 (defun build-app ()
   (setf smart-buffer:*default-disk-limit* +max-body-bytes+)
@@ -87,6 +99,7 @@
                    :keep-empty nil)))
     (lack:builder
      *mw-plain-printing*
+     *mw-nosniff*
      (with-args *mw-mount* "/health" #'health-app)
      *mw-temporary-file*
      *mw-access-log*
