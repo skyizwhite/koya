@@ -2,8 +2,8 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
-  (:import-from #:koya-server/domain/errors #:conflict #:koya-error-code)
-  (:import-from #:koya-server/usecases/spaces #:create-space)
+  (:import-from #:koya-server/domain/errors #:conflict #:not-found #:koya-error-code)
+  (:import-from #:koya-server/usecases/spaces #:create-space #:remove-space)
   (:import-from #:koya-server/usecases/schema #:deploy)
   (:import-from #:koya-core/schema
                 #:make-schema #:make-model #:make-field)
@@ -38,3 +38,14 @@
         (ok (= 1 (count-if #'listp outcomes)) "one deploy is stored")
         (ok (= 1 (count-if (lambda (o) (refused-as o "destructive_changes")) outcomes))
             "the other is checked against the schema the first stored, whose model it would remove")))))
+
+(deftest a-deploy-to-a-space-removed-at-once-finds-it-or-not
+  (dotimes (run 300)
+    (let ((space (format nil "removed-~a" run)))
+      (create-space space)
+      (let* ((thunks (list (lambda () (deploy space (models "post")))
+                           (lambda () (remove-space space))))
+             (lock (bt2:make-lock))
+             (outcomes (at-once 2 (lambda () (funcall (bt2:with-lock-held (lock) (pop thunks)))))))
+        (ok (notany (lambda (o) (and (typep o 'error) (not (typep o 'not-found)))) outcomes)
+            "the deploy is stored before the space is removed, or finds no space")))))
