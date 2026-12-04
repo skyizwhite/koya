@@ -218,12 +218,33 @@ URL, or the query string of a request's URL or Referer, where a preview's
 The image declares `GET /health` as its `HEALTHCHECK`, and the server stops
 cleanly on `docker stop`.
 
-**Mount a persistent volume on `/data` and back it up whole**: it holds the
-database and the uploaded media. `/data/archives` holds only an export on its
-way out or an import on its way in, and a backup may leave it out. To move one
-space to another server, use **Export** on its page and **Import** on the new
-server's spaces page, whatever its size; its keys come along, so the site's
-`.env` keeps working.
+**Mount a persistent volume on `/data`**: it holds the database and the uploaded
+media. Copying it while the server runs can lose the latest writes, so back it
+up with `koya backup`, which copies the database whole as it is at one moment,
+and the media with it, without stopping the server. Give the container a
+directory of yours for backups, such as `-v /srv/koya-backups:/backups`, then:
+
+```sh
+docker exec koya koya backup /backups/2026-12-04
+```
+
+The backup is a new directory holding `koya.db` and `media/`; keep it wherever
+your backups go. Take one before upgrading too, as migrations only go forward.
+To put one back, stop the server, restore into its volume with the image it
+runs, and start it again; `koya restore` refuses while a server has the
+database open, and one cut short is finished by running it again:
+
+```sh
+docker stop koya
+docker run --rm -v koya-data:/data -v /srv/koya-backups:/backups \
+  ghcr.io/skyizwhite/koya:latest restore /backups/2026-12-04
+docker start koya
+```
+
+`/data/archives` holds only an export on its way out or an import on its way in,
+and a backup leaves it out. To move one space to another server, use **Export**
+on its page and **Import** on the new server's spaces page, whatever its size;
+its keys come along, so the site's `.env` keeps working.
 
 ## License
 

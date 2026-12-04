@@ -3,6 +3,7 @@
   (:use #:cl)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
+  (:import-from #:koya-server/infra/db/lock #:share-store-lock #:release-store-lock)
   (:import-from #:koya-server/infra/db/schema-dump #:write-snapshot)
   (:import-from #:koya-server/infra/db/contents)
   (:import-from #:koya-server/infra/db/content-revisions)
@@ -21,10 +22,13 @@
 (in-package #:koya-server/infra/db)
 
 (defun open-store (path)
+  (unless (string= path ":memory:")
+    (share-store-lock path))
   (connect-db path)
   (let ((applied (migrate)))
     (when applied (log-info :koya.db "applied migrations ~{~a~^, ~}" applied)))
   (purge-expired-sessions))
 
 (defun close-store ()
-  (disconnect-db))
+  (disconnect-db)
+  (release-store-lock))
