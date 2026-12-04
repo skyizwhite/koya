@@ -10,7 +10,7 @@
                 #:lack-app-file)
   (:import-from #:lack-mw
                 #:with-args #:*mw-trim-trailing-slash* #:*mw-recovery*
-                #:*mw-mount* #:*mw-session* #:make-cookie-state #:*mw-secure-headers*)
+                #:*mw-mount* #:*mw-session* #:make-cookie-state)
   (:import-from #:koya-server/usecases/system #:dev-mode-p #:public-url)
   (:import-from #:koya-server/web/lib/media #:media-app)
   (:import-from #:koya-server/web/lib/health #:health-app)
@@ -19,7 +19,7 @@
   (:import-from #:koya-server/web/lib/request-log #:*mw-error-log* #:*mw-access-log*)
   (:import-from #:koya-server/web/lib/middlewares
                 #:*mw-temporary-file* #:*mw-max-body* #:*mw-session-cookie-renewal* #:*mw-plain-printing*
-                #:*mw-default-cache-control* #:*mw-nosniff* #:*mw-delivery-cors* #:+max-body-bytes+)
+                #:*mw-default-cache-control* #:*mw-nosniff* #:adding-headers #:*mw-delivery-cors* #:+max-body-bytes+)
   (:import-from #:smart-buffer)
   (:import-from #:koya-server/usecases/auth #:make-session-store #:+session-seconds+)
   (:import-from #:koya-server/web/lib/auth
@@ -71,12 +71,11 @@
                      :secure (over-https-p)))
 
 (defun admin-ui-headers ()
-  (with-args *mw-secure-headers*
-    :content-security-policy '(:frame-ancestors ("'none'"))
-    :x-frame-options "DENY"
-    :referrer-policy "same-origin"
-    :strict-transport-security (and (over-https-p) "max-age=15552000")
-    :x-content-type-options nil))
+  (apply #'adding-headers
+         :content-security-policy "frame-ancestors 'none'"
+         :x-frame-options "DENY"
+         :referrer-policy "same-origin"
+         (and (over-https-p) (list :strict-transport-security "max-age=15552000"))))
 
 (defun delivery-api-app ()
   (lack:builder *mw-delivery-cors* *mw-trim-trailing-slash* *mw-delivery-auth* *api-app*))
@@ -100,11 +99,11 @@
                    :keep-empty nil)))
     (lack:builder
      *mw-plain-printing*
+     *mw-nosniff*
      (with-args *mw-mount* "/health" #'health-app)
      *mw-temporary-file*
      *mw-access-log*
      *mw-default-cache-control*
-     *mw-nosniff*
      (with-args *mw-recovery* :dev-mode (dev-mode-p) :logger nil)
      *mw-error-log*
      *mw-max-body*

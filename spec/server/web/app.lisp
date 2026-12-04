@@ -142,41 +142,53 @@
       (ok (search "/assets/style/dist.css?v=" body) "asset URLs carry a version")
       (ok (search "/assets/icon.svg?v=" body)))))
 
-(defun admin-ui-headers-p (headers)
-  (and (equal (getf headers :x-frame-options) "DENY")
-       (equal (getf headers :content-security-policy) "frame-ancestors 'none'")
-       (equal (getf headers :x-content-type-options) "nosniff")
-       (equal (getf headers :referrer-policy) "same-origin")))
+(defparameter +security-headers+
+  '(:content-security-policy :x-frame-options :referrer-policy :strict-transport-security :x-content-type-options
+    :cross-origin-opener-policy :cross-origin-resource-policy :cross-origin-embedder-policy :origin-agent-cluster
+    :x-dns-prefetch-control :x-download-options :x-permitted-cross-domain-policies :x-xss-protection))
+
+(defun security-headers (headers)
+  (sort (loop :for (name value) :on headers :by #'cddr
+              :when (member name +security-headers+) :collect (cons name value))
+        #'string< :key #'car))
+
+(defparameter +admin-ui-headers+
+  '((:content-security-policy . "frame-ancestors 'none'")
+    (:referrer-policy . "same-origin")
+    (:x-content-type-options . "nosniff")
+    (:x-frame-options . "DENY")))
 
 (deftest the-admin-ui-cannot-be-framed
-  (testing "a page, logged in or not, a redirect, and an action's answer"
-    (ok (admin-ui-headers-p (nth-value 2 (request :get "/s/website"))))
+  (testing "a page, logged in or not, a redirect, and an action's answer carry these and no other"
+    (ok (equal (security-headers (nth-value 2 (request :get "/s/website"))) +admin-ui-headers+)
+        "a same-origin referrer, not none, under which a browser posts Origin: null and every action is refused")
+    (ok (equal (security-headers (nth-value 2 (request :get "/s/nope"))) +admin-ui-headers+) "a missing page")
     (let ((*cookie* nil))
-      (ok (admin-ui-headers-p (nth-value 2 (request :get "/login"))))
-      (ok (admin-ui-headers-p (nth-value 2 (request :get "/s/website"))) "the redirect to log in"))
-    (ok (admin-ui-headers-p (nth-value 2 (call-action :post (create-space-action) :form '(("name" . "Not A Slug")))))))
-  (testing "the referrer stays on the server, and a same-origin post keeps its Origin, which actions check"
-    (ok (equal (getf (nth-value 2 (request :get "/s/website")) :referrer-policy) "same-origin")))
+      (ok (equal (security-headers (nth-value 2 (request :get "/login"))) +admin-ui-headers+))
+      (ok (equal (security-headers (nth-value 2 (request :get "/s/website"))) +admin-ui-headers+)
+          "the redirect to log in"))
+    (ok (equal (security-headers (nth-value 2 (call-action :post (create-space-action)
+                                                           :form '(("name" . "Not A Slug")))))
+               +admin-ui-headers+)))
   (testing "HSTS is sent only when the server is reached over https"
-    (ng (getf (nth-value 2 (request :get "/login")) :strict-transport-security))
     (with-env (("KOYA_BASE_URL" "https://cms.example.com"))
       (let ((*app* nil))
         (ok (equal (getf (nth-value 2 (request :get "/login")) :strict-transport-security) "max-age=15552000")
             "for the host alone, not its subdomains")))))
 
 (deftest what-a-site-loads-is-not-sniffed-and-stays-embeddable
-  (let ((delivery (list (cons "x-koya-delivery-key" (create-delivery-key "website" :label "headers"))))
-        (management (list (cons "authorization" (format nil "Bearer ~a" (create-management-key "website" :label "headers"))))))
+  (let ((delivery `(("x-koya-delivery-key" . ,(create-delivery-key "website"))))
+        (management `(("authorization" . ,(format nil "Bearer ~a" (create-management-key "website"))))))
     (dolist (case (list (list "/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png" nil)
                         (list "/api/v1/website/lists/blog" delivery)
                         (list "/admin/api/website/schema" management)
-                        (list "/assets/icon.svg" nil)))
+                        (list "/assets/icon.svg" nil)
+                        (list "/health" nil)))
       (destructuring-bind (path headers) case
         (testing path
-          (let ((answer (nth-value 2 (request :get path :headers headers))))
-            (ok (equal (getf answer :x-content-type-options) "nosniff"))
-            (ng (getf answer :cross-origin-resource-policy) "a site on another origin can still load it")
-            (ng (getf answer :x-frame-options))))))))
+          (ok (equal (security-headers (nth-value 2 (request :get path :headers headers)))
+                     '((:x-content-type-options . "nosniff")))
+              "nothing that keeps a site on another origin from loading it"))))))
 
 (deftest assets-skip-the-session
   (let* ((fetches 0)

@@ -16,32 +16,14 @@ allow with `'unsafe-eval'`, and Quill sets inline styles. A policy allowing
 both protects little, and every page would have to be checked in a browser
 against it.
 
-koya does not terminate TLS; a proxy in front of it usually does, and may or
-may not send HSTS.
-
 ## Decision
 
 The admin UI's pages and actions forbid being framed, with
 `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`.
 The policy restricts nothing else: no script, style or image source.
 
-The admin UI sends `Referrer-Policy: same-origin`, not `no-referrer`: with
-`no-referrer` a browser sends `Origin: null` on a POST, and actions are refused
-unless their Origin is the server's.
-
-koya sends HSTS itself when `KOYA_BASE_URL` is https, the condition under which
-the session cookie is Secure, for the host alone and not its subdomains, which
-koya does not own.
-
-Every answer, the admin UI's and what a site loads (media, both APIs, assets),
-carries `X-Content-Type-Options: nosniff`. What a site loads gets no framing or
-cross-origin headers, so a site on another origin can still embed its media.
-
 ## Consequences
 
 An injected script in the admin UI is not stopped by the browser; escaping
 what the admin UI renders remains the only defence. A policy restricting
 scripts can come once Nagi runs without `Function`.
-
-An instance whose `KOYA_BASE_URL` is https is reached only over https by a
-browser that has seen it, for as long as HSTS's max-age.

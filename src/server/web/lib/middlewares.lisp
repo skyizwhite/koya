@@ -8,6 +8,7 @@
            #:*mw-temporary-file*
            #:*mw-default-cache-control*
            #:*mw-nosniff*
+           #:adding-headers
            #:*mw-delivery-cors*
            #:*mw-max-body*
            #:*mw-session-cookie-renewal*
@@ -34,13 +35,15 @@
     :rules '(("/assets/" "public, max-age=31536000, immutable" :status (200)))
     :default "no-store"))
 
-(defparameter *mw-nosniff*
+(defun adding-headers (&rest headers)
   (lambda (app)
     (lambda (env)
       (funcall-with-cb app env
                        (lambda (response)
-                         (destructuring-bind (status headers &rest body) response
-                           (list* status (list* :x-content-type-options "nosniff" headers) body)))))))
+                         (destructuring-bind (status answer-headers &rest body) response
+                           (list* status (append headers answer-headers) body)))))))
+
+(defparameter *mw-nosniff* (adding-headers :x-content-type-options "nosniff"))
 
 (defparameter *mw-delivery-cors*
   (with-args *mw-cors*
