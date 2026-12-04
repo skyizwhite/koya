@@ -71,7 +71,6 @@ model, including models added later.
 Every webhook is sent every event -- `publish`, `unpublish`, `delete`, `draft`,
 `discard` and `deploy` -- and the payload names the event; there is nothing to
 subscribe to.
-Any other key on input (older schemas carried an `events` list) is ignored.
 The payload is described in [webhooks.md](webhooks.md).
 
 Where a webhook is sent is checked each time, on the addresses its host resolves
@@ -117,14 +116,12 @@ to:
 | `history` | boolean | optional; `true` keeps every write to the model's contents as a revision, for the admin UI's history. Without it, or `false`, no revision is kept and the admin UI has no history for its contents |
 | `was` | string | optional; the name this model had, see [Renames](#renames) |
 
-The URL templates substitute `{CONTENT_ID}`, `{CONTENT_SLUG}` and `{DRAFT_KEY}`.
-`{CONTENT_SLUG}` is the value of the model's `slug` field: the published one in
-`publicUrl`, the draft's in `previewUrl`. While it is blank the link is not
-shown, and a template that uses it on a model without a slug field is refused
-when the schema is deployed. Optional keys are
-omitted from the output when they have no value. A model carries no webhooks of
-its own: a `webhooks` key here, which schemas written before they all moved to
-the space had, is ignored on input.
+The URL templates substitute `{CONTENT_ID}`, `{CONTENT_SLUG}` and
+`{DRAFT_KEY}`. `{CONTENT_SLUG}` is the value of the model's `slug` field: the
+published one in `publicUrl`, the draft's in `previewUrl`. While it is blank
+the link is not shown, and a template that uses it on a model without a slug
+field is refused when the schema is deployed. Optional keys are omitted from
+the output when they have no value. A model carries no webhooks of its own.
 
 ## Field
 

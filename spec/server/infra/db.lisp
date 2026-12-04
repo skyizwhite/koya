@@ -150,6 +150,18 @@
       "and the rest of its definition is left as it was")
   (migrated-fully))
 
+(deftest keys-an-older-koya-stored-in-a-schema-are-read-past
+  (migrated-fully)
+  (create-space "early")
+  (exec "UPDATE spaces SET webhooks = ? WHERE name = 'early'"
+        "[{\"label\":\"site\",\"url\":\"https://x/hook\",\"events\":[\"publish\"]}]")
+  (exec "INSERT INTO models (space, name, kind, definition, position) VALUES (?, ?, ?, ?, ?)"
+        "early" "post" "list" "{\"name\":\"post\",\"kind\":\"list\",\"fields\":[],\"webhooks\":[{\"url\":\"https://x/old\"}]}" 0)
+  (ok (equal (mapcar (lambda (hook) (getf hook :label)) (space-webhooks "early")) '("site"))
+      "a stored webhook with the events it once carried still reads")
+  (ok (equal (mapcar #'model-name (schema-models (load-schema "early"))) '("post"))
+      "and so does a stored model with the webhooks it once carried"))
+
 (deftest a-space-keeps-its-newest-20-webhook-calls-from-before
   (migrated-to 18)
   (create-space "chatty")

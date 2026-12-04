@@ -276,3 +276,20 @@
     (destructuring-bind (json message) case
       (testing message
         (ok (equal (read-refusal json) message))))))
+
+(deftest every-key-koya-writes-is-read-strictly
+  (let ((schema (jobject->schema
+                 (parse-json "{\"koyaSchema\":1,
+                               \"webhooks\":[{\"label\":\"h\",\"url\":\"https://e.x/\",\"only\":[\"post\"]}],
+                               \"customFields\":[{\"name\":\"meta\",\"fields\":[{\"name\":\"title\",\"type\":\"text\"}]}],
+                               \"models\":[{\"name\":\"post\",\"kind\":\"list\",\"was\":\"article\",\"label\":\"title\",\"history\":true,
+                                            \"previewUrl\":\"https://e.x/preview/{CONTENT_ID}\",\"publicUrl\":\"https://e.x/{CONTENT_ID}\",
+                                            \"fields\":[{\"name\":\"title\",\"type\":\"text\"}]}]}")
+                 :strict t)))
+    (ok (string= (to-json (schema->jobject schema))
+                 (to-json (schema->jobject (jobject->schema (schema->jobject schema) :strict t))))
+        "what koya writes it reads back, refusing nothing")
+    (let ((post (schema-model schema "post")))
+      (ok (equal (list (model-preview-url post) (model-public-url post) (model-label post) (model-history-p post) (model-was post))
+                 '("https://e.x/preview/{CONTENT_ID}" "https://e.x/{CONTENT_ID}" "title" t "article"))
+          "and every model key is kept"))))
