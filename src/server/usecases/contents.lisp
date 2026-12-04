@@ -25,6 +25,7 @@
   (:import-from #:koya-server/usecases/delivery #:deliver)
   (:import-from #:koya-server/usecases/webhooks #:notify-webhooks)
   (:import-from #:koya-server/usecases/actor #:*actor*)
+  (:import-from #:koya-server/usecases/schema #:resolve-model)
   (:import-from #:koya-server/domain/references #:reference-fields #:refers-p #:referrers)
   (:import-from #:koya-core/data #:data-equal)
   (:export #:check-content
@@ -102,20 +103,24 @@
   (keep model content event data)
   content)
 
+(defun stored-model (space model)
+  (nth-value 1 (resolve-model space (model-name model))))
+
 (defun create (space model data &key publish created-at updated-at published-at revised-at)
-  (refuse-unknown-fields model data)
   (let ((space-name space)
         (model-name (model-name model))
         (created-at (check-timestamp "createdAt" created-at))
         (updated-at (check-timestamp "updatedAt" updated-at))
         (published-at (check-published-at published-at))
-        (revised-at (check-timestamp "revisedAt" revised-at))
-        (data (initial-data model data)))
-    (let ((content
-            (with-transaction
-              (when (and (eq (model-kind model) :object) (find-object-content-id space-name model-name))
-                (fail 'conflict (format nil "~a already has its content; change that one instead" model-name)
-                      :code "object_exists"))
+        (revised-at (check-timestamp "revisedAt" revised-at)))
+    (multiple-value-bind (content model)
+        (with-transaction
+          (let ((model (stored-model space model)))
+            (refuse-unknown-fields model data)
+            (when (and (eq (model-kind model) :object) (find-object-content-id space-name model-name))
+              (fail 'conflict (format nil "~a already has its content; change that one instead" model-name)
+                    :code "object_exists"))
+            (let ((data (initial-data model data)))
               (check-content space-name model data)
               (let ((content (loop :for content := (new-content (new-id) space-name model-name data
                                                                 :publish publish
@@ -124,7 +129,7 @@
                                    :when (apply #'insert-content content (content-slugs model content))
                                      :return content)))
                 (keep model content (if publish "publish" "draft") data)
-                content))))
+                (values content model)))))
       (if publish
           (notify space model (content-id content) :publish :new (published-view space model content))
           (notify space model (content-id content) :draft :new (draft-view space model content)))
@@ -135,8 +140,8 @@
     (fail 'conflict "This content was changed elsewhere after it was opened" :code "changed_elsewhere")))
 
 (defun update-draft (space model id patch &key replace since)
-  (multiple-value-bind (saved outcome old)
-      (with-transaction (update-draft-now space model id patch replace since))
+  (multiple-value-bind (saved outcome old model)
+      (with-transaction (update-draft-now space (stored-model space model) id patch replace since))
     (case outcome
       (:saved (notify space model id :draft :old (published-view space model saved) :new (draft-view space model saved)))
       (:published (notify space model id :discard :old old :new (published-view space model saved))))
@@ -150,19 +155,19 @@
     (refuse-unknown-fields model patch)
     (let* ((data (to-the-minute model (if replace patch (merge-data current patch))))
            (comparable (comparable-data model data)))
-      (cond ((data-equal comparable (comparable-data model current)) (values content :unchanged))
+      (cond ((data-equal comparable (comparable-data model current)) (values content :unchanged nil model))
             ((and (nth-value 1 (next-status (content-status content) :discard))
                   (data-equal comparable (comparable-data model live)))
-             (values (store model (discarded content) "discard" live) :published (draft-view space model content)))
+             (values (store model (discarded content) "discard" live) :published (draft-view space model content) model))
             (t
              (check-transition content :save)
              (check-content space model data :exclude-id id)
-             (values (store model (drafted content data) "draft" data) :saved))))))
+             (values (store model (drafted content data) "draft" data) :saved nil model))))))
 
 (defun publish (space model id &key (data nil data-p) published-at since skip-if-done)
   (let ((published-at (check-published-at published-at)))
-    (multiple-value-bind (live old)
-        (with-transaction (publish-now space model id data data-p published-at since skip-if-done))
+    (multiple-value-bind (live old model)
+        (with-transaction (publish-now space (stored-model space model) id data data-p published-at since skip-if-done))
       (cond ((eq live :skipped) :skipped)
             (t (notify space model id :publish :old old :new (published-view space model live))
                live)))))
@@ -177,7 +182,8 @@
     (let ((data (to-the-minute model (if data-p data (content-data content :draft t)))))
       (check-content space model data :exclude-id id)
       (values (store model (published content data :published-at published-at) "publish" data)
-              (published-view space model content)))))
+              (published-view space model content)
+              model))))
 
 (defun check-unreferenced (space-name model-name id verb)
   (let ((references (length (content-references space-name model-name id))))
@@ -191,7 +197,8 @@
         (model-name (model-name model)))
     (multiple-value-bind (next old)
         (with-transaction
-          (let ((content (resolve-content space-name model-name id)))
+          (let ((model (stored-model space model))
+                (content (resolve-content space-name model-name id)))
             (if (and skip-if-done (done-p content :unpublish))
                 :skipped
                 (progn
@@ -207,31 +214,34 @@
 (defun discard (space model id &key since)
   (let ((space-name space)
         (model-name (model-name model)))
-    (multiple-value-bind (next old)
+    (multiple-value-bind (next old model)
         (with-transaction
-          (let ((content (resolve-content space-name model-name id)))
+          (let ((model (stored-model space model))
+                (content (resolve-content space-name model-name id)))
             (check-unchanged-since content since)
             (check-transition content :discard)
             (values (store model (discarded content) "discard" (content-published content))
-                    (draft-view space model content))))
+                    (draft-view space model content)
+                    model)))
       (notify space model id :discard :old old :new (published-view space model next))
       next)))
 
 (defun destroy (space model id)
-  (when (eq (model-kind model) :object)
-    (fail 'conflict (format nil "The content of ~a goes only with its model; unpublish it instead" (model-name model))
-          :code "object_stays"))
   (let ((space-name space)
         (model-name (model-name model)))
     (multiple-value-bind (live draft)
         (with-transaction
-          (let ((content (resolve-content space-name model-name id)))
-            (check-transition content :delete)
-            (check-unreferenced space-name model-name (content-id content) "delete")
-            (let ((live (published-view space model content))
-                  (draft (draft-view space model content)))
-              (delete-content space-name id)
-              (values live draft))))
+          (let ((model (stored-model space model)))
+            (when (eq (model-kind model) :object)
+              (fail 'conflict (format nil "The content of ~a goes only with its model; unpublish it instead" model-name)
+                    :code "object_stays"))
+            (let ((content (resolve-content space-name model-name id)))
+              (check-transition content :delete)
+              (check-unreferenced space-name model-name (content-id content) "delete")
+              (let ((live (published-view space model content))
+                    (draft (draft-view space model content)))
+                (delete-content space-name id)
+                (values live draft)))))
       (if live
           (notify space model id :delete :old live)
           (notify space model id :discard :old draft))
@@ -263,7 +273,8 @@
 
 (defun draft-key (space model id)
   (with-transaction
-    (let* ((content (resolve-content space (model-name model) id))
+    (let* ((model (stored-model space model))
+           (content (resolve-content space (model-name model) id))
            (keyed (keyed content)))
       (unless (eq keyed content) (apply #'update-content keyed (content-slugs model keyed)))
       (content-draft-key keyed))))
