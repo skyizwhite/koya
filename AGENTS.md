@@ -9,7 +9,13 @@ and read its content. Start with [README.md](README.md).
 One decision per file, `adr/<date>-<title>.md`, in English, with Context,
 Decision and Consequences. Record a choice among alternatives whose reason
 someone would later ask for, and which would be costly to undo — not every
-edit.
+edit. An ADR records a decision about koya's design, inside and out: how the
+server and the SDK are built and what they do, their data, their interfaces,
+their licence and the image koya runs from. How koya is worked on gets no ADR:
+CI and the release flow, the justfile and development tooling, and the rules
+for how its code, spec, docs and ADRs are written, such as where a comment
+goes. An ADR on `master` that this leaves out is deleted, and nothing replaces
+it.
 
 **An ADR records a design decision, not a work log.** A rename, a file or
 package moved, a table of what went where, or a trick that works around a
@@ -61,6 +67,9 @@ the app rather than by calling handlers.
 - Migrations are forward-only and apply themselves at startup. After adding one,
   run `(koya-server:write-schema-snapshot)` — a test fails while `schema.sql` is
   stale.
+- **Each file is a package**: `koya-core`, `koya-sdk`, `koya-server` and
+  `koya-spec` are package-inferred systems, so a file under `src/` or `spec/`
+  is a package and its `:import-from`s are its dependencies.
 - **The server depends inward**: `domain/` ← `usecases/` ← `infra/`, `web/`.
   A store keeps what a use case decided and decides nothing; a use case returns
   data and `web/` makes the JSON. `spec/server/layers.lisp` checks the
@@ -68,6 +77,14 @@ the app rather than by calling handlers.
 - **Guards are where things are mounted**, deny by default. A page or an action
   does nothing about who is asking; what is open says so with `public-path`.
 - **A page answers GET; every change is a `defaction`.**
+- **The admin UI's browser side is [Nagi](https://github.com/skyizwhite/nagi)**
+  (`assets/js/nagi.min.js`), used through its
+  [API](https://github.com/skyizwhite/nagi/blob/main/docs/api.md). It is taken
+  as it is released and not changed here: what it does not do goes in
+  `assets/js/koya.js`, or is asked of a Nagi release. Nagi runs an `n-*`
+  attribute as code, so it holds only code written in the source: a value the
+  server writes goes in a `data-*` attribute, read as a constant of its scope
+  or with `$el.dataset`.
 - **`docs/openapi.yaml` changes with the API** — the TypeScript client is
   generated from it.
 - **`koya-core` and `koya-sdk` are MIT, `koya-server` is AGPL.** Moving a file
