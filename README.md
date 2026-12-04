@@ -65,7 +65,7 @@ volumes:
   koya-data:
 ```
 
-Its settings, its logs and how to back it up are in
+Its settings, its logs, how to back it up and how to upgrade it are in
 [docs/operations.md](docs/operations.md).
 
 ### 2. Make a space and its keys
@@ -194,7 +194,8 @@ in [docs/webhooks.md](docs/webhooks.md).
 | [docs/schema.md](docs/schema.md) | models and fields, the rules content values meet, what a deploy changes |
 | [docs/openapi.yaml](docs/openapi.yaml) | the delivery and admin APIs: queries, what comes back, errors, as an OpenAPI 3.1 document |
 | [docs/webhooks.md](docs/webhooks.md) | what a webhook is sent: events, payloads, delivery |
-| [docs/operations.md](docs/operations.md) | running the server: the image, its settings, logs, backups |
+| [docs/operations.md](docs/operations.md) | running the server: the image, its settings, logs, backups, upgrading |
+| [Releases](https://github.com/skyizwhite/koya/releases) | what each release changes, and what to do to upgrade to it |
 
 ## License
 
