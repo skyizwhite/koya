@@ -8,7 +8,8 @@
   (:import-from #:koya-sdk/config #:defmodel #:clear-schema)
   (:import-from #:koya-core/schema #:schema-models #:model-name)
   (:import-from #:koya-sdk/client
-                #:configure #:koya-error #:koya-error-status #:koya-error-code #:pull #:get-list
+                #:configure #:koya-error #:koya-error-status #:koya-error-code #:koya-error-message
+                #:koya-unreachable #:koya-unreachable-cause #:pull #:get-list
                 #:get-list-content #:get-list-content-by-slug #:get-object #:admin-get-list
                 #:admin-get-list-content #:admin-get-list-content-by-slug
                 #:admin-create-list-content #:admin-update-list-content #:admin-publish-list-content
@@ -19,7 +20,9 @@
                 #:admin-publish-object #:admin-unpublish-object #:admin-discard-object-draft
                 #:admin-object-draft-key)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes #:*media-root*)
-  (:import-from #:usocket #:socket-connect #:socket-close #:socket-error))
+  (:import-from #:usocket #:socket-connect #:socket-close #:socket-error
+                #:socket-listen #:socket-accept #:socket-stream #:get-local-port)
+  (:import-from #:bordeaux-threads-2 #:make-thread #:join-thread))
 (in-package #:koya-spec/sdk/client)
 
 (defparameter *port* 3987)
@@ -221,3 +224,74 @@
            (ok (search "set koya-sdk:*base-url* or KOYA_URL" message)
                "the message names the variable to set, not its value"))
       (when saved (setf (uiop:getenv "KOYA_URL") saved)))))
+
+(defun answer-once (reply)
+  (let* ((listener (socket-listen "127.0.0.1" 0 :reuse-address t :element-type 'character))
+         (port (get-local-port listener)))
+    (values (format nil "http://127.0.0.1:~a" port)
+            (make-thread
+             (lambda ()
+               (unwind-protect
+                    (let* ((connection (socket-accept listener))
+                           (stream (socket-stream connection))
+                           (length 0))
+                      (loop :for line := (string-right-trim '(#\Return) (read-line stream nil ""))
+                            :until (string= line "")
+                            :when (uiop:string-prefix-p "content-length:" (string-downcase line))
+                              :do (setf length (parse-integer line :start 15)))
+                      (dotimes (i length) (read-char stream))
+                      (when reply
+                        (write-string reply stream)
+                        (force-output stream))
+                      (socket-close connection))
+                 (socket-close listener)))))))
+
+(defun closed-port-url ()
+  (let* ((listener (socket-listen "127.0.0.1" 0 :reuse-address t))
+         (port (get-local-port listener)))
+    (socket-close listener)
+    (format nil "http://127.0.0.1:~a" port)))
+
+(defun crlf-lines (&rest lines)
+  (format nil "~{~a~c~c~}" (loop :for line :in lines :append (list line #\Return #\Newline))))
+
+(defun signalled-at (base-url thunk)
+  (let ((koya-sdk/client:*base-url* base-url))
+    (handler-case (progn (funcall thunk) nil) (error (e) e))))
+
+(deftest no-answer-is-koya-unreachable
+  (testing "a refused connection"
+    (let* ((url (closed-port-url))
+           (e (signalled-at url (lambda () (get-list 'blog)))))
+      (ok (typep e 'koya-unreachable) "not the socket library's own condition")
+      (ng (typep e 'koya-error) "and not koya-error, which is an answer from the server")
+      (ok (typep (koya-unreachable-cause e) 'socket-error) "the condition underneath is kept")
+      (ok (search url (princ-to-string e)) "the report names the server")))
+  (testing "the report leaves out the path and query, where a draft key may be"
+    (let ((e (signalled-at (closed-port-url)
+                           (lambda () (get-list-content 'blog "x" :query '(:draft-key "secret-draft-key"))))))
+      (ok (typep e 'koya-unreachable))
+      (ng (search "secret-draft-key" (princ-to-string e)))))
+  (testing "a connection closed with no answer"
+    (multiple-value-bind (url receiver) (answer-once nil)
+      (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable))
+      (join-thread receiver)))
+  (testing "a garbled answer"
+    (multiple-value-bind (url receiver) (answer-once (crlf-lines "garbage" ""))
+      (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable))
+      (join-thread receiver)))
+  (testing "a file to upload that is not there is not the server's fault"
+    (let ((e (handler-case (progn (upload-media "/nonexistent/koya-spec.png") nil) (error (e) e))))
+      (ok (typep e 'file-error))
+      (ng (typep e 'koya-unreachable)))))
+
+(deftest an-error-answer-not-from-koya-is-http-error
+  (multiple-value-bind (url receiver)
+      (answer-once (crlf-lines "HTTP/1.1 502 Bad Gateway" "Content-Type: text/plain" "Content-Length: 11"
+                               "Connection: close" "" "Bad Gateway"))
+    (let ((e (signalled-at url (lambda () (get-list 'blog)))))
+      (ok (typep e 'koya-error))
+      (ok (= (koya-error-status e) 502))
+      (ok (string= (koya-error-code e) "http_error") "the code says it is no error object of koya's")
+      (ok (string= (koya-error-message e) "HTTP 502")))
+    (join-thread receiver)))

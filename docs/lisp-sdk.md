@@ -442,7 +442,14 @@ still uses the file, as a `:media` value or inside rich text — `get-media`'s
 
 Anything but a 2xx signals `koya-sdk:koya-error`, with readers
 `koya-error-status`, `koya-error-code`, `koya-error-message` and
-`koya-error-details`.
+`koya-error-details`. An error answer that does not carry koya's error object,
+such as a proxy's `502`, has the code `"http_error"` and the message
+`"HTTP <status>"`.
+
+A call that gets no answer at all — the connection is refused or closed, the
+host is not found, TLS fails, or what comes back is not HTTP — signals
+`koya-sdk:koya-unreachable` instead, whose `koya-unreachable-cause` is the
+condition underneath.
 
 The status and code of every error each endpoint can return are listed in
 [openapi.yaml](openapi.yaml). Two carry `details`: `422 validation_failed`, where

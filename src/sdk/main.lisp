@@ -16,7 +16,7 @@
                 #:list-media #:get-media #:upload-media #:update-media #:delete-media
                 #:list-delivery-keys #:create-delivery-key #:delete-delivery-key #:webhook-secret
                 #:koya-error #:koya-error-status #:koya-error-code #:koya-error-message
-                #:koya-error-details)
+                #:koya-error-details #:koya-unreachable #:koya-unreachable-cause)
   (:import-from #:koya-core/time #:now-iso #:format-iso #:parse-iso)
   (:export #:defmodel #:defcustomfield #:defwebhooks #:webhook #:current-schema #:clear-schema #:find-model
            #:*base-url* #:*space* #:*delivery-key* #:*management-key* #:configure
@@ -31,6 +31,6 @@
            #:list-media #:get-media #:upload-media #:update-media #:delete-media
            #:list-delivery-keys #:create-delivery-key #:delete-delivery-key #:webhook-secret
            #:koya-error #:koya-error-status #:koya-error-code #:koya-error-message
-           #:koya-error-details
+           #:koya-error-details #:koya-unreachable #:koya-unreachable-cause
            #:now-iso #:format-iso #:parse-iso))
 (in-package #:koya-sdk)

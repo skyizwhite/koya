@@ -14,6 +14,7 @@
   (:export #:*base-url* #:*management-key* #:*delivery-key* #:*space*
            #:configure
            #:koya-error #:koya-error-status #:koya-error-code #:koya-error-message #:koya-error-details
+           #:koya-unreachable #:koya-unreachable-cause
            #:plan #:deploy #:pull
            #:get-list #:get-list-content #:get-list-content-by-slug #:get-object
            #:admin-get-list #:admin-get-list-content #:admin-get-list-content-by-slug
@@ -60,6 +61,14 @@ KOYA-ERROR-DETAILS its details: the problems of a 422, or the changes a refused
 deploy would make.")
   (:report (lambda (c s) (format s "koya: ~a ~a: ~a" (koya-error-status c) (koya-error-code c) (koya-error-message c)))))
 
+(define-condition koya-unreachable (error)
+  ((server :initarg :server :reader koya-unreachable-server)
+   (cause :initarg :cause :reader koya-unreachable-cause))
+  (:documentation "Signalled when a call gets no answer from the server: the connection is
+refused or closed, the host is not found, TLS fails, or what comes back is not
+HTTP. KOYA-UNREACHABLE-CAUSE is the condition underneath.")
+  (:report (lambda (c s) (format s "koya: no answer from ~a: ~a" (koya-unreachable-server c) (koya-unreachable-cause c)))))
+
 (defun query-alist (query)
   (loop :for (k v) :on query :by #'cddr
         :when v :collect (cons (camel-key k)
@@ -72,6 +81,12 @@ deploy would make.")
     (when query (setf (quri:uri-query-params uri) (query-alist query)))
     (render-uri uri)))
 
+(defun send (method url headers content)
+  (handler-case (dexador:request url :method method :headers headers :content content :force-string t)
+    (dexador:http-request-failed (e) (error e))
+    (file-error (e) (error e))
+    (error (e) (error 'koya-unreachable :server (base-url) :cause e))))
+
 (defun request (method path &key query body form auth)
   (let ((headers (list (cons "Accept" "application/json"))))
     (ecase auth
@@ -80,10 +95,8 @@ deploy would make.")
       ((nil)))
     (when body (push (cons "Content-Type" "application/json") headers))
     (handler-case
-        (multiple-value-bind (response-body status)
-            (dexador:request (build-url path query) :method method :headers headers
-                             :content (cond (body (to-json body)) (form form) (t nil)) :force-string t)
-          (declare (ignore status))
+        (let ((response-body (send method (build-url path query) headers
+                                   (cond (body (to-json body)) (form form) (t nil)))))
           (if (and (stringp response-body) (plusp (length response-body)))
               (parse-json response-body)
               (jobject)))
