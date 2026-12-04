@@ -272,6 +272,15 @@
         (ok (search (revealing (media-picker-more :space "website" :q "paged-" :page 2)) body)))
       (ok (= (cards (answer (media-picker-more :space "website" :q "paged-" :page 2))) 5)))))
 
+(deftest the-picker-of-a-space-that-does-not-exist-is-not-found
+  (dolist (url (list (media-picker :space "nowhere")
+                     (media-picker-search :space "nowhere" :q "x")
+                     (media-picker-more :space "nowhere" :q "" :page 2)))
+    (multiple-value-bind (status body) (call-action :get url)
+      (ok (= status 404) "as for any action on a space that does not exist")
+      (ok (search "Unknown space." body))
+      (ok (search "id=\"media-picker-body\"" body) "said in the picker, which is all there is to put it in"))))
+
 (deftest the-preview-lists-what-uses-a-file
   (let ((id (media-id (store-upload "website" (png-bytes 1 1) :filename "used.png"))))
     (ok (null (search "Used by" (nth-value 1 (call-action :get (preview-media :space "website" :id id)))))

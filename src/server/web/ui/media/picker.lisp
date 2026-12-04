@@ -36,20 +36,20 @@
                    :hint "PNG, JPEG, GIF or WebP. Uploaded files are added to the library.")
      (~picker-grid :space space :search search))))
 
-(defun forbidden (message)
-  (set-response-status 403)
-  (hsx (div :id "media-picker-body" :class "text-sm text-danger" message)))
+(defun unknown-space ()
+  (set-response-status 404)
+  (hsx (div :id "media-picker-body" :class "text-sm text-danger" "Unknown space.")))
 
 (defun picker-space (params)
   (let ((space (param params "space")))
     (and space (find-space space) space)))
 
 (defaction media-picker :get (params)
-  (cond ((null (picker-space params)) (forbidden "Unknown space."))
+  (cond ((null (picker-space params)) (unknown-space))
         (t (hsx (~picker-body :space (picker-space params) :search (param params "q"))))))
 
 (defaction media-picker-search :get (params)
-  (cond ((null (picker-space params)) (forbidden "Unknown space."))
+  (cond ((null (picker-space params)) (unknown-space))
         (t (hsx (~picker-grid :space (picker-space params) :search (param params "q"))))))
 
 (defaction media-picker-more :get (params)
@@ -59,7 +59,7 @@
           (let ((asked (media-picker-more :space space :q (or (param params "q") "") :page (page-number params))))
             (hsx (<> (ul :id asked :n-swap "before" (~pick-cards :items items :more more))
                      (li :id asked :hidden t)))))
-        (forbidden "Unknown space."))))
+        (unknown-space))))
 
 (defcomp ~media-picker-dialog (&key space)
   (hsx (~picker-dialog :id "media-picker" :class "max-w-3xl" :title "Media" :factory "mediaPicker"
