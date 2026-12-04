@@ -96,6 +96,14 @@
     (multiple-value-bind (status json) (admin :put "/admin/api/v1/website/schema" :body (jobject "koyaSchema" 1 "models" (vector (jobject "name" "Bad Name" "kind" "list"))))
       (ok (= status 400))
       (ok (string= (jget json "error" "code") "invalid_schema"))))
+  (testing "a key koya does not know is a 400 on a plan and a deploy alike"
+    (let ((typo (jobject "koyaSchema" 1 "models" (vector (jobject "name" "blog" "kind" "list" "histroy" t)))))
+      (multiple-value-bind (status json) (admin :post "/admin/api/v1/website/schema/plan" :body typo)
+        (ok (= status 400))
+        (ok (string= (jget json "error" "message") "model \"blog\" has unknown key \"histroy\"")))
+      (multiple-value-bind (status json) (admin :put "/admin/api/v1/website/schema" :body typo)
+        (ok (= status 400))
+        (ok (string= (jget json "error" "code") "invalid_schema")))))
   (testing "malformed JSON is a 400"
     (multiple-value-bind (status json) (request :put "/admin/api/v1/website/schema" :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*))) :body "not json")
       (ok (= status 400))

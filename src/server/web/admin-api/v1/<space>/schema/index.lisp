@@ -15,7 +15,7 @@
 
 (defun @put (params)
   (let* ((space (path-param params :space))
-         (changes (handler-case (deploy space (jobject->schema (read-json-body))
+         (changes (handler-case (deploy space (jobject->schema (read-json-body) :strict t)
                                         :force (equal (param params "force") "true"))
                     (conflict (e)
                       (if (member (koya-error-code e) '("destructive_changes" "contents_do_not_fit") :test #'equal)

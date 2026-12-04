@@ -11,9 +11,10 @@ that document, version `koyaSchema: 1`. In a TypeScript site it is what
 [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk); the endpoints are in
 [openapi.yaml](openapi.yaml).
 
-Keys are camelCase. Names are checked with the rules below; a document that
-breaks any of them is rejected whole with `400 invalid_schema` and a message
-naming the problem.
+Keys are camelCase, and a key this page does not name, wherever it is, is
+refused. Names are checked with the rules below; a document that breaks any of
+them is rejected whole with `400 invalid_schema` and a message naming the
+problem.
 
 - [Document](#document)
 - [Webhook](#webhook)
