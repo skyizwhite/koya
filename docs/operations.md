@@ -73,7 +73,7 @@ the new image and start the server on the same volume:
 ```sh
 docker exec koya koya backup /backups/before-0.26.0
 docker pull ghcr.io/skyizwhite/koya:0.26.0
-docker rm -f koya
+docker stop koya && docker rm koya
 docker run -d --name koya … ghcr.io/skyizwhite/koya:0.26.0
 ```
 
