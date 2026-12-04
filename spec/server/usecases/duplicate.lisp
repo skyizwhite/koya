@@ -6,7 +6,7 @@
   (:import-from #:koya-server/usecases/spaces #:create-space #:remove-space)
   (:import-from #:koya-server/usecases/duplicate #:duplicate-space #:sync-space #:space-sync)
   (:import-from #:koya-server/usecases/contents #:destroy)
-  (:import-from #:koya-server/usecases/schema #:replace-schema)
+  (:import-from #:koya-server/usecases/schema #:replace-schema #:deploy)
   (:import-from #:koya-server/usecases/contents #:create #:update-draft)
   (:import-from #:koya-server/usecases/keys
                 #:create-delivery-key #:create-management-key #:list-delivery-keys #:list-management-keys
@@ -28,7 +28,7 @@
   (:import-from #:koya-server/usecases/actor #:*actor*)
   (:import-from #:koya-core/schema
                 #:make-schema #:make-model #:make-field #:make-custom-field #:make-webhook
-                #:schema-models #:model-name #:webhook-url)
+                #:schema-models #:model-name #:webhook-url #:schema-model #:model-fields #:field-name)
   (:import-from #:koya-core/data #:data-equal)
   (:import-from #:access #:access)
   (:import-from #:koya-spec/server/stored #:stored-content)
@@ -337,3 +337,54 @@
       (ok (= 2 (length (list-media "dev"))))
       (ok (= 2 (length (uiop:directory-files (merge-pathnames "dev/" *media-root*)))) "with only its own files")))
   (dolist (space '("dev" "site")) (remove-space space)))
+
+(defun note-schema (field-name &optional was)
+  (make-schema :models (list (make-model "note" :list (list (make-field :title :text)
+                                                            (if was
+                                                                (make-field field-name :text :was was)
+                                                                (make-field field-name :text)))))))
+
+(defun schema-keys (space)
+  (mapcar (lambda (field) (intern (string-upcase (field-name field)) :keyword))
+          (model-fields (schema-model (load-schema space) "note"))))
+
+(defvar *after-schema-read* nil)
+(defvar *meanwhile-threads* '())
+
+(defmethod load-schema :around ((space string))
+  (multiple-value-prog1 (call-next-method)
+    (let ((meanwhile *after-schema-read*))
+      (when meanwhile
+        (setf *after-schema-read* nil)
+        (let* ((done nil)
+               (thread (bt2:make-thread (lambda () (unwind-protect (handler-case (funcall meanwhile) (error () nil))
+                                                     (setf done t))))))
+          (loop :repeat 100 :until done :do (sleep 0.01))
+          (push thread *meanwhile-threads*))))))
+
+(defun duplicate-meanwhile (source copy meanwhile)
+  (let ((*meanwhile-threads* '()))
+    (setf *after-schema-read* meanwhile)
+    (unwind-protect (handler-case (duplicate-space source copy) (error (e) e))
+      (setf *after-schema-read* nil)
+      (mapc #'bt2:join-thread *meanwhile-threads*))))
+
+(deftest a-space-deployed-while-it-is-duplicated-is-copied-with-one-schema
+  (create-space "renamed")
+  (deploy "renamed" (note-schema :body))
+  (create "renamed" (find-model "renamed" "note") (list :title "t" :body "b"))
+  (let ((outcome (duplicate-meanwhile "renamed" "renamed-copy"
+                                      (lambda () (deploy "renamed" (note-schema :text :body))))))
+    (ok (not (typep outcome 'error)))
+    (let ((keys (schema-keys "renamed-copy"))
+          (data (content-draft (first (space-contents "renamed-copy")))))
+      (ok (loop :for (key) :on data :by #'cddr :always (member key keys))
+          "a deploy to the source while it is copied comes before the copy or after it, never between its schema and its contents"))))
+
+(deftest a-space-removed-while-it-is-duplicated-is-copied-whole
+  (create-space "going")
+  (deploy "going" (note-schema :body))
+  (create "going" (find-model "going" "note") (list :title "t" :body "b"))
+  (duplicate-meanwhile "going" "going-copy" (lambda () (remove-space "going")))
+  (ok (= 1 (length (space-contents "going-copy")))
+      "a source removed while it is copied is removed after the copy is made with its content"))
