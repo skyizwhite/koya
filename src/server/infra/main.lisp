@@ -7,6 +7,7 @@
   (:import-from #:koya-server/infra/media-files)
   (:import-from #:koya-server/infra/webhook-sender)
   (:import-from #:koya-server/infra/archives)
+  (:import-from #:koya-server/infra/backup #:backup-refused #:backup-instance #:restore-instance)
   (:export #:check-settings
            #:setting-error
            #:setting-error-problems
@@ -15,5 +16,8 @@
            #:server-workers
            #:open-store
            #:close-store
-           #:write-snapshot))
+           #:write-snapshot
+           #:backup-refused
+           #:backup-instance
+           #:restore-instance))
 (in-package #:koya-server/infra)

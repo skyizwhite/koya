@@ -5,7 +5,8 @@
   (:import-from #:ironclad)
   (:import-from #:koya-server/infra/main
                 #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot
-                #:check-settings #:setting-error #:setting-error-problems)
+                #:check-settings #:setting-error #:setting-error-problems
+                #:backup-refused #:backup-instance #:restore-instance)
   (:import-from #:koya-server/web/app #:app #:*app* #:install-routes)
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
   (:import-from #:koya-server/domain/totp #:totp)
@@ -23,7 +24,10 @@
            #:main
            #:save-executable
            #:write-schema-snapshot
-           #:totp-code))
+           #:totp-code
+           #:backup
+           #:restore
+           #:run-command))
 (in-package #:koya-server)
 
 (ensure-implemented +ports+)
@@ -72,13 +76,12 @@
   (org.shirakumo.verbose:flush)
   (uiop:quit code))
 
-(defun main ()
-  (start-logging)
+(defun serve ()
   (handler-case (check-settings)
     (setting-error (e)
       (dolist (problem (setting-error-problems e))
         (log-error :koya.server "~a" problem))
-      (quit 1)))
+      (return-from serve 1)))
   (open-store (db-path))
   (warn-about-a-short-secret)
   (log-info :koya.server "server starting on 0.0.0.0:~a with ~a workers" (server-port) (server-workers))
@@ -86,7 +89,32 @@
                        :debug nil :use-thread nil)
   (close-store)
   (log-info :koya.server "server stopped")
-  (quit 0))
+  0)
+
+(defun backup (directory)
+  (backup-instance directory))
+
+(defun restore (directory)
+  (restore-instance directory))
+
+(defun run-command (arguments)
+  (handler-case
+      (destructuring-bind (&optional command directory &rest more) arguments
+        (cond ((null command) (serve))
+              ((and (member command '("backup" "restore") :test #'equal) directory (null more))
+               (if (equal command "backup")
+                   (log-info :koya.backup "backed up to ~a" (backup directory))
+                   (log-info :koya.backup "restored from ~a" (restore directory)))
+               0)
+              (t (log-error :koya.server "usage: koya, koya backup <directory> or koya restore <directory>")
+                 2)))
+    (backup-refused (e)
+      (log-error :koya.backup "~a" e)
+      1)))
+
+(defun main ()
+  (start-logging)
+  (quit (run-command (uiop:command-line-arguments))))
 
 (defun stop-logging ()
   (let ((thread (and org.shirakumo.verbose:*global-controller*

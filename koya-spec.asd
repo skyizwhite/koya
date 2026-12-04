@@ -29,6 +29,7 @@
                "koya-spec/server/usecases/auth"
                "koya-spec/server/infra/db"
                "koya-spec/server/infra/env"
+               "koya-spec/server/infra/backup"
                "koya-spec/server/infra/webhook-sender"
                "koya-spec/server/usecases/contents"
                "koya-spec/server/usecases/spaces"
