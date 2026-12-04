@@ -115,7 +115,7 @@
                    :after (revision-data revision)))))))
 
 (defcomp ~tab (&key href browse active children)
-  (hsx (a :href href :n-scope t :data-get-url browse :n-on-click "koya.follow(e) && $get(getUrl)"
+  (hsx (a :href href :n-scope t :data-get-url browse :n-on-click "koya.follow(e) && read(getUrl)"
           :class (clsx "border-b-2 px-3 py-2 text-sm"
                        (if active "border-accent font-medium text-fg" "border-transparent text-muted hover:text-fg"))
           children)))
@@ -132,7 +132,7 @@
                         :message "Clear this content's history? Every saved version is deleted for good; the content stays as it is."
          (button :type "button" :class "btn btn-danger" :commandfor "confirm-clear-history" :command "close"
                  :n-scope t :data-post-url (clear-history-action :space space :model model :id id)
-                 :n-on-click "$post(postUrl)"
+                 :n-on-click "write(postUrl)"
            (~icon :name :delete) "Clear history")))))
 
 (defcomp ~revisions (&key space model content published-only page)
@@ -147,7 +147,7 @@
          (label (id-text-for space model rows))
          (view (if published-only "published" "")))
     (hsx
-     (div :id "revisions"
+     (div :id "revisions" :n-scope t :n-let-read "$get" :n-let-write "$post"
        (nav :class "mb-4 flex items-center gap-1 border-b border-line"
          (~tab :href (history-url space model-name id)
                :browse (browse-history :space space :model model-name :id id :view "" :page 1)

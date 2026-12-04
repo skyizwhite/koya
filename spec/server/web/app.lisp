@@ -57,9 +57,11 @@
         "on a phone in two columns of one width, the links down the left and the actions down the right, each button as wide as its column")
     (ok (search (format nil "<form id=\"editor-form\" class=\"space-y-6\" n-ref=\"form\" ~a n-on-input=\"track()\" n-on-change=\"track()\""
                         (acting "n-on-submit.prevent" (editor-action :space "website" :model "blog" :id "new" :op "save")
-                                "$post(postUrl, e)"))
+                                "write(postUrl, e)"))
                 body)
-        "the form is an action"))
+        "the form is an action, posted through the editor")
+    (ok (search "koya.editor($el, false)\" n-let-write=\"$post\"" body)
+        "which sends one write at a time, the same one not twice while it is on its way"))
   (multiple-value-bind (status) (request :get "/s/nope")
     (ok (= status 404)))
   (multiple-value-bind (status) (edit "/s/website/m/blog/new" :form '(("action" . "delete")))

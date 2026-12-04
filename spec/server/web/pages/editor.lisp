@@ -537,7 +537,7 @@
         (testing "saving a draft is not asked"
           (ok (search (format nil "n-scope ~a ~a n-bind-disabled=\"unchanged()\""
                               (bound "data-post-url" (post id "save"))
-                              (bound "n-on-click" "$post(postUrl, $refs.form)"))
+                              (bound "n-on-click" "write(postUrl, $refs.form)"))
                       body)
               "its button posts the draft itself")
           (ng (search "confirm-save" body)))
@@ -549,7 +549,12 @@
          (path (format nil "/s/website/m/blog/~a/history" id)))
     (edit (format nil "/s/website/m/blog/~a" id) :form '(("action" . "save") ("f-title" . "Twice")))
     (testing "the tabs call the action"
-      (ok (search (subseq (browse-history) 0 (position #\? (browse-history))) (nth-value 1 (request :get path)))))
+      (let ((page (nth-value 1 (request :get path))))
+        (ok (search (subseq (browse-history) 0 (position #\? (browse-history))) page))
+        (ok (search "<div id=\"revisions\" n-scope n-let-read=\"$get\" n-let-write=\"$post\">" page)
+            "through #revisions, which reads one view at a time")
+        (ok (cl-ppcre:scan "<a href=\"[^\"]+\" n-scope data-get-url=\"[^\"]+\" n-on-click=\"koya\\.follow\\(e\\) &amp;&amp; read\\(getUrl\\)\"" page)
+            "and a tab is got in place through it")))
     (testing "a tab draws #revisions and puts the view in the URL"
       (multiple-value-bind (status body headers)
           (call-action :get (browse-history :space "website" :model "blog" :id id :view "published" :page 1))
@@ -570,6 +575,8 @@
       (let ((opener (cl-ppcre:scan-to-strings "<button[^>]*command=\"show-modal\"[^>]*>" page)))
         (ok (search "aria-label=\"Clear history\"" opener) "named so even where it shows its icon alone"))
       (ok (asked-first page "confirm-clear-history" clear) "in a dialog that does it")
+      (ok (search (format nil "data-post-url=\"~a\" n-on-click=\"write(postUrl)\"" (escaped clear)) page)
+          "posted through #revisions, cutting off a view still on its way")
       (ng (search "confirm(" page) "not the browser's own confirm"))
     (multiple-value-bind (status body headers) (call-action :post clear)
       (ok (= status 200))
@@ -610,7 +617,7 @@
       (let ((body (nth-value 1 (request :get path))))
         (ok (search "<div id=\"editor\" n-scope=\"koya.editor($el, false)\"" body)
             "what is shown is what is stored")
-        (ok (search "n-scope=\"koya.editor($el, false)\" n-on-fetchredirect.window=\"koya.leave()\">" body)
+        (ok (search "n-scope=\"koya.editor($el, false)\" n-let-write=\"$post\" n-on-fetchredirect.window=\"koya.leave()\">" body)
             "and moving on after its own write leaves without asking")
         (ok (search "n-on-input=\"track()\" n-on-change=\"track()\"" body)
             "the form tells it of every change")

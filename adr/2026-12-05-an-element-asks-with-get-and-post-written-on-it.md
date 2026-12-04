@@ -22,11 +22,13 @@ no longer cut each other off.
   (`adr/2026-12-05-a-string-the-server-writes-is-a-constant-of-a-scope.md`): a
   form on submit, a button on click, a link as it is followed, a search as the
   typing stops, a placeholder as it comes into view.
-- Reads that draw the same part of the page, such as a list's search, its
-  headers and its Clear, or a picker's opening and its next page, are sent by
-  one scope: the scope around them gives its `$get` as `read` with
-  `n-let-read="$get"`, and an element inside it that holds its own URL asks
-  with `read(getUrl)`.
+- A part of the page that its own requests draw, such as a list with its
+  headers, its pager and its bulk actions, a library, a picker, an editor or a
+  history, is one scope, which gives its `$get` as `read` with
+  `n-let-read="$get"` and its `$post` as `write` with `n-let-write="$post"`.
+  An element inside it that holds its own URL asks through them, as
+  `read(getUrl)` or `write(postUrl, e)`. A search form gives `read` to its
+  Clear in the same way.
 - A form sends what the browser would: it is handed to `$post` as the event
   that submits it, or as the form itself.
 - An answer that sends the browser to another page, or replaces the page's URL,
@@ -38,9 +40,10 @@ no longer cut each other off.
 - What an element asks and what comes of it are in the element's markup.
 - A read is cancelled by a newer request from the same scope, so a search, an
   order or a page that is overtaken is not drawn; a write is never cancelled,
-  and the same write is not sent again while it is in flight.
-- A write, and a read that draws a part no other read draws, is sent from the
-  element's own scope, and cuts off nothing else.
+  and the same write is not sent again while it is in flight, as when a form is
+  submitted and its Save button clicked.
+- An element outside such a part sends from its own scope, and cuts off
+  nothing else.
 - An editor with unsaved changes asks before a move the server sends, as it
   asks before any other, unless the move is one the page asked for on purpose:
   the editor says with `n-on-fetchredirect.window` that a move the server sends

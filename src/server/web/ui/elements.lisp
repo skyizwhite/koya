@@ -46,7 +46,7 @@
 
 (defcomp ~pager (&key page pages href browse)
   (flet ((link (n)
-           (hsx (a :href (funcall href n) :n-scope t :data-get-url (funcall browse n) :n-on-click "koya.follow(e) && $get(getUrl)" :class "btn"
+           (hsx (a :href (funcall href n) :n-scope t :data-get-url (funcall browse n) :n-on-click "koya.follow(e) && read(getUrl)" :class "btn"
                    (if (< n page)
                        (hsx (<> (~icon :name :prev) "Previous"))
                        (hsx (<> "Next" (~icon :name :next))))))))

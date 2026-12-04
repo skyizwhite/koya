@@ -5,7 +5,7 @@
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-spec/server/web/pages/support
                 #:bound #:replaced-url #:searching #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
-                #:location #:setup-pages #:log-in #:asked-first)
+                #:location #:setup-pages #:log-in #:asked-first #:escaped)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-contents #:update-content)
@@ -49,9 +49,9 @@
       (ok (search "Page 2 of 2" body))
       (ok (search "Page filler 000" body))
       (ok (cl-ppcre:scan (format nil "<a href=\"/s/website/m/blog\" n-scope data-get-url=\"[^\"]+\" ~a"
-                                 (cl-ppcre:quote-meta-chars (bound "n-on-click" "koya.follow(e) && $get(getUrl)")))
+                                 (cl-ppcre:quote-meta-chars (bound "n-on-click" "koya.follow(e) && read(getUrl)")))
                          body)
-          "and back, to the list's own URL: page 1 is not a query, got in place as the link is followed"))
+          "and back, to the list's own URL: page 1 is not a query, got in place through the list as the link is followed"))
     (multiple-value-bind (status body) (request :get "/s/website/m/blog" :query "q=filler&status=draft&sort=title")
       (ok (= status 200))
       (ok (search "Page 1 of 2" body))
@@ -154,8 +154,8 @@
           (multiple-value-bind (status body) (request :get "/s/website/m/blog")
             (ok (= status 200))
             (ok (search "?sort=title" body) "every column offers its own order")
-            (ok (search "<form n-scope=\"koya.bulk($el)\" n-let-read=\"$get\">" body)
-                "the list reads one order at a time, a newer read cutting off an older one")
+            (ok (search "<div id=\"contents\" n-scope n-let-read=\"$get\" n-let-write=\"$post\">" body)
+                "the list reads one order or page at a time, a newer read cutting off an older one")
             (ok (cl-ppcre:scan "<a href=\"/s/website/m/blog\\?sort=title\" n-scope data-get-url=\"[^\"]+\" n-on-click=\"koya\\.follow\\(e\\) &amp;&amp; read\\(getUrl\\)\"" body)
                 "and a header gets its order in place through it")
             (ok (before-p body "Gamma" "Alpha") "newest created first until asked otherwise"))
@@ -377,7 +377,12 @@
               (ok (asked-first body (format nil "confirm-bulk-~a" op)
                                (bulk-contents :space "website" :model "blog" :op op
                                               :q "" :status "" :sort "" :page 1))
-                  (format nil "~a opens a dialog, and the dialog does it" op)))
+                  (format nil "~a opens a dialog, and the dialog does it" op))
+              (ok (search (format nil "data-post-url=\"~a\" n-on-click=\"write(postUrl, { id: chosen })\""
+                                  (escaped (bulk-contents :space "website" :model "blog" :op op
+                                                          :q "" :status "" :sort "" :page 1)))
+                          body)
+                  (format nil "~a posts the selection through the list, cutting off a read still on its way" op)))
             (ng (search "confirm(" body) "not the browser's own confirm")))
         (testing "publishing a selection publishes each of them"
           (multiple-value-bind (status body) (bulk "publish" (list one two))

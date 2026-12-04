@@ -36,8 +36,8 @@ constant of that scope instead.
 - An expression reads the server's strings as names, as `$post(postUrl, e)`,
   the same way in a handler, a binding and the call of a factory.
 - An element made a scope for its strings takes its own requests and its own
-  refs: a ref that a scope around it reads is not put inside it, and a read
-  that must cut off the reads of a scope around it is sent through that scope
+  refs: a ref that a scope around it reads is not put inside it, and a request
+  that must go as one of a scope around it is sent through that scope
   (`adr/2026-12-05-an-element-asks-with-get-and-post-written-on-it.md`).
 - A choice between fixed pieces of code, such as a factory called with `true`
   or `false`, is made by choosing between two strings in the source.

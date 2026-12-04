@@ -180,7 +180,7 @@
              (hsx (button :type "button" :class class
                           :commandfor dialog :command (and dialog "close")
                           :n-scope t :data-post-url (editor-action :space space :model model :id id :op op)
-                          :n-on-click "$post(postUrl, $refs.form)"
+                          :n-on-click "write(postUrl, $refs.form)"
                           :n-bind-disabled (and (equal op "save") "unchanged()")
                     (when icon (hsx (~icon :name icon)))
                     children))))
@@ -237,7 +237,7 @@
          (public-url (and published (expand-url-template (model-public-url model)
                                                          :id id :slug (slug-value model (content-published content))))))
     (hsx
-     (div :id "editor" :n-scope (if (or restoring original) "koya.editor($el, true)" "koya.editor($el, false)")
+     (div :id "editor" :n-scope (if (or restoring original) "koya.editor($el, true)" "koya.editor($el, false)") :n-let-write "$post"
           :n-on-fetchredirect.window "koya.leave()"
        (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 border-b border-line bg-base/95 px-4 py-3 backdrop-blur"
          (div :class "flex items-center justify-between gap-3"
@@ -283,7 +283,7 @@
        (when original (hsx (~duplicating :space space-name :model model :original original)))
        (form :id "editor-form" :class "space-y-6" :n-ref "form"
              :n-scope t :data-post-url (editor-action :space space-name :model model-name :id id :op "save")
-             :n-on-submit.prevent "$post(postUrl, e)"
+             :n-on-submit.prevent "write(postUrl, e)"
              :n-on-input "track()" :n-on-change "track()"
          (when content
            (hsx (input :type "hidden" :name "updated-at" :value (content-updated-at content))))

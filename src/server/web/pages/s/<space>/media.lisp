@@ -61,7 +61,7 @@
        (form :class "absolute right-1 top-1"
              :n-scope t :data-post-url (delete-media-action :space space :q (or search "") :page page)
              :data-confirm-text (delete-confirmation media references)
-             :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, e)"
+             :n-on-submit.prevent "confirm(confirmText) && write(postUrl, e)"
          (input :type "hidden" :name "id" :value id)
          (button :type "submit" :class "btn btn-danger btn-icon"
                  :disabled in-use
@@ -77,7 +77,7 @@
          (references (media-reference-counts space (mapcar #'media-id items)))
          (q (or search "")))
     (hsx
-     (div :id "library" :n-scope "koya.bulk($el)" :n-let-read "$get"
+     (div :id "library" :n-scope "koya.bulk($el)" :n-let-read "$get" :n-let-write "$post"
        (if (null items)
            (hsx (~empty-state (if (blank-p q) "No media yet. Upload an image above." "No file matches.")))
            (hsx
@@ -90,7 +90,7 @@
                 (form :id +bulk-form+
                       :n-scope t :data-post-url (delete-selected-media :space space :q q :page page)
                       :data-confirm-text "Delete the selected files? This cannot be undone."
-                      :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, { id: chosen })"
+                      :n-on-submit.prevent "confirm(confirmText) && write(postUrl, { id: chosen })"
                   (div :hidden t :n-bind-hidden "!count()" :class "flex flex-wrap items-center gap-2 text-sm"
                     (span :class "mr-1 text-muted" :n-bind-textcontent "`${count()} selected`" "0 selected")
                     (button :type "submit" :class "btn btn-danger" (~icon :name :delete) "Delete"))))
