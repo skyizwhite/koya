@@ -92,9 +92,13 @@
                       (dbi:do-sql connection "INSERT INTO schema_version (version, applied_at) VALUES (99, 'now')")
                    (dbi:disconnect connection)))
                (let ((code nil))
-                 (ok (search "version 99" (logged (lambda () (setf code (run-command '())))))
+                 (ok (search "version 99"
+                             (logged (lambda ()
+                                       (setf code (sb-thread:join-thread
+                                                   (sb-thread:make-thread (lambda () (run-command '())))
+                                                   :timeout 30 :default :still-serving)))))
                      "the refusal is logged")
-                 (ok (eql 1 code) "and it exits with 1"))
+                 (ok (eql 1 code) "and it exits with 1 rather than serving"))
                (ok (eql 0 (run-command (list "restore" backup)))
                    "and leaves the database to itself, so a backup can be put back"))
              (testing "a command it does not know, or one without its one directory, exits with 2"
