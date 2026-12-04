@@ -6,7 +6,7 @@
   (:import-from #:koya-server/infra/main
                 #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot
                 #:check-settings #:setting-error #:setting-error-problems
-                #:backup-refused #:backup-instance #:restore-instance)
+                #:backup-instance #:restore-instance)
   (:import-from #:koya-server/web/app #:app #:*app* #:install-routes)
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
   (:import-from #:koya-server/domain/totp #:totp)
@@ -98,19 +98,20 @@
   (restore-instance directory))
 
 (defun run-command (arguments)
-  (handler-case
-      (destructuring-bind (&optional command directory &rest more) arguments
-        (cond ((null command) (serve))
-              ((and (member command '("backup" "restore") :test #'equal) directory (null more))
-               (if (equal command "backup")
-                   (log-info :koya.backup "backed up to ~a" (backup directory))
-                   (log-info :koya.backup "restored from ~a" (restore directory)))
-               0)
-              (t (log-error :koya.server "usage: koya, koya backup <directory> or koya restore <directory>")
-                 2)))
-    (backup-refused (e)
-      (log-error :koya.backup "~a" e)
-      1)))
+  (destructuring-bind (&optional command directory &rest more) arguments
+    (cond ((null command) (serve))
+          ((and (member command '("backup" "restore") :test #'equal) directory (null more))
+           (handler-case
+               (progn
+                 (if (equal command "backup")
+                     (log-info :koya.backup "backed up to ~a" (backup directory))
+                     (log-info :koya.backup "restored from ~a" (restore directory)))
+                 0)
+             (error (e)
+               (log-error :koya.backup "~a" e)
+               1)))
+          (t (log-error :koya.server "usage: koya, koya backup <directory> or koya restore <directory>")
+             2))))
 
 (defun main ()
   (start-logging)

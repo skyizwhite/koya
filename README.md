@@ -230,8 +230,9 @@ docker exec koya koya backup /backups/2026-12-04
 
 The backup is a new directory holding `koya.db` and `media/`; keep it wherever
 your backups go. Take one before upgrading too, as migrations only go forward.
-To put one back, stop the server, restore into its volume, and start it again;
-`koya restore` refuses while a server has the database open:
+To put one back, stop the server, restore into its volume with the image it
+runs, and start it again; `koya restore` refuses while a server has the
+database open:
 
 ```sh
 docker stop koya

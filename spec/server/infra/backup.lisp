@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/infra/backup
   (:use #:cl #:rove)
-  (:import-from #:koya-server #:backup #:restore #:run-command)
+  (:import-from #:koya-server #:backup #:restore)
   (:import-from #:koya-server/infra/main #:open-store #:close-store #:backup-refused)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-spec/server/main #:with-env)
@@ -92,16 +92,70 @@
           "nor a file that is not koya's database")
       (ok (equal (space-names (db-file)) before) "and the database is left as it was"))))
 
-(deftest the-executable-backs-up-and-restores
+(defun failure (thunk)
+  (handler-case (progn (funcall thunk) nil)
+    (error (e) e)))
+
+(defun fresh-instance ()
+  (uiop:delete-directory-tree (under "data/") :validate t :if-does-not-exist :ignore)
+  (open-store (namestring (db-file)))
+  (create-space "kept")
+  (close-store)
+  (write-file (under "data/media/kept/a.png") "kept image"))
+
+(deftest a-backup-is-taken-and-put-back-from-a-database-path-given-relative
+  (let ((cwd (uiop:getcwd)))
+    (ensure-directories-exist *root*)
+    (unwind-protect
+         (with-env (("KOYA_DB_PATH" "./data/koya.db") ("KOYA_MEDIA_DIR" "./data/media"))
+           (uiop:chdir *root*)
+           (let ((*default-pathname-defaults* *root*))
+             (fresh-instance)
+             (backup "relative")
+             (open-store "./data/koya.db")
+             (create-space "later")
+             (close-store)
+             (restore "relative")
+             (ok (equal (space-names (db-file)) '("kept")))
+             (ok (equal (read-file (under "data/media/kept/a.png")) "kept image"))))
+      (uiop:chdir cwd))))
+
+(deftest there-is-nothing-to-back-up-without-a-database
+  (with-env (("KOYA_DB_PATH" (namestring (under "nowhere/koya.db")))
+             ("KOYA_MEDIA_DIR" (namestring (under "nowhere/media/"))))
+    (ok (search "there is no database" (or (refusal (lambda () (backup (under "backups/none/")))) "")))
+    (ng (probe-file (under "backups/none/")))))
+
+(deftest a-backup-that-fails-leaves-nothing-to-restore
+  (with-env (("KOYA_DB_PATH" (namestring (under "broken/koya.db")))
+             ("KOYA_MEDIA_DIR" (namestring (under "broken/media/"))))
+    (write-file (under "broken/koya.db") "not a database")
+    (ok (failure (lambda () (backup (under "backups/failed/")))))
+    (ng (probe-file (under "backups/failed/")) "no backup")
+    (ng (probe-file (under "backups/failed.partial/")) "and nothing half made")))
+
+(deftest a-restore-that-fails-leaves-the-instance-as-it-was
   (with-instance
+    (fresh-instance)
+    (backup (under "backups/good/"))
     (open-store (namestring (db-file)))
+    (create-space "later")
     (close-store)
-    (ok (eql 0 (run-command (list "backup" (namestring (under "backups/cli/"))))))
-    (ok (probe-file (under "backups/cli/koya.db")))
-    (ok (eql 0 (run-command (list "restore" (namestring (under "backups/cli/"))))))
-    (testing "a refusal is a failure"
-      (ok (eql 1 (run-command (list "backup" (namestring (under "backups/cli/")))))))
-    (testing "and so is a command it does not know, or one missing its directory"
-      (ok (eql 2 (run-command '("nope"))))
-      (ok (eql 2 (run-command '("backup"))))
-      (ok (eql 2 (run-command (list "restore" "a" "b")))))))
+    (write-file (under "data/media/later/b.png") "later image")
+    (write-file (under "data/media/.restoring") "in the way")
+    (ok (failure (lambda () (restore (under "backups/good/")))))
+    (ok (equal (space-names (db-file)) '("kept" "later")) "the database is the one it had")
+    (ok (equal (read-file (under "data/media/later/b.png")) "later image") "and so is the media")
+    (ng (probe-file (format nil "~a.restoring" (namestring (db-file)))) "and nothing staged is left")
+    (delete-file (under "data/media/.restoring"))))
+
+(deftest a-backup-is-neither-made-nor-restored-in-the-media-it-copies
+  (with-instance
+    (fresh-instance)
+    (ok (search "in or around the media" (or (refusal (lambda () (backup (under "data/media/inside/")))) "")))
+    (ng (probe-file (under "data/media/inside/")))
+    (backup (under "backups/kept/"))
+    (uiop:copy-file (under "backups/kept/koya.db") (ensure-directories-exist (under "data/media/copy/koya.db")))
+    (ensure-directories-exist (under "data/media/copy/media/"))
+    (ok (search "in or around the media" (or (refusal (lambda () (restore (under "data/media/copy/")))) "")))
+    (ok (equal (read-file (under "data/media/kept/a.png")) "kept image") "which is left as it was")))

@@ -1,6 +1,7 @@
 (defpackage #:koya-spec/server/main
   (:use #:cl #:rove)
-  (:import-from #:koya-server #:start #:stop)
+  (:import-from #:koya-server #:start #:stop #:run-command)
+  (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-server/infra/env #:setting-error #:server-workers #:archive-dir)
   (:import-from #:koya-spec/server/logs #:logged)
   (:export #:with-env))
@@ -68,3 +69,25 @@
         "even when the thread is slow to end, as it is while its queue is held, so that the image can be saved")
     (bt2:join-thread held)))
 
+
+(deftest the-executable-backs-up-and-restores
+  (let ((root (uiop:ensure-directory-pathname
+               (format nil "~a/koya-command-spec-~a-~a/" (or (uiop:getenv "TMPDIR") "/tmp")
+                       (get-universal-time) (random 1000000)))))
+    (unwind-protect
+         (with-env (("KOYA_DB_PATH" (namestring (merge-pathnames "data/koya.db" root)))
+                    ("KOYA_MEDIA_DIR" (namestring (merge-pathnames "data/media/" root))))
+           (open-store (namestring (merge-pathnames "data/koya.db" root)))
+           (close-store)
+           (let ((backup (namestring (merge-pathnames "backup/" root))))
+             (ok (eql 0 (run-command (list "backup" backup))))
+             (ok (probe-file (merge-pathnames "backup/koya.db" root)))
+             (ok (eql 0 (run-command (list "restore" backup))))
+             (testing "a refusal or a failure exits with 1"
+               (ok (eql 1 (run-command (list "backup" backup))))
+               (ok (eql 1 (run-command (list "restore" (namestring (merge-pathnames "nowhere/" root)))))))
+             (testing "a command it does not know, or one without its one directory, exits with 2"
+               (ok (eql 2 (run-command '("nope"))))
+               (ok (eql 2 (run-command '("backup"))))
+               (ok (eql 2 (run-command (list "restore" backup "more")))))))
+      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
