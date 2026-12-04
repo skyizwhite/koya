@@ -21,6 +21,7 @@ started on its own.
 ## Consequences
 
 - A commit whose spec fails publishes neither `edge` nor a release.
-- The suite runs once per commit, and a release waits for it.
+- The suite runs on every push to `master` and again on every `v*` tag, and a
+  release waits for its own run.
 - A tag pushed on a commit whose spec fails publishes nothing until a new tag
   is pushed on a fixed commit.
