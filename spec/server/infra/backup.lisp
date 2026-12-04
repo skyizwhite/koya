@@ -187,3 +187,19 @@
     (unwind-protect
          (ok (search "stop the server" (or (refusal (lambda () (restore (under "backups/linked/")))) "")))
       (close-store))))
+
+(deftest a-backup-a-newer-koya-took-is-not-put-back
+  (with-instance
+    (fresh-instance)
+    (backup (under "backups/newer/"))
+    (open-store (namestring (db-file)))
+    (create-space "later")
+    (close-store)
+    (let ((connection (connect :sqlite3 :database-name (namestring (under "backups/newer/koya.db")))))
+      (unwind-protect
+           (execute (prepare connection "INSERT INTO schema_version (version, applied_at) VALUES (99, 'now')"))
+        (disconnect connection)))
+    (let ((refusal (or (refusal (lambda () (restore (under "backups/newer/")))) "")))
+      (ok (search "version 99" refusal) "the backup's version is named")
+      (ok (search "knows up to" refusal) "and the newest this koya knows"))
+    (ok (equal (space-names (db-file)) '("kept" "later")) "and the database is left as it was")))

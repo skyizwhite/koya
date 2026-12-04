@@ -3,6 +3,7 @@
   (:import-from #:dbi #:connect #:disconnect #:do-sql #:prepare #:execute #:fetch)
   (:import-from #:koya-server/infra/env #:db-path #:media-dir)
   (:import-from #:koya-server/infra/db/lock #:call-with-store-to-itself)
+  (:import-from #:koya-server/infra/db/migrations #:known-version)
   (:export #:backup-refused
            #:backup-instance
            #:restore-instance))
@@ -68,6 +69,12 @@
                                  t))
     (error () nil)))
 
+(defun database-version (path)
+  (call-with-database path (lambda (connection)
+                             (or (getf (fetch (execute (prepare connection "SELECT MAX(version) AS version FROM schema_version")))
+                                       :|version|)
+                                 0))))
+
 (defun call-cleaning-up (thunk cleanup)
   (let ((done nil))
     (unwind-protect (multiple-value-prog1 (funcall thunk) (setf done t))
@@ -122,6 +129,10 @@
     (unless (and (probe-file backup-database) (uiop:directory-exists-p backup-media)
                  (koya-database-p backup-database))
       (refuse "~a is not a koya backup: it has no koya.db and media/ made by koya backup" (native directory)))
+    (let ((version (database-version backup-database)))
+      (when (> version (known-version))
+        (refuse "~a was taken by a newer koya: its database is at version ~a, and this koya knows up to ~a, so restore it with that koya"
+                (native directory) version (known-version))))
     (call-with-store-to-itself
      (db-path)
      (lambda ()
