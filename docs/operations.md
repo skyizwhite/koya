@@ -67,15 +67,16 @@ and a backup leaves it out.
 
 Read the notes of every [release](https://github.com/skyizwhite/koya/releases)
 since the one you run, not only the newest: what a release asks of you is in
-its own notes. From 0.5.0 on, each says under "Upgrading" which image tag to
-pull and whether it brings migrations, and its notes say whether a site or
+its own notes. From 0.5.0 on, each says under "Upgrading" whether it brings
+migrations, and most also name the image tag and say whether a site or
 koya-ts-sdk has to change.
 
 Take a backup first, into a directory on the host: one written anywhere else in
 the container is removed with it. The new image takes it from the running
 server's volume, so the server needs neither the backups directory mounted nor
-an image that has `koya backup`. Then stop and remove the old container and
-start the new image with the same options as before:
+an image that has `koya backup`; if the server sets `KOYA_DB_PATH` or
+`KOYA_MEDIA_DIR`, give the backup the same with `-e`. Then stop and remove the
+old container and start the new image with the same options as before:
 
 ```sh
 docker pull ghcr.io/skyizwhite/koya:X.Y.Z
@@ -85,10 +86,9 @@ docker stop koya && docker rm koya
 docker run -d --name koya … ghcr.io/skyizwhite/koya:X.Y.Z
 ```
 
-With compose, give the service the backups directory among its volumes, take
-the backup with `docker compose exec koya koya backup /backups/<name>` once it
-runs an image that has the command, change the tag, and run
-`docker compose up -d`.
+With compose, take the backup the same way, naming the service's container
+(`docker compose ps` shows it) after `--volumes-from`, then change the tag and
+run `docker compose up -d`.
 
 Migrations apply themselves when the server starts and only go forward, so do
 not start an older image on a database a newer one has opened. To go back, stop
