@@ -1,6 +1,5 @@
 (defpackage #:koya-server/infra/db/lock
   (:use #:cl)
-  (:import-from #:sb-posix)
   (:export #:share-store-lock
            #:release-store-lock
            #:call-with-store-to-itself))
@@ -20,23 +19,26 @@
 (defun open-lock (db-path)
   (let ((path (format nil "~a.lock" db-path)))
     (ensure-directories-exist path)
-    (sb-posix:open path (logior sb-posix:o-rdwr sb-posix:o-creat) #o600)))
+    (open path :direction :output :if-exists :append :if-does-not-exist :create)))
+
+(defun lock (stream operation)
+  (flock (sb-sys:fd-stream-fd stream) operation))
 
 (defun share-store-lock (db-path)
   (release-store-lock)
-  (let ((fd (open-lock db-path)))
-    (flock fd +lock-sh+)
-    (setf *held* fd)))
+  (let ((stream (open-lock db-path)))
+    (lock stream +lock-sh+)
+    (setf *held* stream)))
 
 (defun release-store-lock ()
   (when *held*
-    (sb-posix:close *held*)
+    (close *held*)
     (setf *held* nil)))
 
 (defun call-with-store-to-itself (db-path thunk otherwise)
-  (let ((fd (open-lock db-path)))
+  (let ((stream (open-lock db-path)))
     (unwind-protect
-         (if (flock fd (logior +lock-ex+ +lock-nb+))
+         (if (lock stream (logior +lock-ex+ +lock-nb+))
              (funcall thunk)
              (funcall otherwise))
-      (sb-posix:close fd))))
+      (close stream))))

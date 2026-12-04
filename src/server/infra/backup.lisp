@@ -1,6 +1,5 @@
 (defpackage #:koya-server/infra/backup
   (:use #:cl)
-  (:import-from #:sb-posix)
   (:import-from #:dbi #:connect #:disconnect #:do-sql #:prepare #:execute #:fetch)
   (:import-from #:koya-server/infra/env #:db-path #:media-dir)
   (:import-from #:koya-server/infra/db/lock #:call-with-store-to-itself)
@@ -52,7 +51,10 @@
     (copy-directory directory (merge-pathnames (format nil "~a/" (car (last (pathname-directory directory)))) to))))
 
 (defun move (from to)
-  (sb-posix:rename (native from) (native to)))
+  (unless (zerop (sb-alien:alien-funcall
+                  (sb-alien:extern-alien "rename" (function sb-alien:int sb-alien:c-string sb-alien:c-string))
+                  (native from) (native to)))
+    (error "could not move ~a to ~a" (native from) (native to))))
 
 (defun call-with-database (path function)
   (let ((connection (connect :sqlite3 :database-name (native path))))
