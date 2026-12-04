@@ -5,9 +5,9 @@
   (:import-from #:koya-server/domain/errors #:not-found)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/keys
-                #:create-delivery-key #:remove-delivery-key #:list-delivery-keys
+                #:create-delivery-key #:remove-delivery-key
                 #:create-management-key #:remove-management-key #:list-management-keys)
-  (:import-from #:koya-spec/server/threads #:at-once))
+  (:import-from #:koya-server/usecases/ports/keys #:delete-delivery-key #:delete-management-key))
 (in-package #:koya-spec/server/usecases/keys)
 
 (setup
@@ -19,15 +19,30 @@
 (teardown
   (disconnect-db))
 
-(deftest a-key-removed-at-once-is-removed-once
-  (dolist (kind (list (list #'create-delivery-key #'remove-delivery-key #'list-delivery-keys)
-                      (list #'create-management-key #'remove-management-key #'list-management-keys)))
-    (destructuring-bind (make remove listed) kind
-      (let* ((id (nth-value 1 (funcall make "site")))
-             (outcomes (at-once 4 (lambda () (funcall remove "site" id)))))
-        (ok (= 1 (count-if-not (lambda (o) (typep o 'error)) outcomes)) "one removal removes the key")
-        (ok (= 3 (count-if (lambda (o) (typep o 'not-found)) outcomes)) "the others find it gone")
-        (ok (null (funcall listed "site")))))))
+(defvar *before-delete* nil)
+
+(defun meanwhile ()
+  (let ((then *before-delete*))
+    (when then
+      (setf *before-delete* nil)
+      (bt2:join-thread (bt2:make-thread then)))))
+
+(defmethod delete-delivery-key :around ((space string) id)
+  (meanwhile)
+  (call-next-method))
+
+(defmethod delete-management-key :around ((space string) id)
+  (meanwhile)
+  (call-next-method))
+
+(deftest a-key-deleted-by-another-while-it-is-removed-is-not-found
+  (dolist (kind (list (list #'create-delivery-key #'remove-delivery-key #'delete-delivery-key)
+                      (list #'create-management-key #'remove-management-key #'delete-management-key)))
+    (destructuring-bind (make remove delete) kind
+      (let ((id (nth-value 1 (funcall make "site"))))
+        (setf *before-delete* (lambda () (funcall delete "site" id)))
+        (ok (signals (funcall remove "site" id) 'not-found)
+            "a removal that finds the key already deleted by another is not taken for the one that deleted it")))))
 
 (deftest a-key-is-removed-only-from-its-space
   (let ((id (nth-value 1 (create-management-key "other"))))
