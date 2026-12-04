@@ -12,6 +12,7 @@
   (:import-from #:koya-server/infra/db/sql #:sql #:fragment #:any-of)
   (:export #:migrate
            #:current-version
+           #:known-version
            #:newer-database))
 (in-package #:koya-server/infra/db/migrations)
 
@@ -312,9 +313,12 @@
              (format s "the database is at version ~a, and this koya knows up to ~a: a newer koya has opened it, so start that one, or restore a backup taken before with it"
                      (newer-database-version c) (newer-database-known c)))))
 
+(defun known-version ()
+  (reduce #'max *migrations* :key #'car))
+
 (defun refuse-a-newer-database ()
   (let ((version (current-version))
-        (known (reduce #'max *migrations* :key #'car)))
+        (known (known-version)))
     (when (> version known)
       (error 'newer-database :version version :known known))))
 

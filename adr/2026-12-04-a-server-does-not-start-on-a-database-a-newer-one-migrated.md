@@ -17,8 +17,10 @@ The server could have warned and gone on, or refused to start.
 
 A server refuses to start on a database whose version is newer than it knows.
 It logs the database's version and the newest it knows, writes nothing to the
-database, and the executable exits with 1. Going back after an upgrade is done
-by restoring a backup taken before it.
+database, and the executable exits with 1. `koya restore` likewise refuses a
+backup whose database is newer than it knows, before it replaces anything, so
+a mistaken restore does not leave an instance the server will not start.
+Going back after an upgrade is done by restoring a backup taken before it.
 
 ## Consequences
 
