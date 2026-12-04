@@ -44,9 +44,9 @@
                      (t "bg-line text-muted"))))
     (hsx (span :class (clsx "badge" class) status))))
 
-(defcomp ~pager (&key page pages href browse)
+(defcomp ~pager (&key page pages browse)
   (flet ((link (n)
-           (hsx (a :href (funcall href n) :data-get-url (funcall browse n) :n-on-click "koya.follow(e) && $get(getUrl)" :class "btn"
+           (hsx (button :type "button" :class "btn" :data-get-url (funcall browse n) :n-on-click "$get(getUrl)"
                    (if (< n page)
                        (hsx (<> (~icon :name :prev) "Previous"))
                        (hsx (<> "Next" (~icon :name :next))))))))

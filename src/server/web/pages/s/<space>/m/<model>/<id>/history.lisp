@@ -114,8 +114,8 @@
                    :before (and previous (revision-data previous))
                    :after (revision-data revision)))))))
 
-(defcomp ~tab (&key href browse active children)
-  (hsx (a :href href :data-get-url browse :n-on-click "koya.follow(e) && $get(getUrl)"
+(defcomp ~tab (&key browse active children)
+  (hsx (button :type "button" :data-get-url browse :n-on-click "$get(getUrl)"
           :class (clsx "border-b-2 px-3 py-2 text-sm"
                        (if active "border-accent font-medium text-fg" "border-transparent text-muted hover:text-fg"))
           children)))
@@ -149,13 +149,11 @@
     (hsx
      (div :id "revisions"
        (nav :class "mb-4 flex items-center gap-1 border-b border-line"
-         (~tab :href (history-url space model-name id)
-               :browse (browse-history :space space :model model-name :id id :view "" :page 1)
+         (~tab :browse (browse-history :space space :model model-name :id id :view "" :page 1)
                :active (not published-only)
                (format nil "All changes (~a)" total))
          (span :class "text-sm text-muted" :aria-hidden "true" "/")
-         (~tab :href (history-url space model-name id :published-only t)
-               :browse (browse-history :space space :model model-name :id id :view "published" :page 1)
+         (~tab :browse (browse-history :space space :model model-name :id id :view "published" :page 1)
                :active published-only
                (format nil "Published (~a)" (count-revisions space id :published-only t)))
          (when (plusp total)
@@ -168,7 +166,6 @@
                         :collect (hsx (~revision :space space :label label :model model :id id
                                                  :revision revision :previous previous))))))
        (~pager :page page :pages pages
-               :href (lambda (n) (history-url space model-name id :published-only published-only :page n))
                :browse (lambda (n) (browse-history :space space :model model-name :id id :view view :page n)))))))
 
 (defcomp ~history-page (&key space model content published-only page)

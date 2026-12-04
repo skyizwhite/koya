@@ -55,7 +55,7 @@
               :class "absolute left-1 top-1 z-10 h-4 w-4 cursor-pointer"
               :aria-label (format nil "Select ~a" (media-filename media)))
        (button :type "button" :class "block w-full cursor-zoom-in"
-               :data-get-url (preview-media :space space :id id :q (or search "") :page page) :n-on-click "koya.follow(e) && $get(getUrl)"
+               :data-get-url (preview-media :space space :id id :q (or search "") :page page) :n-on-click "$get(getUrl)"
                :title (media-filename media)
                :aria-label (format nil "Preview ~a" (media-filename media))
          (~thumb :media media))
@@ -100,7 +100,6 @@
                   (hsx (~media-card :space space :media media :search search :page page
                                     :references (gethash (media-id media) references 0))))))))
        (~pager :page page :pages pages
-               :href (lambda (n) (library-url space :search search :page n))
                :browse (lambda (n) (browse-media :space space :q q :page n)))))))
 
 (defcomp ~media-count (&key space search)

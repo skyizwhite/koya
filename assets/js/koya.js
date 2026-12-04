@@ -5,12 +5,6 @@
 
   const openPicker = (id, detail) => document.getElementById(id)?.dispatchEvent(new CustomEvent("openpicker", { detail }));
 
-  koya.follow = (event) => {
-    if (event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
-    event.preventDefault();
-    return true;
-  };
-
   const textOf = (html) => new DOMParser().parseFromString(html, "text/html").body.textContent.trim();
 
   const unreachable = () => document.getElementById("toast-failed")?.content.textContent.trim() ?? "";
