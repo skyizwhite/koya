@@ -1,6 +1,6 @@
 # An element asks with Nagi's $get and $post, written on it
 
-*2026-11-27, restating a decision of 2026-10-02*
+*2026-12-05, restating a decision of 2026-11-27*
 
 ## Context
 
@@ -12,9 +12,11 @@ and moves the browser or replaces its URL when an answer's headers say so.
 ## Decision
 
 - An element asks with `$get` or `$post` in one of its `n-on-*` attributes,
-  which `web/lib/binds` writes from the action's URL: a form on submit, a button
-  on click, a link as it is followed, a search as the typing stops, a
-  placeholder as it comes into view.
+  which `web/lib/binds` writes, with the action's URL in the element's
+  `data-get-url` or `data-post-url`
+  (`adr/2026-12-05-a-string-the-server-writes-is-a-data-attribute.md`): a form
+  on submit, a button on click, a link as it is followed, a search as the
+  typing stops, a placeholder as it comes into view.
 - A form sends what the browser would: it is handed to `$post` as the event
   that submits it, or as the form itself.
 - An answer that sends the browser to another page, or replaces the page's URL,

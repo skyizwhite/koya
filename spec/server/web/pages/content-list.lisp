@@ -4,7 +4,7 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-spec/server/web/pages/support
-                #:replaced-url #:searching #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
+                #:bound #:replaced-url #:searching #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
                 #:location #:setup-pages #:log-in #:asked-first)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
   (:import-from #:koya-server/usecases/ports/contents
@@ -48,7 +48,9 @@
       (ok (= status 200))
       (ok (search "Page 2 of 2" body))
       (ok (search "Page filler 000" body))
-      (ok (search "<a href=\"/s/website/m/blog\" data-get-url=" body)
+      (ok (cl-ppcre:scan (format nil "<a href=\"/s/website/m/blog\" data-get-url=\"[^\"]+\" ~a"
+                                 (cl-ppcre:quote-meta-chars (bound "n-on-click" (koya-server/web/lib/binds:follow))))
+                         body)
           "and back, to the list's own URL: page 1 is not a query"))
     (multiple-value-bind (status body) (request :get "/s/website/m/blog" :query "q=filler&status=draft&sort=title")
       (ok (= status 200))
