@@ -379,7 +379,8 @@
     (let ((keys (schema-keys "renamed-copy"))
           (data (content-draft (first (space-contents "renamed-copy")))))
       (ok (loop :for (key) :on data :by #'cddr :always (member key keys))
-          "a deploy to the source while it is copied comes before the copy or after it, never between its schema and its contents"))))
+          "a deploy to the source while it is copied comes before the copy or after it, never between its schema and its contents")))
+  (dolist (space '("renamed" "renamed-copy")) (remove-space space)))
 
 (deftest a-space-removed-while-it-is-duplicated-is-copied-whole
   (create-space "going")
@@ -387,4 +388,5 @@
   (create "going" (find-model "going" "note") (list :title "t" :body "b"))
   (duplicate-meanwhile "going" "going-copy" (lambda () (remove-space "going")))
   (ok (= 1 (length (space-contents "going-copy")))
-      "a source removed while it is copied is removed after the copy is made with its content"))
+      "a source removed while it is copied is removed after the copy is made with its content")
+  (remove-space "going-copy"))
