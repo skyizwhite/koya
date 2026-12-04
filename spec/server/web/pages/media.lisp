@@ -18,7 +18,8 @@
   (:import-from #:koya-server/usecases/media #:store-upload)
   (:import-from #:koya-server/usecases/contents #:create)
   (:import-from #:koya-server/usecases/schema #:resolve-model)
-  (:import-from #:babel #:string-to-octets))
+  (:import-from #:babel #:string-to-octets)
+  (:import-from #:koya-spec/server/reads #:reads-of))
 (in-package #:koya-spec/server/web/pages/media)
 
 (setup (setup-pages) (log-in))
@@ -280,6 +281,11 @@
       (ok (= status 404) "as for any action on a space that does not exist")
       (ok (search "Unknown space." body))
       (ok (search "id=\"media-picker-body\"" body) "said in the picker, which is all there is to put it in"))))
+
+(deftest the-picker-reads-its-space-once
+  (dolist (url (list (media-picker :space "website") (media-picker-search :space "website" :q "x")))
+    (ok (equal '("FIND-SPACE") (reads-of (lambda () (call-action :get url)) :of '(:find-space)))
+        "the space is looked up once, and the answer drawn with what was found")))
 
 (deftest the-preview-lists-what-uses-a-file
   (let ((id (media-id (store-upload "website" (png-bytes 1 1) :filename "used.png"))))

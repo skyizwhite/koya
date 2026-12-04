@@ -45,12 +45,16 @@
     (and space (find-space space) space)))
 
 (defaction media-picker :get (params)
-  (cond ((null (picker-space params)) (unknown-space))
-        (t (hsx (~picker-body :space (picker-space params) :search (param params "q"))))))
+  (let ((space (picker-space params)))
+    (if space
+        (hsx (~picker-body :space space :search (param params "q")))
+        (unknown-space))))
 
 (defaction media-picker-search :get (params)
-  (cond ((null (picker-space params)) (unknown-space))
-        (t (hsx (~picker-grid :space (picker-space params) :search (param params "q"))))))
+  (let ((space (picker-space params)))
+    (if space
+        (hsx (~picker-grid :space space :search (param params "q")))
+        (unknown-space))))
 
 (defaction media-picker-more :get (params)
   (let ((space (picker-space params)))
