@@ -230,16 +230,19 @@
 
 (defun deploy (name schema &key force)
   (check-deployable schema)
-  (let* ((space (existing-space name))
-         (before (load-schema space))
-         (changes (with-misfits space schema (changes-of space schema))))
-    (when (some (lambda (change) (getf change :misfits)) changes)
-      (fail 'conflict "Some contents do not fit the new schema; change them before deploying it"
-            :code "contents_do_not_fit" :details changes))
-    (when (and (destructive-changes-p changes) (not force))
-      (fail 'conflict "Schema deploy contains destructive changes; retry with force=true"
-            :code "destructive_changes" :details changes))
-    (store-schema space schema changes *actor*)
+  (multiple-value-bind (space before changes)
+      (with-transaction
+        (let* ((space (existing-space name))
+               (before (load-schema space))
+               (changes (with-misfits space schema (changes-of space schema))))
+          (when (some (lambda (change) (getf change :misfits)) changes)
+            (fail 'conflict "Some contents do not fit the new schema; change them before deploying it"
+                  :code "contents_do_not_fit" :details changes))
+          (when (and (destructive-changes-p changes) (not force))
+            (fail 'conflict "Schema deploy contains destructive changes; retry with force=true"
+                  :code "destructive_changes" :details changes))
+          (store-schema space schema changes *actor*)
+          (values space before changes)))
     (log-info :koya.schema "space ~a deployed a schema with ~a change~:p" space (length changes))
     (notify-deploy space before changes)
     changes))
