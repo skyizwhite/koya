@@ -16,7 +16,6 @@
                 #:space-webhook-secret #:set-webhook-secret)
   (:export #:create-delivery-key
            #:list-delivery-keys
-           #:delete-delivery-key
            #:remove-delivery-key
            #:space-for-delivery-key
            #:create-management-key
