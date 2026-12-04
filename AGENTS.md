@@ -82,6 +82,32 @@ the app rather than by calling handlers.
   them, and a symbol exported only for the server or a spec stays in its own
   package.
 
+## Release notes
+
+A release is tagged `vX.Y.Z` and named `koya X.Y.Z`. Its notes are written in
+English for whoever runs koya and the site that reads from it, and someone
+upgrading across several releases reads each one, so every release answers the
+same questions in the same place:
+
+1. An opening paragraph with no heading: what the release changes, in a
+   sentence or two. A release that fixes a security problem says so here.
+2. `## Upgrading`, always, with these three, each said even when the answer
+   is none:
+   - the image: "Pull `ghcr.io/skyizwhite/koya:X.Y.Z` (or `latest`).";
+   - the migrations, each by number with what it does to existing data, or
+     "There is no migration.";
+   - a site: whether its schema, its queries or its SDK have to change, naming
+     the koya-ts-sdk version it needs, or "A site needs no change, and
+     koya-ts-sdk stays at X.Y.Z."
+   What has to be done follows as numbered steps, in the order to do them,
+   each change that would break something starting with a sentence in bold.
+3. One section for each part that changed, in this order, leaving out the
+   parts that did not: `## Schema`, `## Admin UI`, `## Delivery and Admin API`,
+   `## Webhooks`, `## Lisp SDK`, `## Server`, `## Internals`. Each is a list of
+   what changed, as one who uses that part sees it, in the present tense. A
+   defect fixed goes in its part's section and says what was wrong. What
+   `docs/` already specifies is linked, not written again.
+
 ## Reviews
 
 A review checks a change and the code under review, which is what the change
