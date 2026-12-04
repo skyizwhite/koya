@@ -68,7 +68,8 @@ and a backup leaves it out.
 First read the notes of every
 [release](https://github.com/skyizwhite/koya/releases) since the one you run:
 each says what upgrading to it asks, such as a change to a site or to
-koya-ts-sdk. Then pull the new tag and start it on the same volume. Migrations
+koya-ts-sdk, and [compatibility.md](compatibility.md) says what a release
+keeps. Then pull the new tag and start it on the same volume. Migrations
 apply themselves when the server starts and only go forward. A server does not
 start on a database a newer one has migrated: it logs the versions and exits
 with 1. Releases before 0.26.0 do not check, so do not start one on it. To go

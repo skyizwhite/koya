@@ -195,6 +195,7 @@ in [docs/webhooks.md](docs/webhooks.md).
 | [docs/openapi.yaml](docs/openapi.yaml) | the delivery and admin APIs: queries, what comes back, errors, as an OpenAPI 3.1 document |
 | [docs/webhooks.md](docs/webhooks.md) | what a webhook is sent: events, payloads, delivery |
 | [docs/operations.md](docs/operations.md) | running the server: the image, its settings, logs, backups, upgrading |
+| [docs/compatibility.md](docs/compatibility.md) | what a release keeps working, and what it may change |
 | [Releases](https://github.com/skyizwhite/koya/releases) | what each release changes, and what to do to upgrade to it |
 
 ## License
