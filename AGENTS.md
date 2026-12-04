@@ -66,6 +66,9 @@ the app rather than by calling handlers.
 - Migrations are forward-only and apply themselves at startup. After adding one,
   run `(koya-server:write-schema-snapshot)` — a test fails while `schema.sql` is
   stale.
+- **Each file is a package**: `koya-core`, `koya-sdk`, `koya-server` and
+  `koya-spec` are package-inferred systems, so a file under `src/` or `spec/`
+  is a package and its `:import-from`s are its dependencies.
 - **The server depends inward**: `domain/` ← `usecases/` ← `infra/`, `web/`.
   A store keeps what a use case decided and decides nothing; a use case returns
   data and `web/` makes the JSON. `spec/server/layers.lisp` checks the
