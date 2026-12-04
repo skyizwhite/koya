@@ -4,7 +4,7 @@
   (:import-from #:koya-server/usecases/ports/contents #:space-contents #:contents-mentioning
                 #:find-contents-by-slug #:find-object-content)
   (:import-from #:koya-server/usecases/ports/media #:find-media #:find-media-by-ids)
-  (:import-from #:koya-server/usecases/ports/spaces #:load-schema)
+  (:import-from #:koya-server/usecases/ports/spaces #:load-schema #:find-space)
   (:export #:reads-of))
 (in-package #:koya-spec/server/reads)
 
@@ -52,6 +52,11 @@
 (defmethod load-schema :around (space-name)
   (declare (ignore space-name))
   (note :load-schema)
+  (call-next-method))
+
+(defmethod find-space :around (name)
+  (declare (ignore name))
+  (note :find-space)
   (call-next-method))
 
 (defmethod space-contents :around (space)
