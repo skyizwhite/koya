@@ -4,8 +4,8 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-spec/server/web/pages/support
-                #:replaced-url #:searching #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
-                #:location #:setup-pages #:log-in #:asked-first)
+                #:bound #:replaced-url #:searching #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
+                #:location #:setup-pages #:log-in #:asked-first #:escaped)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-contents #:update-content)
@@ -48,14 +48,18 @@
       (ok (= status 200))
       (ok (search "Page 2 of 2" body))
       (ok (search "Page filler 000" body))
-      (ok (search "<a href=\"/s/website/m/blog\" n-on-click=\"koya.follow(e) &amp;&amp; $get(" body)
-          "and back, to the list's own URL: page 1 is not a query"))
+      (ok (cl-ppcre:scan (format nil "<a href=\"/s/website/m/blog\" data-get-url=\"[^\"]+\" ~a"
+                                 (cl-ppcre:quote-meta-chars (bound "n-on-click" "koya.follow(e) && $get(getUrl)")))
+                         body)
+          "and back, to the list's own URL: page 1 is not a query, got in place as the link is followed"))
     (multiple-value-bind (status body) (request :get "/s/website/m/blog" :query "q=filler&status=draft&sort=title")
       (ok (= status 200))
       (ok (search "Page 1 of 2" body))
       (ok (search "href=\"/s/website/m/blog?q=filler&amp;status=draft&amp;sort=title&amp;page=2\"" body)
           "the next page keeps the search, the filter and the sort")
-      (ok (search "href=\"/s/website/m/blog?sort=title\"" body) "and Clear keeps only the sort"))
+      (ok (search "href=\"/s/website/m/blog?sort=title\"" body) "and Clear keeps only the sort")
+      (ok (cl-ppcre:scan "<a href=\"/s/website/m/blog\\?sort=title\" data-get-url=\"[^\"]+\" n-on-click=\"koya\\.follow\\(e\\) &amp;&amp; \\$get\\(getUrl\\)\"" body)
+          "and Clear is got in place"))
     (multiple-value-bind (status body headers) (request :get "/s/website/m/blog" :query "page=9")
       (declare (ignore body))
       (ok (= status 302) "a page past the end is the last page, not an empty one")
@@ -148,6 +152,8 @@
           (multiple-value-bind (status body) (request :get "/s/website/m/blog")
             (ok (= status 200))
             (ok (search "?sort=title" body) "every column offers its own order")
+            (ok (cl-ppcre:scan "<a href=\"/s/website/m/blog\\?sort=title\" data-get-url=\"[^\"]+\" n-on-click=\"koya\\.follow\\(e\\) &amp;&amp; \\$get\\(getUrl\\)\"" body)
+                "and a header gets its order in place")
             (ok (before-p body "Gamma" "Alpha") "newest created first until asked otherwise"))
           (multiple-value-bind (status body) (request :get "/s/website/m/blog" :query "sort=title")
             (ok (= status 200))
@@ -354,10 +360,12 @@
         (testing "the list offers a box per row and one for the page"
           (multiple-value-bind (status body) (request :get "/s/website/m/blog")
             (ok (= status 200))
-            (ok (search "<form n-scope=\"koya.bulk($el)\">" body) "the selection is the form's")
+            (let ((ids (nth-value 1 (cl-ppcre:scan-to-strings "<form n-scope=\"koya\\.bulk\\(JSON\\.parse\\(bulkIds\\)\\)\" data-bulk-ids=\"([^\"]*)\">" body))))
+              (ok (and ids (every (lambda (id) (search (format nil "&quot;~a&quot;" id) (aref ids 0))) (list one two three)))
+                  "the selection is the form's, out of the contents on the page"))
             (ok (search "n-bind-checked=\"all()\" n-bind-indeterminate=\"partly()\" n-on-change=\"pickAll($el.checked)\"" body)
                 "a box for the page")
-            (ok (search (format nil "name=\"id\" value=\"~a\" data-bulk-item n-bind-checked=\"picked($el.value)\" n-on-change=\"pick($el.value, $el.checked)\"" one) body)
+            (ok (search (format nil "name=\"id\" value=\"~a\" n-bind-checked=\"picked($el.value)\" n-on-change=\"pick($el.value, $el.checked)\"" one) body)
                 "each row carries its id")
             (ok (search "hidden n-bind-hidden=\"!count()\"" body) "the bar waits for a selection")
             (ok (< (search "</table>" body) (search "n-bind-hidden=\"!count()\"" body))
@@ -367,7 +375,12 @@
               (ok (asked-first body (format nil "confirm-bulk-~a" op)
                                (bulk-contents :space "website" :model "blog" :op op
                                               :q "" :status "" :sort "" :page 1))
-                  (format nil "~a opens a dialog, and the dialog does it" op)))
+                  (format nil "~a opens a dialog, and the dialog does it" op))
+              (ok (search (format nil "data-post-url=\"~a\" n-on-click=\"$post(postUrl, { id: chosen })\""
+                                  (escaped (bulk-contents :space "website" :model "blog" :op op
+                                                          :q "" :status "" :sort "" :page 1)))
+                          body)
+                  (format nil "~a posts the selection" op)))
             (ng (search "confirm(" body) "not the browser's own confirm")))
         (testing "publishing a selection publishes each of them"
           (multiple-value-bind (status body) (bulk "publish" (list one two))

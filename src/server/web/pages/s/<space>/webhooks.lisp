@@ -2,7 +2,6 @@
   (:use #:cl #:hsx)
   (:import-from #:koya-core/data #:blank-p)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/binds #:follow)
   (:import-from #:koya-core/schema
                 #:schema-models #:schema-webhooks #:model-name #:webhook-label)
   (:import-from #:koya-server/usecases/webhooks
@@ -66,7 +65,7 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p label model)
        (hsx (a :href (webhook-log-url space)
-               :n-on-click (follow (browse-deliveries :space space :clear "1"))
+               :data-get-url (browse-deliveries :space space :clear "1") :n-on-click "koya.follow(e) && $get(getUrl)"
                :class "btn"
               "Clear"))))))
 

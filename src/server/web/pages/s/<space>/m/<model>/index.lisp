@@ -1,5 +1,6 @@
 (defpackage #:koya-server/web/pages/s/<space>/m/<model>/index
   (:use #:cl #:hsx)
+  (:import-from #:koya-core/json #:to-json)
   (:import-from #:quri #:make-uri #:render-uri)
   (:import-from #:cl-ppcre #:regex-replace-all)
   (:import-from #:koya-core/schema
@@ -19,7 +20,6 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/binds #:follow #:post)
   (:import-from #:koya-server/usecases/listing
                 #:parse-sort #:content-page #:page-media #:count-contents #:find-object-content)
   (:import-from #:koya-server/usecases/held #:held-names #:held-entry)
@@ -121,7 +121,7 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p state)
        (hsx (a :href (list-url space model state :search-text nil :status nil :page 1)
-               :n-on-click (follow (browse-url space model state :search-text "" :status "" :page 1 :clear t))
+               :data-get-url (browse-url space model state :search-text "" :status "" :page 1 :clear t) :n-on-click "koya.follow(e) && $get(getUrl)"
                :class "btn"
               "Clear"))))))
 
@@ -155,7 +155,7 @@
      (th :class "py-2 pr-4 font-medium"
          :aria-sort (case direction (:asc "ascending") (:desc "descending"))
        (a :href (list-url space model state :sort-key next :page 1)
-          :n-on-click (follow (browse-url space model state :sort-key next :page 1))
+          :data-get-url (browse-url space model state :sort-key next :page 1) :n-on-click "koya.follow(e) && $get(getUrl)"
           :class (clsx "flex items-center gap-1 hover:text-fg" (column-width field))
          (if direction
              (hsx (span :class "shrink-0 text-accent" (~icon :name (if (eq direction :asc) :up :down))))
@@ -175,7 +175,7 @@
                               label))
                         (~confirm-dialog :id dialog :title title :message message
                           (button :type "button" :class class :commandfor dialog :command "close"
-                                  :n-on-click (post (url op) :data "{ id: chosen }")
+                                  :data-post-url (url op) :n-on-click "$post(postUrl, { id: chosen })"
                             (~icon :name icon) label)))))))
     (hsx
      (div :hidden t :n-bind-hidden "!count()"
@@ -226,7 +226,7 @@
            (hsx (~empty-state (cond ((not (blank-p search-text)) "Nothing matches this search.")
                                     ((not (blank-p status)) "No contents with this status.")
                                     (t "No contents yet."))))
-           (hsx (form :n-scope "koya.bulk($el)"
+           (hsx (form :n-scope "koya.bulk(JSON.parse(bulkIds))" :data-bulk-ids (to-json (map 'vector #'content-id contents))
                   (div :class "overflow-x-auto rounded-md border border-line bg-panel"
                     (table :class "w-full text-sm"
                       (thead (tr :class "border-b border-line text-left text-muted"
@@ -242,7 +242,7 @@
                         (loop :for content :in contents :collect
                           (hsx (tr :class (clsx "group relative transition hover:bg-base" +row-height+)
                                  (td :class "relative z-10 py-2 pl-4 pr-2"
-                                   (input :type "checkbox" :name "id" :value (content-id content) :data-bulk-item t
+                                   (input :type "checkbox" :name "id" :value (content-id content)
                                           :n-bind-checked "picked($el.value)" :n-on-change "pick($el.value, $el.checked)"
                                           :aria-label (format nil "Select ~a" (content-label content model))))
                                  (td :class "py-2 pr-4 whitespace-nowrap"

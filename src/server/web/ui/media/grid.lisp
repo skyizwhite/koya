@@ -4,7 +4,6 @@
                 #:media-id #:media-filename #:media-width #:media-height #:media-alt)
   (:import-from #:koya-server/web/lib/presenters #:media-url)
   (:import-from #:koya-server/web/ui/elements #:~empty-state)
-  (:import-from #:koya-server/web/lib/binds #:ask)
   (:export #:~media-grid
            #:~pick-cards
            #:~thumb
@@ -34,7 +33,7 @@
              :data-pick-url (media-url media :absolute nil)
              :data-pick-alt (media-alt media)
              :data-pick-name (media-filename media)
-             :n-on-click "pick($el)" :n-bind-class.ring-2 "has($el.dataset.pickId)" :n-bind-ariapressed "many ? String(has($el.dataset.pickId)) : null"
+             :n-on-click "pick({ id: pickId, url: pickUrl, alt: pickAlt, name: pickName })" :n-bind-class.ring-2 "has(pickId)" :n-bind-ariapressed "many ? String(has(pickId)) : null"
        (~thumb :media media)
        (div :class "truncate" :title (media-filename media) (media-filename media))
        (div :class "text-muted" (dimensions media))))))
@@ -44,7 +43,7 @@
    (<> (loop :for media :in items :collect (hsx (~pick-card :media media)))
        (when more
          (hsx (li :id more :class "col-span-full py-2 text-center text-xs text-muted"
-                  :n-on-init "koya.reveal(e)" :n-on-revealed (ask more)
+                  :data-get-url more :n-on-init "koya.reveal(e)" :n-on-revealed "$get(getUrl)"
                 "Loading…"))))))
 
 (defcomp ~media-grid (&key items more)

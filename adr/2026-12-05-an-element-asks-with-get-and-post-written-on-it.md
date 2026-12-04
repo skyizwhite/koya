@@ -1,6 +1,6 @@
 # An element asks with Nagi's $get and $post, written on it
 
-*2026-11-27, restating a decision of 2026-10-02*
+*2026-12-05, restating a decision of 2026-11-27*
 
 ## Context
 
@@ -9,12 +9,18 @@ element that asks, or by Nagi's `$get` and `$post`, written on it. Nagi sends a
 form, with its files, when it is handed the form or the event that submits it,
 and moves the browser or replaces its URL when an answer's headers say so.
 
+This was decided on 2026-11-27 with the action's URL written into the handler
+by `web/lib/binds`. The URL is now a `data-*` attribute of the element, which
+the handler names
+(`adr/2026-12-05-a-string-the-server-writes-is-a-data-attribute-read-by-name.md`).
+
 ## Decision
 
 - An element asks with `$get` or `$post` in one of its `n-on-*` attributes,
-  which `web/lib/binds` writes from the action's URL: a form on submit, a button
-  on click, a link as it is followed, a search as the typing stops, a
-  placeholder as it comes into view.
+  with the action's URL in its own `data-get-url` or `data-post-url`: a form on
+  submit, a button on click, a link as it is followed, a placeholder as it
+  comes into view. A search form asks as the typing stops through its scope,
+  `koya.search()`, with the URL in the form's `data-search-url`.
 - A form sends what the browser would: it is handed to `$post` as the event
   that submits it, or as the form itself.
 - An answer that sends the browser to another page, or replaces the page's URL,
