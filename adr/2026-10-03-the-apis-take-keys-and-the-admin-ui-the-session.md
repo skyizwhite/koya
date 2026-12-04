@@ -23,4 +23,4 @@ what a cookie brings: a page elsewhere writing through the owner's browser.
   is named by the key's label.
 - No browser sends a key on its own, so the admin API needs no defence against
   cross-site writes, and does not check where a write comes from.
-- `/admin/api/me` describes the key: the space it reaches and the version.
+- `/admin/api/v1/me` describes the key: the space it reaches and the version.

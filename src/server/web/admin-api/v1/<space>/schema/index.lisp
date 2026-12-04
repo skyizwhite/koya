@@ -1,4 +1,4 @@
-(defpackage #:koya-server/web/admin-api/<space>/schema/index
+(defpackage #:koya-server/web/admin-api/v1/<space>/schema/index
   (:use #:cl)
   (:import-from #:koya-core/schema-json #:schema->jobject #:jobject->schema)
   (:import-from #:koya-core/json #:jobject)
@@ -8,7 +8,7 @@
   (:import-from #:koya-server/web/lib/presenters #:changes->jarray)
   (:import-from #:koya-server/usecases/schema #:space-schema #:deploy)
   (:export #:@get #:@put))
-(in-package #:koya-server/web/admin-api/<space>/schema/index)
+(in-package #:koya-server/web/admin-api/v1/<space>/schema/index)
 
 (defun @get (params)
   (schema->jobject (space-schema (path-param params :space))))

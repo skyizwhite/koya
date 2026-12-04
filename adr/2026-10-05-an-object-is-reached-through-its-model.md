@@ -11,7 +11,7 @@ could only make the object once, so a second create had to be refused.
 ## Decision
 
 - An object is reached at its model's address, with no id: the admin API reads
-  it at `GET /admin/api/{space}/objects/{model}`, saves a draft with `PATCH`
+  it at `GET /admin/api/v1/{space}/objects/{model}`, saves a draft with `PATCH`
   there, and has `publish`, `unpublish`, `discard-draft` and `draft-key` under
   it. The delivery API reads it at `GET /api/v1/{space}/objects/{model}`.
 - It is not created. The first draft saved, or the first publish with data,

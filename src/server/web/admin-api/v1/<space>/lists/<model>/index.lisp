@@ -1,4 +1,4 @@
-(defpackage #:koya-server/web/admin-api/<space>/lists/<model>/index
+(defpackage #:koya-server/web/admin-api/v1/<space>/lists/<model>/index
   (:use #:cl)
   (:import-from #:koya-core/json #:jobject #:json-null)
   (:import-from #:koya-server/web/lib/http #:read-json-body #:body-field #:fail-api #:set-response-status #:body-data)
@@ -8,7 +8,7 @@
   (:import-from #:koya-server/web/lib/presenters #:admin-content->jobject)
   (:import-from #:koya-server/web/lib/route #:with-route-model)
   (:export #:@get #:@post))
-(in-package #:koya-server/web/admin-api/<space>/lists/<model>/index)
+(in-package #:koya-server/web/admin-api/v1/<space>/lists/<model>/index)
 
 (defun @get (params)
   (with-route-model (space model :list) params

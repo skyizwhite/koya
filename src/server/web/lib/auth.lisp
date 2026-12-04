@@ -62,7 +62,7 @@
   (remove "" (uiop:split-string (or path "") :separator "/") :test #'string=))
 
 (defun space-path-p (space path)
-  (let ((segments (path-segments path)))
+  (let ((segments (rest (path-segments path))))
     (cond ((equal segments '("me")) t)
           ((null segments) nil)
           (t (string= (first segments) space)))))

@@ -55,24 +55,24 @@
     (ng (allowed "https://evil.example" "https://cms.example.com/" "cms.example.com") "Origin wins over Referer")))
 
 (deftest admin-auth
-  (multiple-value-bind (status json) (request :get "/admin/api/me")
+  (multiple-value-bind (status json) (request :get "/admin/api/v1/me")
     (ok (= status 401))
     (ok (string= (jget json "error" "code") "unauthorized")))
-  (multiple-value-bind (status) (request :get "/admin/api/me" :headers '(("authorization" . "Bearer wrong")))
+  (multiple-value-bind (status) (request :get "/admin/api/v1/me" :headers '(("authorization" . "Bearer wrong")))
     (ok (= status 401)))
-  (multiple-value-bind (status) (request :get "/admin/api/me" :headers `(("authorization" . ,(format nil "Bearer ~a" *secret*))))
+  (multiple-value-bind (status) (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" *secret*))))
     (ok (= status 401) "the owner secret logs into the UI; it is not a management key"))
-  (multiple-value-bind (status) (request :get "/admin/api/me" :headers '(("authorization" . "Bearer 鍵")))
+  (multiple-value-bind (status) (request :get "/admin/api/v1/me" :headers '(("authorization" . "Bearer 鍵")))
     (ok (= status 401) "a token that is not even ASCII is just wrong, not an error"))
   (multiple-value-bind (status) (request :get "/api/v1/website/lists/blog" :headers '(("x-koya-delivery-key" . "鍵")))
     (ok (= status 401)))
-  (multiple-value-bind (status json) (admin :get "/admin/api/me")
+  (multiple-value-bind (status json) (admin :get "/admin/api/v1/me")
     (ok (= status 200))
     (ok (string= (jget json "space") "website") "a management key says which space it may reach")
     (ok (equal (sort (jkeys json) #'string<) '("space" "version"))))
   (testing "the key decides, wherever the request comes from"
     (multiple-value-bind (status)
-        (request :post "/admin/api/website/schema/plan" :body (jobject "koyaSchema" 1 "models" #())
+        (request :post "/admin/api/v1/website/schema/plan" :body (jobject "koyaSchema" 1 "models" #())
                  :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*)) ("origin" . "https://elsewhere.example")))
       (ok (= status 200) "a write from another origin, as a key sends no cookie to forge"))))
 
@@ -142,11 +142,11 @@
       (ok (string= (getf headers :access-control-allow-origin) "*") "errors too, so the page sees why")))
   (testing "the admin API stays same-origin"
     (destructuring-bind (status headers body)
-        (raw-request :options "/admin/api/me" '(("origin" . "https://example.com") ("access-control-request-method" . "GET")))
+        (raw-request :options "/admin/api/v1/me" '(("origin" . "https://example.com") ("access-control-request-method" . "GET")))
       (declare (ignore status body))
       (ng (getf headers :access-control-allow-origin)))
     (destructuring-bind (status headers body)
-        (raw-request :get "/admin/api/me" `(("origin" . "https://example.com")
+        (raw-request :get "/admin/api/v1/me" `(("origin" . "https://example.com")
                                             ("authorization" . ,(format nil "Bearer ~a" *management-key*))))
       (declare (ignore body))
       (ok (= status 200))
@@ -154,31 +154,36 @@
 
 (deftest a-key-outside-its-space
   (multiple-value-bind (status json)
-      (request :post "/admin/api/other/schema/plan" :body (jobject "koyaSchema" 1)
+      (request :post "/admin/api/v1/other/schema/plan" :body (jobject "koyaSchema" 1)
                :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*))
                           ("origin" . "https://evil.example")))
     (ok (= status 403))
     (ok (search "only reaches space website" (jget json "error" "message"))
         "its space is checked before its origin"))
-  (ok (= 403 (admin :get "/admin/api")) "the prefix itself names no space"))
+  (ok (= 403 (admin :get "/admin/api/v1")) "the prefix itself names no space"))
+
+(deftest the-admin-api-is-reached-through-its-version
+  (ok (= 403 (admin :get "/admin/api/website/schema")) "a path without the version names no space where the space is read")
+  (ok (= 403 (admin :get "/admin/api/me")) "nor does me without it")
+  (ok (= 403 (admin :get "/admin/api/v2/other/schema")) "another version still reads the space after it"))
 
 (deftest a-space-takes-any-name
   (create-space "me")
   (let ((key (create-management-key "me" :label "test")))
     (multiple-value-bind (status json)
-        (request :get "/admin/api/me/schema" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))
+        (request :get "/admin/api/v1/me/schema" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))
       (ok (= status 200) "a space named after a route still has its own")
       (ok (jget json "koyaSchema")))
     (multiple-value-bind (status json)
-        (request :get "/admin/api/me" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))
+        (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))
       (ok (= status 200))
       (ok (string= (jget json "space") "me") "and the route is still the route"))))
 
 (deftest trailing-slashes-on-the-apis
-  (multiple-value-bind (status json raw) (admin :get "/admin/api/me/")
+  (multiple-value-bind (status json raw) (admin :get "/admin/api/v1/me/")
     (declare (ignore json raw))
     (ok (= status 301) "the admin API is sent to its URL"))
-  (ok (= 401 (request :get "/admin/api/me/")) "but not without a key: nothing is said of what is there")
+  (ok (= 401 (request :get "/admin/api/v1/me/")) "but not without a key: nothing is said of what is there")
   (destructuring-bind (status headers body) (funcall (app) (list :request-method :get :script-name "" :path-info "/api/v1/website/lists/blog/"
                                                              :query-string "limit=1" :request-uri "/api/v1/website/lists/blog/?limit=1"
                                                              :server-name "localhost" :server-port 3000 :server-protocol :http/1.1

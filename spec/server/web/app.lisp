@@ -117,9 +117,9 @@
           "the delivery API answers JSON")
       (ok (equal (content-type #'request :get "/api/v1/website/lists/nope" :headers delivery) (list 404 json))
           "and so does an error it answers")
-      (ok (equal (content-type #'request :get "/admin/api/website/keys" :headers management) (list 200 json))
+      (ok (equal (content-type #'request :get "/admin/api/v1/website/keys" :headers management) (list 200 json))
           "the admin API answers JSON")
-      (ok (equal (content-type #'request :post "/admin/api/website/keys" :json "{\"label\": 1}" :headers management)
+      (ok (equal (content-type #'request :post "/admin/api/v1/website/keys" :json "{\"label\": 1}" :headers management)
                  (list 400 json))
           "and so does an error it answers"))))
 
@@ -180,7 +180,7 @@
         (management `(("authorization" . ,(format nil "Bearer ~a" (create-management-key "website"))))))
     (dolist (case (list (list "/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png" nil)
                         (list "/api/v1/website/lists/blog" delivery)
-                        (list "/admin/api/website/schema" management)
+                        (list "/admin/api/v1/website/schema" management)
                         (list "/assets/icon.svg" nil)
                         (list "/health" nil)))
       (destructuring-bind (path headers) case

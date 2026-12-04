@@ -29,7 +29,7 @@
   (let ((id nil))
     (testing "upload"
       (multiple-value-bind (status json)
-          (admin-upload "/admin/api/website/media" (list (list "alt" "Cover art")
+          (admin-upload "/admin/api/v1/website/media" (list (list "alt" "Cover art")
                                                          (list "file" "cover.png" "image/png" (png-bytes 3 2))))
         (ok (= status 201))
         (let ((media (aref (jget json "media") 0)))
@@ -51,21 +51,21 @@
         (ok (= status 404) "only space/id.ext shapes are served"))
       (ok (= 404 (request :get "/media/website/Abcdefghijkl.png")) "nor an id of another shape"))
     (testing "list, search, detail, alt"
-      (multiple-value-bind (status json) (admin :get "/admin/api/website/media")
+      (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/media")
         (ok (= status 200))
         (ok (= (jget json "totalCount") 1)))
-      (multiple-value-bind (status json) (admin :get "/admin/api/website/media" :query "q=nomatch")
+      (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/media" :query "q=nomatch")
         (ok (= status 200))
         (ok (= (jget json "totalCount") 0)))
-      (multiple-value-bind (status json) (admin :get (format nil "/admin/api/website/media/~a" id))
+      (multiple-value-bind (status json) (admin :get (format nil "/admin/api/v1/website/media/~a" id))
         (ok (= status 200))
         (ok (= (jget json "references") 0)))
-      (multiple-value-bind (status json) (admin :patch (format nil "/admin/api/website/media/~a" id) :body (jobject "alt" "New alt"))
+      (multiple-value-bind (status json) (admin :patch (format nil "/admin/api/v1/website/media/~a" id) :body (jobject "alt" "New alt"))
         (ok (= status 200))
         (ok (string= (jget json "alt") "New alt"))))
     (testing "a :media field expands in the delivery API"
       (multiple-value-bind (status json)
-          (admin :post "/admin/api/website/lists/blog"
+          (admin :post "/admin/api/v1/website/lists/blog"
                  :body (jobject "data" (jobject "title" "With cover" "cover" id) "publish" t))
         (ok (= status 201))
         (let ((post-id (jget json "id")))
@@ -74,29 +74,29 @@
             (ok (string= (jget json "cover" "id") id))
             (ok (string= (jget json "cover" "alt") "New alt"))
             (ok (search "/media/website/" (jget json "cover" "url"))))
-          (multiple-value-bind (status json) (admin :get (format nil "/admin/api/website/media/~a" id))
+          (multiple-value-bind (status json) (admin :get (format nil "/admin/api/v1/website/media/~a" id))
             (ok (= status 200))
             (ok (= (jget json "references") 1) "the content is counted as a reference"))
-          (multiple-value-bind (status json) (admin :get (format nil "/admin/api/website/lists/blog/~a" post-id))
+          (multiple-value-bind (status json) (admin :get (format nil "/admin/api/v1/website/lists/blog/~a" post-id))
             (ok (= status 200))
             (ok (string= (jget json "published" "cover") id) "the admin API keeps the id"))
           (testing "a file in use cannot be deleted"
-            (multiple-value-bind (status json) (admin :delete (format nil "/admin/api/website/media/~a" id))
+            (multiple-value-bind (status json) (admin :delete (format nil "/admin/api/v1/website/media/~a" id))
               (ok (= status 409))
               (ok (string= (jget json "error" "code") "in_use"))
               (ok (search "1 content" (jget json "error" "message"))))
             (multiple-value-bind (status) (request :get (format nil "/media/website/~a.png" id))
               (ok (= status 200) "file still there")))
           (testing "once nothing uses it, it goes"
-            (admin :delete (format nil "/admin/api/website/lists/blog/~a" post-id))
-            (multiple-value-bind (status json) (admin :delete (format nil "/admin/api/website/media/~a" id))
+            (admin :delete (format nil "/admin/api/v1/website/lists/blog/~a" post-id))
+            (multiple-value-bind (status json) (admin :delete (format nil "/admin/api/v1/website/media/~a" id))
               (ok (= status 200))
               (ok (eq (jget json "deleted") t)))
             (multiple-value-bind (status) (request :get (format nil "/media/website/~a.png" id))
               (ok (= status 404) "file gone"))))))
     (testing "richtext media paths are absolute in the delivery API"
       (multiple-value-bind (status json)
-          (admin :post "/admin/api/website/lists/blog"
+          (admin :post "/admin/api/v1/website/lists/blog"
                  :body (jobject "data" (jobject "title" "Inline image"
                                                 "body" "<p><img src=\"/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png\"></p>")
                                 "publish" t))
@@ -104,18 +104,18 @@
         (multiple-value-bind (status json) (delivery (format nil "/api/v1/website/lists/blog/~a" (jget json "id")))
           (ok (= status 200))
           (ok (search "src=\"http://localhost:3000/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png\"" (jget json "body"))))
-        (multiple-value-bind (status json) (admin :get (format nil "/admin/api/website/lists/blog/~a" (jget json "id")))
+        (multiple-value-bind (status json) (admin :get (format nil "/admin/api/v1/website/lists/blog/~a" (jget json "id")))
           (ok (= status 200))
           (ok (search "src=\"/media/website/" (jget json "published" "body")) "stored and admin-visible as a path"))))
     (testing "rejections"
       (multiple-value-bind (status json)
-          (admin-upload "/admin/api/website/media" (list (list "file" "notes.txt" "text/plain" (string-to-octets "hello"))))
+          (admin-upload "/admin/api/v1/website/media" (list (list "file" "notes.txt" "text/plain" (string-to-octets "hello"))))
         (ok (= status 422))
         (ok (string= (jget json "error" "code") "unsupported_type")))
-      (multiple-value-bind (status json) (admin-upload "/admin/api/website/media" (list (list "alt" "no file")))
+      (multiple-value-bind (status json) (admin-upload "/admin/api/v1/website/media" (list (list "alt" "no file")))
         (ok (= status 400))
         (ok (string= (jget json "error" "code") "bad_request")))
-      (multiple-value-bind (status) (admin-upload "/admin/api/other/media" (list (list "file" "a.png" "image/png" (png-bytes))))
+      (multiple-value-bind (status) (admin-upload "/admin/api/v1/other/media" (list (list "file" "a.png" "image/png" (png-bytes))))
         (ok (= status 403) "a key of another space is refused before the route is reached")))))
 
 (deftest media-inside-a-custom-field
@@ -124,12 +124,12 @@
                                                                                   (make-field :note :richtext))))
                              :models (list (make-model "blog" :list (list (make-field :title :text)
                                                                           (make-field :card :custom :custom-field "card"))))))
-    (let* ((id (jget (aref (jget (nth-value 1 (admin-upload "/admin/api/website/media"
+    (let* ((id (jget (aref (jget (nth-value 1 (admin-upload "/admin/api/v1/website/media"
                                                             (list (list "file" "inside.png" "image/png" (png-bytes 2 2)))))
                                  "media")
                            0)
                      "id"))
-           (post (jget (nth-value 1 (admin :post "/admin/api/website/lists/blog"
+           (post (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog"
                                            :body (jobject "data" (jobject "title" "Inside"
                                                                           "card" (jobject "photo" id
                                                                                           "note" "<p><img src=\"/media/website/x.png\"></p>"))
@@ -140,11 +140,11 @@
         (ok (search "/media/website/" (jget json "card" "photo" "url")) "media inside is expanded")
         (ok (search "src=\"http://localhost:3000/media/website/x.png\"" (jget json "card" "note"))
             "and rich text inside has its media paths made absolute"))
-      (ok (= (jget (nth-value 1 (admin :get (format nil "/admin/api/website/media/~a" id))) "references") 1)
+      (ok (= (jget (nth-value 1 (admin :get (format nil "/admin/api/v1/website/media/~a" id))) "references") 1)
           "it counts as a use")
-      (ok (= 409 (admin :delete (format nil "/admin/api/website/media/~a" id))) "so it is not deleted")
-      (admin :delete (format nil "/admin/api/website/lists/blog/~a" post))
-      (admin :delete (format nil "/admin/api/website/media/~a" id)))))
+      (ok (= 409 (admin :delete (format nil "/admin/api/v1/website/media/~a" id))) "so it is not deleted")
+      (admin :delete (format nil "/admin/api/v1/website/lists/blog/~a" post))
+      (admin :delete (format nil "/admin/api/v1/website/media/~a" id)))))
 
 (deftest media-in-a-row
   (with-schema ("website"
@@ -152,12 +152,12 @@
                                                                                      (make-field :note :richtext))))
                              :models (list (make-model "blog" :list (list (make-field :title :text)
                                                                           (make-field :rows :repeater :custom-fields '(gallery)))))))
-    (let* ((id (jget (aref (jget (nth-value 1 (admin-upload "/admin/api/website/media"
+    (let* ((id (jget (aref (jget (nth-value 1 (admin-upload "/admin/api/v1/website/media"
                                                             (list (list "file" "row.png" "image/png" (png-bytes 2 2)))))
                                  "media")
                            0)
                      "id"))
-           (post (jget (nth-value 1 (admin :post "/admin/api/website/lists/blog"
+           (post (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog"
                                            :body (jobject "data" (jobject "title" "Rows"
                                                                           "rows" (vector (jobject "fieldId" "gallery" "photo" id
                                                                                                   "note" "<p><img src=\"/media/website/y.png\"></p>")))
@@ -169,7 +169,7 @@
           (ok (search "/media/website/" (jget row "photo" "url")) "media in a row is expanded")
           (ok (search "src=\"http://localhost:3000/media/website/y.png\"" (jget row "note"))
               "and rich text in a row has its media paths made absolute")))
-      (ok (= (jget (nth-value 1 (admin :get (format nil "/admin/api/website/media/~a" id))) "references") 1)
+      (ok (= (jget (nth-value 1 (admin :get (format nil "/admin/api/v1/website/media/~a" id))) "references") 1)
           "it counts as a use")
-      (admin :delete (format nil "/admin/api/website/lists/blog/~a" post))
-      (admin :delete (format nil "/admin/api/website/media/~a" id)))))
+      (admin :delete (format nil "/admin/api/v1/website/lists/blog/~a" post))
+      (admin :delete (format nil "/admin/api/v1/website/media/~a" id)))))

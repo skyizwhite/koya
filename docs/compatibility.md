@@ -27,7 +27,7 @@ says what upgrading to it asks. There is no other changelog.
 
 **For a site:**
 
-- the delivery API, `/api/v1/…`, and the admin API, `/admin/api/…`: their
+- the delivery API, `/api/v1/…`, and the admin API, `/admin/api/v1/…`: their
   paths, parameters, request bodies, answers, status codes and error codes, as
   [openapi.yaml](openapi.yaml) specifies them, and the headers their keys go
   in;
