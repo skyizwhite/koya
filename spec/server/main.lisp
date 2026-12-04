@@ -75,7 +75,8 @@
                        (get-universal-time) (random 1000000)))))
     (unwind-protect
          (with-env (("KOYA_DB_PATH" (namestring (merge-pathnames "data/koya.db" root)))
-                    ("KOYA_MEDIA_DIR" (namestring (merge-pathnames "data/media/" root))))
+                    ("KOYA_MEDIA_DIR" (namestring (merge-pathnames "data/media/" root)))
+                    ("KOYA_BASE_URL" "https://cms.example.com") ("KOYA_PORT" "3100") ("KOYA_WORKERS" "1"))
            (open-store (namestring (merge-pathnames "data/koya.db" root)))
            (close-store)
            (let ((backup (namestring (merge-pathnames "backup/" root))))
@@ -85,6 +86,21 @@
              (testing "a refusal or a failure exits with 1"
                (ok (eql 1 (run-command (list "backup" backup))))
                (ok (eql 1 (run-command (list "restore" (namestring (merge-pathnames "nowhere/" root)))))))
+             (testing "a database a newer koya migrated is not served"
+               (let ((connection (dbi:connect :sqlite3 :database-name (namestring (merge-pathnames "data/koya.db" root)))))
+                 (unwind-protect
+                      (dbi:do-sql connection "INSERT INTO schema_version (version, applied_at) VALUES (99, 'now')")
+                   (dbi:disconnect connection)))
+               (let ((code nil))
+                 (ok (search "version 99"
+                             (logged (lambda ()
+                                       (setf code (sb-thread:join-thread
+                                                   (sb-thread:make-thread (lambda () (run-command '())))
+                                                   :timeout 30 :default :still-serving)))))
+                     "the refusal is logged")
+                 (ok (eql 1 code) "and it exits with 1 rather than serving"))
+               (ok (eql 0 (run-command (list "restore" backup)))
+                   "and leaves the database to itself, so a backup can be put back"))
              (testing "a command it does not know, or one without its one directory, exits with 2"
                (ok (eql 2 (run-command '("nope"))))
                (ok (eql 2 (run-command '("backup"))))

@@ -3,7 +3,7 @@
   (:use #:cl)
   (:import-from #:koya-server/infra/env
                 #:db-path #:server-port #:server-workers #:check-settings #:setting-error #:setting-error-problems)
-  (:import-from #:koya-server/infra/db/main #:open-store #:close-store #:write-snapshot)
+  (:import-from #:koya-server/infra/db/main #:open-store #:close-store #:write-snapshot #:newer-database)
   (:import-from #:koya-server/infra/media-files)
   (:import-from #:koya-server/infra/webhook-sender)
   (:import-from #:koya-server/infra/archives)
@@ -16,6 +16,7 @@
            #:server-workers
            #:open-store
            #:close-store
+           #:newer-database
            #:write-snapshot
            #:backup-refused
            #:backup-instance

@@ -4,7 +4,7 @@
   (:import-from #:clack)
   (:import-from #:ironclad)
   (:import-from #:koya-server/infra/main
-                #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot
+                #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot #:newer-database
                 #:check-settings #:setting-error #:setting-error-problems
                 #:backup-instance #:restore-instance)
   (:import-from #:koya-server/web/app #:app #:*app* #:install-routes)
@@ -82,7 +82,10 @@
       (dolist (problem (setting-error-problems e))
         (log-error :koya.server "~a" problem))
       (return-from serve 1)))
-  (open-store (db-path))
+  (handler-case (open-store (db-path))
+    (newer-database (e)
+      (log-error :koya.server "~a" e)
+      (return-from serve 1)))
   (warn-about-a-short-secret)
   (log-info :koya.server "server starting on 0.0.0.0:~a with ~a workers" (server-port) (server-workers))
   (clack:clackup (app) :server :woo :address "0.0.0.0" :port (server-port) :worker-num (server-workers)

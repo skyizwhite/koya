@@ -68,10 +68,11 @@ First read the notes of every
 [release](https://github.com/skyizwhite/koya/releases) since the one you run:
 each says what upgrading to it asks, such as a change to a site or to
 koya-ts-sdk. Then pull the new tag and start it on the same volume. Migrations
-apply themselves when the server starts and only go forward, so do not start an
-older image on a database a newer one has opened; to go back, restore a
-[backup](#data-and-backups) taken before with `koya restore` from the newer
-image, then start the older one.
+apply themselves when the server starts and only go forward. A server does not
+start on a database a newer one has migrated: it logs the versions and exits
+with 1. Releases before 0.26.0 do not check, so do not start one on it. To go
+back, restore a [backup](#data-and-backups) taken before with `koya restore`
+from the newer image, then start the older one.
 
 ## Moving a space
 

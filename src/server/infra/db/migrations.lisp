@@ -11,7 +11,8 @@
   (:import-from #:koya-server/infra/db/contents #:json-column #:text-column)
   (:import-from #:koya-server/infra/db/sql #:sql #:fragment #:any-of)
   (:export #:migrate
-           #:current-version))
+           #:current-version
+           #:newer-database))
 (in-package #:koya-server/infra/db/migrations)
 
 (defparameter *migrations*
@@ -304,7 +305,21 @@
       (error "Migration ~a leaves rows whose foreign keys point nowhere" version))
     (exec "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)" version (now-iso))))
 
+(define-condition newer-database (error)
+  ((version :initarg :version :reader newer-database-version)
+   (known :initarg :known :reader newer-database-known))
+  (:report (lambda (c s)
+             (format s "the database is at version ~a, and this koya knows up to ~a: a newer koya has opened it, so start that one, or restore a backup taken before with it"
+                     (newer-database-version c) (newer-database-known c)))))
+
+(defun refuse-a-newer-database ()
+  (let ((version (current-version))
+        (known (reduce #'max *migrations* :key #'car)))
+    (when (> version known)
+      (error 'newer-database :version version :known known))))
+
 (defun migrate ()
+  (refuse-a-newer-database)
   (let ((applied '()))
     (loop :for (version . statements) :in *migrations*
           :for keys-off := (eq (first statements) :foreign-keys-off)
