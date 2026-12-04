@@ -1,4 +1,4 @@
-(defpackage #:koya-server/web/admin-api/<space>/schema/plan
+(defpackage #:koya-server/web/admin-api/v1/<space>/schema/plan
   (:use #:cl)
   (:import-from #:koya-core/schema-json #:jobject->schema)
   (:import-from #:koya-core/diff #:destructive-changes-p)
@@ -7,7 +7,7 @@
   (:import-from #:koya-server/web/lib/http #:read-json-body #:path-param)
   (:import-from #:koya-server/usecases/schema #:plan)
   (:export #:@post))
-(in-package #:koya-server/web/admin-api/<space>/schema/plan)
+(in-package #:koya-server/web/admin-api/v1/<space>/schema/plan)
 
 (defun @post (params)
   (let ((changes (plan (path-param params :space) (jobject->schema (read-json-body)))))

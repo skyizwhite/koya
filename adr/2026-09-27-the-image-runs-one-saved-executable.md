@@ -21,7 +21,7 @@ An image that is the build environment holds SBCL, Quicklisp and every source,
 - An image starts serving in about a second.
 - Whatever a library resolves when it loads is resolved on the build stage, so
   it must not name a place only that stage has. `domain/timezone` reads the
-  system's `/usr/share/zoneinfo`, and `/admin/api/me` reads the version when it
+  system's `/usr/share/zoneinfo`, and `/admin/api/v1/me` reads the version when it
   loads instead of asking ASDF.
 - A `.env` is read when the server loads, and `.dockerignore` keeps it out of
   the build, so the image takes its settings from the environment.

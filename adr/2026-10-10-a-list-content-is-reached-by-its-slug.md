@@ -22,7 +22,7 @@ A slug is a second key of a list content, beside its id.
   The check is the one `unique` made, against the other contents' published
   data and drafts, a blank slug left out.
 - A content is read by its slug at `GET /api/v1/{space}/lists/{model}/slugs/{slug}`,
-  and read, saved and deleted at `/admin/api/{space}/lists/{model}/slugs/{slug}`.
+  and read, saved and deleted at `/admin/api/v1/{space}/lists/{model}/slugs/{slug}`.
   The id stays the key of everything else: publishing, references, the history,
   webhooks, the admin UI's URLs.
 - The delivery API finds a content by its published slug, and with the

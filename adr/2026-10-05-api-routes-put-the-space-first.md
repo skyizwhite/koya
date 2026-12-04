@@ -9,15 +9,15 @@ order reads from the outside in. The delivery API was `/api/v1/{space}/…`, whi
 the admin API put the resource first, `/admin/api/{resource}/{space}/…`, so that
 a space named after a resource could not collide with it. A space name collides
 only with a route that names no space and has the same shape as a space's
-route; the admin API has one such route, `/admin/api/me`, and no route of a
+route; the admin API has one such route, `/admin/api/v1/me`, and no route of a
 space is a single segment.
 
 ## Decision
 
-Both APIs name the space first: `/api/v1/{space}/…` and `/admin/api/{space}/…`,
-as in `/admin/api/{space}/schema`, `/admin/api/{space}/keys` and
-`/admin/api/{space}/media`. A route that names no space is a single segment, as
-`/admin/api/me` is.
+Both APIs name the space first: `/api/v1/{space}/…` and `/admin/api/v1/{space}/…`,
+as in `/admin/api/v1/{space}/schema`, `/admin/api/v1/{space}/keys` and
+`/admin/api/v1/{space}/media`. A route that names no space is a single segment, as
+`/admin/api/v1/me` is.
 
 ## Consequences
 

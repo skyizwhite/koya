@@ -135,7 +135,7 @@ what comes back is not HTTP. KOYA-UNREACHABLE-CAUSE is the condition underneath.
                   (getf misfit :version) (getf misfit :message))))))
 
 (defun schema-path (space &optional action)
-  (format nil "/admin/api/~a/schema~@[/~a~]" (space-name space) action))
+  (format nil "/admin/api/v1/~a/schema~@[/~a~]" (space-name space) action))
 
 (defun plan (&key space (schema (current-schema)) (stream *standard-output*))
   "Show what DEPLOY would change in SPACE. Returns the list of changes."
@@ -196,7 +196,7 @@ names them, e.g. :include \"tags\" or :include '(\"tags\" \"author.avatar\")."
   (jvalue->lisp (request :get (delivery-path space "objects" model) :query query :auth :delivery)))
 
 (defun admin-path (space kind model &optional id action)
-  (format nil "/admin/api/~a/~a/~(~a~)~@[/~a~]~@[/~a~]" (space-name space) kind model id action))
+  (format nil "/admin/api/v1/~a/~a/~(~a~)~@[/~a~]~@[/~a~]" (space-name space) kind model id action))
 
 (defun list-path (space model &optional id action)
   (admin-path space "lists" model id action))
@@ -287,24 +287,24 @@ object when it has none yet. PUBLISHED-AT overrides the publish date."
 
 (defun create-delivery-key (&key space (label ""))
   "Create a delivery key for SPACE. Returns (values key id); it is shown only once."
-  (let ((response (request :post (format nil "/admin/api/~a/keys" (space-name space))
+  (let ((response (request :post (format nil "/admin/api/v1/~a/keys" (space-name space))
                            :body (jobject "label" label) :auth :management)))
     (values (jget response "key") (jget response "id"))))
 
 (defun list-delivery-keys (&key space)
   "The delivery keys of SPACE, without their plaintext."
-  (jvalue->lisp (jget (request :get (format nil "/admin/api/~a/keys" (space-name space)) :auth :management) "keys")))
+  (jvalue->lisp (jget (request :get (format nil "/admin/api/v1/~a/keys" (space-name space)) :auth :management) "keys")))
 
 (defun webhook-secret (&key space)
   "The secret the server sends as X-KOYA-WEBHOOK-KEY for SPACE's webhooks."
-  (jget (request :get (format nil "/admin/api/~a/keys" (space-name space)) :auth :management) "webhookSecret"))
+  (jget (request :get (format nil "/admin/api/v1/~a/keys" (space-name space)) :auth :management) "webhookSecret"))
 
 (defun delete-delivery-key (id &key space)
   "Revoke the delivery key ID of SPACE."
-  (jvalue->lisp (request :delete (format nil "/admin/api/~a/keys/~a" (space-name space) id) :auth :management)))
+  (jvalue->lisp (request :delete (format nil "/admin/api/v1/~a/keys/~a" (space-name space) id) :auth :management)))
 
 (defun media-path (space &optional id)
-  (format nil "/admin/api/~a/media~@[/~a~]" (space-name space) id))
+  (format nil "/admin/api/v1/~a/media~@[/~a~]" (space-name space) id))
 
 (defun list-media (&key space search (limit 60) (offset 0))
   "Media of SPACE, newest first: (:media (...) :total-count n :offset :limit). SEARCH matches file names."

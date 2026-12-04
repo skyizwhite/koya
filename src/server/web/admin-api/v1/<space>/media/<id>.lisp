@@ -1,4 +1,4 @@
-(defpackage #:koya-server/web/admin-api/<space>/media/<id>
+(defpackage #:koya-server/web/admin-api/v1/<space>/media/<id>
   (:use #:cl)
   (:import-from #:koya-core/json #:jobject)
   (:import-from #:koya-server/web/lib/http #:path-param #:read-json-body #:body-field #:fail-api)
@@ -8,7 +8,7 @@
   (:import-from #:koya-server/domain/media #:media-space #:media-id)
   (:import-from #:koya-server/usecases/spaces #:resolve-space)
   (:export #:@get #:@patch #:@delete))
-(in-package #:koya-server/web/admin-api/<space>/media/<id>)
+(in-package #:koya-server/web/admin-api/v1/<space>/media/<id>)
 
 (defun require-media (params)
   (let ((space (resolve-space (path-param params :space))))

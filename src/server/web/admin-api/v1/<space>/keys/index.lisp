@@ -1,4 +1,4 @@
-(defpackage #:koya-server/web/admin-api/<space>/keys/index
+(defpackage #:koya-server/web/admin-api/v1/<space>/keys/index
   (:use #:cl)
   (:import-from #:koya-core/json #:jobject)
   (:import-from #:koya-server/web/lib/http #:path-param #:read-json-body #:body-field #:set-response-status #:fail-api)
@@ -7,7 +7,7 @@
   (:import-from #:koya-server/domain/key #:key-id #:key-label #:key-created-at)
   (:import-from #:koya-server/usecases/spaces #:resolve-space)
   (:export #:@get #:@post))
-(in-package #:koya-server/web/admin-api/<space>/keys/index)
+(in-package #:koya-server/web/admin-api/v1/<space>/keys/index)
 
 (defun key->jobject (key)
   (jobject "id" (key-id key) "label" (key-label key) "createdAt" (key-created-at key)))

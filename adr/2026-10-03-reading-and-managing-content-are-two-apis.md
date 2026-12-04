@@ -10,7 +10,7 @@ callers: a site's front end reads, a site's build and its author write.
 ## Decision
 
 - The delivery API (`/api/v1`) is read-only and takes a delivery key.
-- The admin API (`/admin/api`) manages the schema, contents, keys and media, and
+- The admin API (`/admin/api/v1`) manages the schema, contents, keys and media, and
   takes a management key.
 
 ## Consequences

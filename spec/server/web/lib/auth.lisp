@@ -68,16 +68,16 @@
     (ng (public-p "/%ff") "nor one that does not decode as UTF-8")))
 
 (deftest the-admin-api-is-called-with-a-key-not-the-session
-  (ok (= 401 (request :get "/admin/api/me")) "the owner's session does not reach it")
-  (ok (= 401 (request :post "/admin/api/website/schema/plan" :json "{\"koyaSchema\":1}"
+  (ok (= 401 (request :get "/admin/api/v1/me")) "the owner's session does not reach it")
+  (ok (= 401 (request :post "/admin/api/v1/website/schema/plan" :json "{\"koyaSchema\":1}"
                       :headers '(("origin" . "http://localhost:3000")))))
   (create-space "elsewhere")
   (let ((key (create-management-key "elsewhere" :label "k")))
     (multiple-value-bind (status body)
-        (request :get "/admin/api/me" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))
+        (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))
       (ok (= status 200) "with the session and a key of another space, the key decides")
       (ok (search "\"space\":\"elsewhere\"" body)))
-    (ng (search "lack.session" (or (getf (nth-value 2 (request :get "/admin/api/me" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))) :set-cookie) ""))
+    (ng (search "lack.session" (or (getf (nth-value 2 (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))) :set-cookie) ""))
         "and it is sent no cookie")))
 
 (deftest what-an-action-refuses

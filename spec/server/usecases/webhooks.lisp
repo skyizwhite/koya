@@ -42,7 +42,7 @@
                                      (make-model "about" :object (list (make-field :body :richtext)))))))
     (with-schema ("website" with-hooks)
       (flet ((sent () (mapcar (lambda (w) (list (first w) (jget (second w) "event"))) (reverse *webhooks*))))
-        (multiple-value-bind (status json) (admin :post "/admin/api/website/lists/blog" :body (jobject "data" (jobject "title" "Draft")))
+        (multiple-value-bind (status json) (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Draft")))
           (ok (= status 201))
           (ok (equal (sent) '(("https://example.com/hook" "draft") ("https://example.com/preview" "draft")))
               "a draft save reaches the space's hook and the one narrowed to blog, as draft")
@@ -50,48 +50,48 @@
           (ok (null (jget (second (first *webhooks*)) "type")) "the old type key is gone")
           (let ((id (jget json "id")))
             (setf *webhooks* '())
-            (admin :patch (format nil "/admin/api/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Draft 2")))
+            (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Draft 2")))
             (ok (equal (sent) '(("https://example.com/hook" "draft") ("https://example.com/preview" "draft"))) "so does a draft update")
             (ok (zerop (count-revisions "website" id)) "blog keeps no history, and each write is sent all the same")
             (setf *webhooks* '())
-            (admin :post (format nil "/admin/api/website/lists/blog/~a/publish" id))
+            (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/publish" id))
             (ok (equal (sent) '(("https://example.com/hook" "publish") ("https://example.com/preview" "publish"))))
             (setf *webhooks* '())
-            (admin :post (format nil "/admin/api/website/lists/blog/~a/unpublish" id))
+            (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/unpublish" id))
             (ok (equal (sent) '(("https://example.com/hook" "unpublish") ("https://example.com/preview" "unpublish"))))
             (setf *webhooks* '())
-            (admin :post (format nil "/admin/api/website/lists/blog/~a/publish" id))
+            (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/publish" id))
             (setf *webhooks* '())
-            (admin :post (format nil "/admin/api/website/lists/blog/~a/discard-draft" id))
+            (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/discard-draft" id))
             (ok (null (sent)) "discarding with no draft records nothing and sends nothing")
-            (admin :patch (format nil "/admin/api/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Draft 3")))
+            (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Draft 3")))
             (setf *webhooks* '())
-            (admin :post (format nil "/admin/api/website/lists/blog/~a/discard-draft" id))
+            (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/discard-draft" id))
             (ok (equal (sent) '(("https://example.com/hook" "discard") ("https://example.com/preview" "discard")))
                 "discarding a draft is sent as discard")
             (ok (string= (jget (second (first *webhooks*)) "contents" "old" "title") "Draft 3") "old is the draft thrown away")
             (ok (string= (jget (second (first *webhooks*)) "contents" "new" "title") "Draft 2") "new is the published data it falls back to")
-            (admin :patch (format nil "/admin/api/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Draft 4")))
+            (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Draft 4")))
             (setf *webhooks* '())
-            (admin :patch (format nil "/admin/api/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Draft 2")))
+            (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Draft 2")))
             (ok (equal (sent) '(("https://example.com/hook" "discard") ("https://example.com/preview" "discard")))
                 "saving the published data again drops the draft, and is sent as discard too")
             (setf *webhooks* '())
-            (admin :delete (format nil "/admin/api/website/lists/blog/~a" id))
+            (admin :delete (format nil "/admin/api/v1/website/lists/blog/~a" id))
             (ok (equal (sent) '(("https://example.com/hook" "delete") ("https://example.com/preview" "delete"))))))
         (testing "a model the :only leaves out gets only the space's own hook"
           (setf *webhooks* '())
-          (let ((id (jget (nth-value 1 (admin :post "/admin/api/website/lists/tag"
+          (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/tag"
                                               :body (jobject "data" (jobject "name" "lisp")))) "id")))
             (ok (equal (sent) '(("https://example.com/hook" "draft"))))
-            (admin :delete (format nil "/admin/api/website/lists/tag/~a" id))))))))
+            (admin :delete (format nil "/admin/api/v1/website/lists/tag/~a" id))))))))
 
 (deftest delete-published-webhook
   (let ((post-id nil))
-    (multiple-value-bind (status json) (admin :post "/admin/api/website/lists/blog" :body (jobject "data" (jobject "title" "Bye") "publish" t))
+    (multiple-value-bind (status json) (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Bye") "publish" t))
       (ok (= status 201))
       (setf post-id (jget json "id")))
-    (multiple-value-bind (status json) (admin :delete (format nil "/admin/api/website/lists/blog/~a" post-id))
+    (multiple-value-bind (status json) (admin :delete (format nil "/admin/api/v1/website/lists/blog/~a" post-id))
       (ok (= status 200))
       (ok (eq (jget json "deleted") t)))
     (ok (equal (webhook-events) '("publish" "delete")))
@@ -103,10 +103,10 @@
           "delete webhook carries the space secret"))))
 
 (deftest delete-draft-webhook
-  (let ((id (jget (nth-value 1 (admin :post "/admin/api/website/lists/blog" :body (jobject "data" (jobject "title" "Never out"))))
+  (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Never out"))))
                   "id")))
     (setf *webhooks* '())
-    (ok (= 200 (admin :delete (format nil "/admin/api/website/lists/blog/~a" id))))
+    (ok (= 200 (admin :delete (format nil "/admin/api/v1/website/lists/blog/~a" id))))
     (ok (equal (webhook-events) '("discard")) "deleting a content never published changes only a draft, so it is sent as discard")
     (let ((hook (first *webhooks*)))
       (ok (string= (jget (second hook) "id") id))
@@ -116,7 +116,7 @@
 (deftest webhook-delivery-log
   (testing "what the receiver answered is kept"
     (multiple-value-bind (status json)
-        (admin :post "/admin/api/website/lists/blog" :body (jobject "data" (jobject "title" "Logged") "publish" t))
+        (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Logged") "publish" t))
       (ok (= status 201))
       (let ((deliveries (list-deliveries "website")))
         (ok (= (length deliveries) 1) "one hook, one call")
@@ -138,7 +138,7 @@
                                (declare (ignore url payload headers))
                                (incf calls)
                                (values 500 "revalidation failed" nil))))
-      (let ((log (logged (lambda () (admin :post "/admin/api/website/lists/blog"
+      (let ((log (logged (lambda () (admin :post "/admin/api/v1/website/lists/blog"
                                            :body (jobject "data" (jobject "title" "Refused") "publish" t))))))
         (ok (search "[WARN ] <KOYA.WEBHOOK>: webhook hook of website failed on publish: answered 500" log))
         (ng (search "example.com" log) "a webhook's URL, which can hold a token, is never logged"))
@@ -154,7 +154,7 @@
                                (declare (ignore payload headers))
                                (incf calls)
                                (error "connection refused by ~a" url))))
-      (let ((log (logged (lambda () (admin :post "/admin/api/website/lists/blog"
+      (let ((log (logged (lambda () (admin :post "/admin/api/v1/website/lists/blog"
                                            :body (jobject "data" (jobject "title" "Unreachable") "publish" t))))))
         (ok (search "[WARN ] <KOYA.WEBHOOK>: webhook hook of website failed on publish: no answer" log))
         (ng (search "example.com" log) "nor what the failure says, which can name it"))
@@ -166,7 +166,7 @@
   (testing "a delivery that cannot be recorded is logged as an error"
     (exec "ALTER TABLE webhook_deliveries RENAME TO webhook_deliveries_away")
     (unwind-protect
-         (let ((log (logged (lambda () (admin :post "/admin/api/website/lists/blog"
+         (let ((log (logged (lambda () (admin :post "/admin/api/v1/website/lists/blog"
                                               :body (jobject "data" (jobject "title" "Unrecorded") "publish" t))))))
            (ok (search "[ERROR] <KOYA.WEBHOOK>: the call of webhook hook of website could not be recorded" log)))
       (exec "ALTER TABLE webhook_deliveries_away RENAME TO webhook_deliveries")))
@@ -175,7 +175,7 @@
     (let ((*webhook-sender* (lambda (url payload headers)
                               (declare (ignore url payload headers))
                               (values 200 (make-string (* 4 +max-response-chars+) :initial-element #\x) nil))))
-      (admin :post "/admin/api/website/lists/blog" :body (jobject "data" (jobject "title" "Chatty") "publish" t)))
+      (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Chatty") "publish" t)))
     (let ((d (first (list-deliveries "website"))))
       (ok (< (length (delivery-response d)) (* 2 +max-response-chars+)) "stored clipped, not whole")
       (ok (search "characters in all" (delivery-response d)) "and says it was clipped"))
@@ -211,7 +211,7 @@
                                        (if *redirect*
                                            (values 302 "" nil *redirect*)
                                            (values 200 "what the receiver said" nil)))))
-               (admin :post "/admin/api/website/lists/blog"
+               (admin :post "/admin/api/v1/website/lists/blog"
                       :body (jobject "data" (jobject "title" (format nil "Post ~a to ~a" posts url)) "publish" t)))
              (first (list-deliveries "website"))))
       (unwind-protect
@@ -261,13 +261,13 @@
     (with-schema ("website"
                   (make-schema :webhooks (list (make-webhook "hook" "https://example.com/hook"))
                                :models (list (make-model "blog" :list (list (make-field :title :text))))))
-      (let ((id (jget (nth-value 1 (admin :post "/admin/api/website/lists/blog"
+      (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog"
                                           :body (jobject "data" (jobject "title" "One"))))
                       "id")))
-        (admin :post (format nil "/admin/api/website/lists/blog/~a/publish" id))
-        (admin :post (format nil "/admin/api/website/lists/blog/~a/unpublish" id))
-        (admin :post (format nil "/admin/api/website/lists/blog/~a/publish" id))
-        (admin :delete (format nil "/admin/api/website/lists/blog/~a" id)))
+        (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/publish" id))
+        (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/unpublish" id))
+        (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/publish" id))
+        (admin :delete (format nil "/admin/api/v1/website/lists/blog/~a" id)))
       (ok (equal (mapcar #'first (reverse inside)) '("draft" "publish" "unpublish" "publish" "delete")))
       (ok (notany #'second inside) "none of them from inside the transaction that made the change"))))
 
@@ -286,7 +286,7 @@
                                                                    (make-field :content :richtext :was :body)
                                                                    (make-field :featured :boolean :default t)))
                                                  (make-model "about" :object (list (make-field :body :richtext)))))))
-        (ok (= 200 (admin :put "/admin/api/website/schema" :body (schema->jobject deployed) :query "force=true")))
+        (ok (= 200 (admin :put "/admin/api/v1/website/schema" :body (schema->jobject deployed) :query "force=true")))
         (flet ((sent (model) (remove-if-not (lambda (w) (equal (jget (second w) "model") model)) (reverse *webhooks*)))
                (ops (w) (sort (map 'list (lambda (c) (jget c "op")) (jget (second w) "changes")) #'string<)))
           (ok (equal (mapcar #'first (sent "blog")) '("https://example.com/hook" "https://example.com/preview"))
@@ -314,14 +314,14 @@
                                                                    (make-field :featured :boolean :default t)
                                                                    (make-field :lede :text)))
                                                  (make-model "about" :object (list (make-field :body :richtext)))))))
-            (ok (= 200 (admin :post "/admin/api/website/schema/plan" :body (schema->jobject more))))
-            (ok (= 200 (admin :put "/admin/api/website/schema" :body (schema->jobject more))))
+            (ok (= 200 (admin :post "/admin/api/v1/website/schema/plan" :body (schema->jobject more))))
+            (ok (= 200 (admin :put "/admin/api/v1/website/schema" :body (schema->jobject more))))
             (ok (null *webhooks*) "neither a plan nor a field added")))))))
 
 (deftest a-payload-names-its-space-and-holds-what-was-and-what-is
   (flet ((sent () (second (first *webhooks*)))
          (title (payload version) (jget payload "contents" version "title")))
-    (multiple-value-bind (status json) (admin :post "/admin/api/website/lists/blog" :body (jobject "data" (jobject "title" "First")))
+    (multiple-value-bind (status json) (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "First")))
       (ok (= status 201))
       (let ((id (jget json "id")))
         (testing "a new draft has nothing before it"
@@ -332,22 +332,22 @@
           (ok (eq (jget (sent) "contents" "old") json-null))
           (ok (string= (title (sent) "new") "First")))
         (testing "a first publish has no published data before it"
-          (admin :post (format nil "/admin/api/website/lists/blog/~a/publish" id))
+          (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/publish" id))
           (ok (string= (jget (sent) "event") "publish"))
           (ok (eq (jget (sent) "contents" "old") json-null))
           (ok (string= (title (sent) "new") "First")))
         (testing "a draft of a published content has the published data before it"
-          (admin :patch (format nil "/admin/api/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Second")))
+          (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Second")))
           (ok (string= (jget (sent) "event") "draft"))
           (ok (string= (title (sent) "old") "First"))
           (ok (string= (title (sent) "new") "Second")))
         (testing "a publish again has the published data it replaces before it"
-          (admin :post (format nil "/admin/api/website/lists/blog/~a/publish" id))
+          (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/publish" id))
           (ok (string= (jget (sent) "event") "publish"))
           (ok (string= (title (sent) "old") "First"))
           (ok (string= (title (sent) "new") "Second")))
         (testing "an unpublish has the published data before it, and nothing after"
-          (admin :post (format nil "/admin/api/website/lists/blog/~a/unpublish" id))
+          (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/unpublish" id))
           (ok (string= (jget (sent) "event") "unpublish"))
           (ok (string= (title (sent) "old") "Second"))
           (ok (eq (jget (sent) "contents" "new") json-null)))))))
@@ -358,10 +358,10 @@
                        (insert-media "website" media-id :filename "cover.png" :mime "image/png" :size 1 :width 3 :height 2)))
          (url (format nil "http://localhost:3000/media/website/~a.png" media-id)))
     (unwind-protect
-         (let ((tag (jget (nth-value 1 (admin :post "/admin/api/website/lists/tag"
+         (let ((tag (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/tag"
                                               :body (jobject "data" (jobject "name" "lisp") "publish" t)))
                           "id")))
-           (admin :post "/admin/api/website/lists/blog"
+           (admin :post "/admin/api/v1/website/lists/blog"
                   :body (jobject "data" (jobject "title" "Shaped"
                                                  "tags" (vector tag)
                                                  "cover" media-id
@@ -389,7 +389,7 @@
                                                (make-model "label" :list (list (make-field :name :text :required t))
                                                            :was "tag")
                                                (make-model "about" :list (list (make-field :body :richtext)))))))
-      (ok (= 200 (admin :put "/admin/api/website/schema" :body (schema->jobject deployed) :query "force=true")))
+      (ok (= 200 (admin :put "/admin/api/v1/website/schema" :body (schema->jobject deployed) :query "force=true")))
       (flet ((sent (model) (find model (reverse *webhooks*) :key (lambda (w) (jget (second w) "model")) :test #'equal))
              (ops (w) (map 'list (lambda (c) (jget c "op")) (jget (second w) "changes"))))
         (ok (equal (ops (sent "blog")) '("change_field_type")) "a field given another type")

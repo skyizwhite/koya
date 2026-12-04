@@ -14,9 +14,9 @@ info:
       `Access-Control-Max-Age: 86400`, and every answer carries
       `Access-Control-Allow-Origin: *`. The admin API answers no cross-origin
       request.
-    * The **admin API** (`/admin/api`) manages the schema, contents, keys and media
+    * The **admin API** (`/admin/api/v1`) manages the schema, contents, keys and media
       with a **management key** (made on the space's *Keys* page) as a Bearer
-      token. A key belongs to one space: every route but `/admin/api/me` names a
+      token. A key belongs to one space: every route but `/admin/api/v1/me` names a
       space, and a key sent to another space's route is refused with 403. The
       owner secret and the admin UI's session only log into the admin UI.
 
@@ -187,7 +187,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
 
-  /admin/api/me:
+  /admin/api/v1/me:
     get:
       operationId: getMe
       tags: [server]
@@ -201,7 +201,7 @@ paths:
               schema: { $ref: "#/components/schemas/Me" }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
-  /admin/api/{space}/schema:
+  /admin/api/v1/{space}/schema:
     parameters:
       - $ref: "#/components/parameters/space"
     get:
@@ -268,7 +268,7 @@ paths:
                     - { op: remove_field, path: blog.summary, destructive: true, description: "! - blog.summary (text)" }
         "413": { $ref: "#/components/responses/TooLarge" }
 
-  /admin/api/{space}/schema/plan:
+  /admin/api/v1/{space}/schema/plan:
     parameters:
       - $ref: "#/components/parameters/space"
     post:
@@ -293,7 +293,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "413": { $ref: "#/components/responses/TooLarge" }
 
-  /admin/api/{space}/lists/{model}:
+  /admin/api/v1/{space}/lists/{model}:
     parameters:
       - $ref: "#/components/parameters/space"
       - $ref: "#/components/parameters/model"
@@ -354,7 +354,7 @@ paths:
         "413": { $ref: "#/components/responses/TooLarge" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
-  /admin/api/{space}/lists/{model}/{id}:
+  /admin/api/v1/{space}/lists/{model}/{id}:
     description: A list content; every route under it answers 404 for an `object` model.
     parameters:
       - $ref: "#/components/parameters/space"
@@ -425,7 +425,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  /admin/api/{space}/lists/{model}/slugs/{slug}:
+  /admin/api/v1/{space}/lists/{model}/slugs/{slug}:
     description: |
       A list content found by its published slug or its draft's. 404 for an
       `object` model, a model without exactly one slug field, or a slug two
@@ -489,7 +489,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  /admin/api/{space}/lists/{model}/{id}/publish:
+  /admin/api/v1/{space}/lists/{model}/{id}/publish:
     post:
       operationId: publishAdminListContent
       tags: [lists]
@@ -522,7 +522,7 @@ paths:
         "413": { $ref: "#/components/responses/TooLarge" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
-  /admin/api/{space}/lists/{model}/{id}/unpublish:
+  /admin/api/v1/{space}/lists/{model}/{id}/unpublish:
     post:
       operationId: unpublishAdminListContent
       tags: [lists]
@@ -554,7 +554,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  /admin/api/{space}/lists/{model}/{id}/discard-draft:
+  /admin/api/v1/{space}/lists/{model}/{id}/discard-draft:
     post:
       operationId: discardAdminListContentDraft
       tags: [lists]
@@ -580,7 +580,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
 
-  /admin/api/{space}/lists/{model}/{id}/draft-key:
+  /admin/api/v1/{space}/lists/{model}/{id}/draft-key:
     post:
       operationId: getAdminListContentDraftKey
       tags: [lists]
@@ -607,7 +607,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  /admin/api/{space}/objects/{model}:
+  /admin/api/v1/{space}/objects/{model}:
     parameters:
       - $ref: "#/components/parameters/space"
       - $ref: "#/components/parameters/model"
@@ -658,7 +658,7 @@ paths:
         "413": { $ref: "#/components/responses/TooLarge" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
-  /admin/api/{space}/objects/{model}/publish:
+  /admin/api/v1/{space}/objects/{model}/publish:
     post:
       operationId: publishAdminObject
       tags: [objects]
@@ -695,7 +695,7 @@ paths:
         "413": { $ref: "#/components/responses/TooLarge" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
-  /admin/api/{space}/objects/{model}/unpublish:
+  /admin/api/v1/{space}/objects/{model}/unpublish:
     post:
       operationId: unpublishAdminObject
       tags: [objects]
@@ -722,7 +722,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  /admin/api/{space}/objects/{model}/discard-draft:
+  /admin/api/v1/{space}/objects/{model}/discard-draft:
     post:
       operationId: discardAdminObjectDraft
       tags: [objects]
@@ -749,7 +749,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
 
-  /admin/api/{space}/objects/{model}/draft-key:
+  /admin/api/v1/{space}/objects/{model}/draft-key:
     post:
       operationId: getAdminObjectDraftKey
       tags: [objects]
@@ -775,7 +775,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  /admin/api/{space}/keys:
+  /admin/api/v1/{space}/keys:
     parameters:
       - $ref: "#/components/parameters/space"
     get:
@@ -819,7 +819,7 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "413": { $ref: "#/components/responses/TooLarge" }
 
-  /admin/api/{space}/keys/{id}:
+  /admin/api/v1/{space}/keys/{id}:
     delete:
       operationId: deleteDeliveryKey
       tags: [keys]
@@ -834,7 +834,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
 
-  /admin/api/{space}/media:
+  /admin/api/v1/{space}/media:
     parameters:
       - $ref: "#/components/parameters/space"
     get:
@@ -914,7 +914,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
 
-  /admin/api/{space}/media/{id}:
+  /admin/api/v1/{space}/media/{id}:
     parameters:
       - $ref: "#/components/parameters/space"
       - $ref: "#/components/parameters/id"

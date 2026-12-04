@@ -11,9 +11,10 @@ the instance.
 ## Decision
 
 A management key belongs to one space. Every admin API route but
-`/admin/api/me` has the space as its first segment under `/admin/api`, and the guard on
-`/admin/api` refuses a key sent to any other space. The check is on the path,
-deny by default, so a route added later is covered without being remembered.
+`/admin/api/v1/me` has the space as its first segment under `/admin/api/v1`,
+and the guard on `/admin/api` refuses a key sent to any other space. The check
+is on the path, deny by default, so a route added later is covered without
+being remembered.
 
 ## Consequences
 

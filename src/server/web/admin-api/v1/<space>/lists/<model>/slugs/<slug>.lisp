@@ -1,4 +1,4 @@
-(defpackage #:koya-server/web/admin-api/<space>/lists/<model>/slugs/<slug>
+(defpackage #:koya-server/web/admin-api/v1/<space>/lists/<model>/slugs/<slug>
   (:use #:cl)
   (:import-from #:koya-server/web/lib/http #:path-param)
   (:import-from #:koya-server/usecases/contents #:content-by-slug #:content-id-by-slug)
@@ -7,7 +7,7 @@
   (:import-from #:koya-server/web/lib/presenters #:admin-content->jobject)
   (:import-from #:koya-server/web/lib/list-content #:save-list-draft #:delete-list-content)
   (:export #:@get #:@patch #:@delete))
-(in-package #:koya-server/web/admin-api/<space>/lists/<model>/slugs/<slug>)
+(in-package #:koya-server/web/admin-api/v1/<space>/lists/<model>/slugs/<slug>)
 
 (defun found-id (space model params)
   (content-id-by-slug space (model-name model) (path-param params :slug)))
