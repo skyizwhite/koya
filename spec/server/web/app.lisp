@@ -6,7 +6,8 @@
   (:import-from #:koya-spec/server/web/pages/support
                 #:bound #:edit #:*cookie* #:request #:request-url #:call-action #:location #:setup-pages #:log-in
                 #:count-matches)
-  (:import-from #:koya-server/web/app #:app #:*page-app* #:*api-app*)
+  (:import-from #:koya-server/web/app #:app #:*app* #:*page-app* #:*api-app*)
+  (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:koya-server/web/pages/index #:create-space-action)
   (:import-from #:koya-spec/server/logs #:logged)
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key)
@@ -140,6 +141,42 @@
       (ok (string= (getf headers :cache-control) "no-store") "pages are not cached")
       (ok (search "/assets/style/dist.css?v=" body) "asset URLs carry a version")
       (ok (search "/assets/icon.svg?v=" body)))))
+
+(defun admin-ui-headers-p (headers)
+  (and (equal (getf headers :x-frame-options) "DENY")
+       (equal (getf headers :content-security-policy) "frame-ancestors 'none'")
+       (equal (getf headers :x-content-type-options) "nosniff")
+       (equal (getf headers :referrer-policy) "same-origin")))
+
+(deftest the-admin-ui-cannot-be-framed
+  (testing "a page, logged in or not, a redirect, and an action's answer"
+    (ok (admin-ui-headers-p (nth-value 2 (request :get "/s/website"))))
+    (let ((*cookie* nil))
+      (ok (admin-ui-headers-p (nth-value 2 (request :get "/login"))))
+      (ok (admin-ui-headers-p (nth-value 2 (request :get "/s/website"))) "the redirect to log in"))
+    (ok (admin-ui-headers-p (nth-value 2 (call-action :post (create-space-action) :form '(("name" . "Not A Slug")))))))
+  (testing "the referrer stays on the server, and a same-origin post keeps its Origin, which actions check"
+    (ok (equal (getf (nth-value 2 (request :get "/s/website")) :referrer-policy) "same-origin")))
+  (testing "HSTS is sent only when the server is reached over https"
+    (ng (getf (nth-value 2 (request :get "/login")) :strict-transport-security))
+    (with-env (("KOYA_BASE_URL" "https://cms.example.com"))
+      (let ((*app* nil))
+        (ok (equal (getf (nth-value 2 (request :get "/login")) :strict-transport-security) "max-age=15552000")
+            "for the host alone, not its subdomains")))))
+
+(deftest what-a-site-loads-is-not-sniffed-and-stays-embeddable
+  (let ((delivery (list (cons "x-koya-delivery-key" (create-delivery-key "website" :label "headers"))))
+        (management (list (cons "authorization" (format nil "Bearer ~a" (create-management-key "website" :label "headers"))))))
+    (dolist (case (list (list "/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png" nil)
+                        (list "/api/v1/website/lists/blog" delivery)
+                        (list "/admin/api/website/schema" management)
+                        (list "/assets/icon.svg" nil)))
+      (destructuring-bind (path headers) case
+        (testing path
+          (let ((answer (nth-value 2 (request :get path :headers headers))))
+            (ok (equal (getf answer :x-content-type-options) "nosniff"))
+            (ng (getf answer :cross-origin-resource-policy) "a site on another origin can still load it")
+            (ng (getf answer :x-frame-options))))))))
 
 (deftest assets-skip-the-session
   (let* ((fetches 0)

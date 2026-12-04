@@ -200,7 +200,7 @@ The image is `ghcr.io/skyizwhite/koya` for `linux/amd64` and `linux/arm64`:
 | Variable | Required | Meaning |
 |---|---|---|
 | `KOYA_SECRET` | yes | the admin UI's login password, at least 32 characters. With a shorter one, or none, the server runs but logging in is off |
-| `KOYA_BASE_URL` | yes | the server's public http or https URL, e.g. `https://cms.example.com`: media URLs, the same-origin check and the Secure cookie flag use it |
+| `KOYA_BASE_URL` | yes | the server's public http or https URL, e.g. `https://cms.example.com`: media URLs, the same-origin check, the Secure cookie flag and HSTS (sent only for an https URL) use it |
 | `KOYA_PORT` | no | listen port, default `3100` |
 | `KOYA_WORKERS` | no | how many requests are answered at once, a whole number of 1 or more, default `4`. More than the host's CPU cores gains nothing |
 | `KOYA_DB_PATH`, `KOYA_MEDIA_DIR` | no | default `/data/koya.db` and `/data/media` |

@@ -2,10 +2,12 @@
   (:use #:cl)
   (:import-from #:lack-mw
                 #:with-args #:*mw-cache-control* #:*mw-cors* #:*mw-body-limit*)
+  (:import-from #:lack/util #:funcall-with-cb)
   (:import-from #:koya-server/domain/media #:+max-upload-bytes+)
   (:export #:+temporary-file-header+
            #:*mw-temporary-file*
            #:*mw-default-cache-control*
+           #:*mw-nosniff*
            #:*mw-delivery-cors*
            #:*mw-max-body*
            #:*mw-session-cookie-renewal*
@@ -31,6 +33,14 @@
   (with-args *mw-cache-control*
     :rules '(("/assets/" "public, max-age=31536000, immutable" :status (200)))
     :default "no-store"))
+
+(defparameter *mw-nosniff*
+  (lambda (app)
+    (lambda (env)
+      (funcall-with-cb app env
+                       (lambda (response)
+                         (destructuring-bind (status headers &rest body) response
+                           (list* status (list* :x-content-type-options "nosniff" headers) body)))))))
 
 (defparameter *mw-delivery-cors*
   (with-args *mw-cors*
