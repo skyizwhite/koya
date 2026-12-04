@@ -82,8 +82,9 @@ the app rather than by calling handlers.
   [API](https://github.com/skyizwhite/nagi/blob/main/docs/api.md). It is taken
   as it is released and not changed here: what it does not do goes in
   `assets/js/koya.js`, or is asked of a Nagi release. Nagi runs an `n-*`
-  attribute as code, so a value from outside reaches one only as a JavaScript
-  string the server writes with `js-string`.
+  attribute as code, so it holds only code written in the source: a value the
+  server writes goes in a `data-*` attribute, read as a constant of its scope
+  or with `$el.dataset`.
 - **`docs/openapi.yaml` changes with the API** — the TypeScript client is
   generated from it.
 - **`koya-core` and `koya-sdk` are MIT, `koya-server` is AGPL.** Moving a file
