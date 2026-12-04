@@ -89,8 +89,6 @@
              (space (space-for-management-key key)))
         (cond ((null space)
                (json-response 401 (error-object "unauthorized" "Send a management key as a Bearer token")))
-              ((not (equal (first (path-segments (getf env :path-info))) "v1"))
-               (funcall app env))
               ((not (space-path-p space (getf env :path-info)))
                (json-response 403 (error-object "forbidden"
                                                 (format nil "This management key only reaches space ~a" space))))

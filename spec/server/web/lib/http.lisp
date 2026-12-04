@@ -163,7 +163,9 @@
   (ok (= 403 (admin :get "/admin/api/v1")) "the prefix itself names no space"))
 
 (deftest the-admin-api-is-reached-through-its-version
-  (ok (= 404 (admin :get "/admin/api/website/schema")) "a path without the version reaches no route"))
+  (ok (= 403 (admin :get "/admin/api/website/schema")) "a path without the version names no space where the space is read")
+  (ok (= 403 (admin :get "/admin/api/me")) "nor does me without it")
+  (ok (= 403 (admin :get "/admin/api/v2/other/schema")) "another version still reads the space after it"))
 
 (deftest a-space-takes-any-name
   (create-space "me")

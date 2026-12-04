@@ -16,14 +16,12 @@ versioned by the server's major version.
 
 The admin API is `/admin/api/v1/…`, as the delivery API is `/api/v1/…`: the
 version is the first segment under the API's prefix, and the space the one
-after it. A path under `/admin/api` without a version reaches no route. The
-unversioned paths are not kept as aliases.
+after it. The unversioned paths are not kept as aliases.
 
 ## Consequences
 
 - An admin API that breaks `v1` can be served as `v2` beside it.
 - The two APIs keep the same shape, and the guard reads a key's space from the
   same segment in both.
-- Every client of the admin API moved once, before 1.0.0: koya-ts-sdk, the Lisp
-  SDK and `docs/openapi.yaml`. A site upgrading across this needs the
-  koya-ts-sdk release that follows it.
+- The move breaks every client of the admin API once, before 1.0.0, when
+  breaking it costs the least.
