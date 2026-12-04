@@ -29,9 +29,9 @@ says what upgrading to it asks. There is no other changelog.
 
 - the delivery API, `/api/v1/…`, and the admin API, `/admin/api/…`: their
   paths, parameters, request bodies, answers, status codes and error codes, as
-  [openapi.yaml](openapi.yaml) specifies them, and the key headers
-  `X-KOYA-DELIVERY-KEY` and `Authorization: Bearer`;
-- webhooks: their events, payloads and the `X-KOYA-WEBHOOK-KEY` header, as
+  [openapi.yaml](openapi.yaml) specifies them, and the headers their keys go
+  in;
+- webhooks: their events, payloads and the header their secret goes in, as
   [webhooks.md](webhooks.md) specifies them;
 - the schema document, `koyaSchema: 1`, and the rules content values meet, as
   [schema.md](schema.md) specifies them: a schema that deploys on one 1.x
@@ -60,11 +60,12 @@ them:
 
 ## What is not
 
-- the admin UI: its pages, their URLs and their markup;
+- the admin UI's URLs, layout and markup; what `docs/` says it does is kept;
 - the database's tables, which only koya's migrations change;
-- the server's log lines;
-- the text of an error's `message`, which is for a person; a client goes by its
-  status and `code`;
+- the format of the server's log lines; what [operations.md](operations.md#logs)
+  says a log never holds is kept;
+- the wording of an error's `message`, which is for a person; a client goes by
+  its status and `code`;
 - anything of the Lisp systems that `koya-sdk` does not export, and every
   `koya-core` and `koya-server` package.
 
@@ -82,7 +83,9 @@ A 1.x release may add, and a client is written to let it:
 - an environment variable with a default that keeps what came before.
 
 It does not remove or rename any of what is kept, change its type or meaning,
-make something optional required, or refuse what an earlier 1.x accepted.
+make something optional required, or refuse what an earlier 1.x accepted,
+unless `docs/` already said it is refused: answering as `docs/` says is the
+defect fixed, as [above](#versions).
 
 ## koya-ts-sdk
 
@@ -93,7 +96,8 @@ names it in its notes.
 
 ## Going back
 
-Migrations only go forward: an older release does not start on a database a
-newer one has migrated, and going back means restoring a backup taken before
-the upgrade (see [operations.md](operations.md#upgrading)). An archive or a
-backup taken by a newer koya is not promised to go into an older one.
+Migrations only go forward: a release from 0.26.0 on does not start on a
+database a newer one has migrated, and going back means restoring a backup
+taken before the upgrade (see [operations.md](operations.md#upgrading)). An
+archive or a backup taken by a newer koya is not promised to go into an older
+one.
