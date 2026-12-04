@@ -48,10 +48,9 @@ docker exec koya koya backup /backups/2026-12-04
 ```
 
 The backup is a new directory holding `koya.db` and `media/`; keep it wherever
-your backups go. Take one before [upgrading](#upgrading) too.
-To put one back, stop the server, restore into its volume with the image it
-runs, and start it again; `koya restore` refuses while a server has the
-database open, and one cut short is finished by running it again:
+your backups go. To put one back, stop the server, restore into its volume with
+the image it runs, and start it again; `koya restore` refuses while a server
+has the database open, and one cut short is finished by running it again:
 
 ```sh
 docker stop koya
@@ -65,35 +64,12 @@ and a backup leaves it out.
 
 ## Upgrading
 
-Read the notes of every [release](https://github.com/skyizwhite/koya/releases)
-since the one you run, not only the newest: what a release asks of you is in
-its own notes. From 0.5.0 on, each says under "Upgrading" whether it brings
-migrations, and most also name the image tag and say whether a site or
-koya-ts-sdk has to change.
-
-Take a backup first, into a directory on the host: one written anywhere else in
-the container is removed with it. The new image takes it from the running
-server's volume, so the server needs neither the backups directory mounted nor
-an image that has `koya backup`; if the server sets `KOYA_DB_PATH` or
-`KOYA_MEDIA_DIR`, give the backup the same with `-e`. Then stop and remove the
-old container and start the new image with the same options as before:
-
-```sh
-docker pull ghcr.io/skyizwhite/koya:X.Y.Z
-docker run --rm --volumes-from koya -v /srv/koya-backups:/backups \
-  ghcr.io/skyizwhite/koya:X.Y.Z backup /backups/before-X.Y.Z
-docker stop koya && docker rm koya
-docker run -d --name koya … ghcr.io/skyizwhite/koya:X.Y.Z
-```
-
-With compose, take the backup the same way, naming the service's container
-(`docker compose ps` shows it) after `--volumes-from`, then change the tag and
-run `docker compose up -d`.
-
-Migrations apply themselves when the server starts and only go forward, so do
-not start an older image on a database a newer one has opened. To go back, stop
-the server, put the backup in place with `koya restore` from the newer image as
-in [Data and backups](#data-and-backups), then start the older image.
+Pull the new tag and start it on the same volume. Read the notes of every
+[release](https://github.com/skyizwhite/koya/releases) since the one you run
+first: each says what upgrading to it asks, such as a change to a site or to
+koya-ts-sdk. Migrations apply themselves when the server starts and only go
+forward, so do not start an older image on a database a newer one has opened;
+to go back, restore a [backup](#data-and-backups) taken before.
 
 ## Moving a space
 
