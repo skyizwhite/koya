@@ -263,8 +263,8 @@ space.
 
 `pull` reads what a newer koya stores too: a key or a field option this SDK does
 not know is left out of the schema it returns, so deploying that schema back
-takes it away. The server refuses a key it does not know in a schema
-`plan` or `deploy` sends.
+takes it away. The server refuses a key or a field option it does not know in
+a schema `plan` or `deploy` sends.
 
 Both `plan` and `deploy` take `:schema` (defaulting to `(current-schema)`) and
 `:stream`; `deploy` also takes `:confirm` (default `t`). When a deploy would

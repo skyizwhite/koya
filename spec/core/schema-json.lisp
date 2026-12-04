@@ -272,7 +272,9 @@
                   ("{\"koyaSchema\":1,\"customFields\":[{\"name\":\"c\",\"fields\":[],\"bogus\":1}]}"
                    "custom field \"c\" has unknown key \"bogus\"")
                   ("{\"koyaSchema\":1,\"models\":[{\"name\":\"x\",\"kind\":\"list\",\"fields\":[{\"name\":\"a\",\"type\":\"text\",\"bogus\":1}]}]}"
-                   "field \"a\" has unknown option \"bogus\"")))
+                   "field \"a\" has unknown option \"bogus\"")
+                  ("{\"koyaSchema\":1,\"customFields\":[{\"name\":\"c\",\"fields\":[{\"name\":\"b\",\"type\":\"text\",\"bogus\":1}]}]}"
+                   "field \"b\" has unknown option \"bogus\"")))
     (destructuring-bind (json message) case
       (testing message
         (ok (equal (read-refusal json) message))))))
