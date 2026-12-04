@@ -159,3 +159,31 @@
     (ensure-directories-exist (under "data/media/copy/media/"))
     (ok (search "in or around the media" (or (refusal (lambda () (restore (under "data/media/copy/")))) "")))
     (ok (equal (read-file (under "data/media/kept/a.png")) "kept image") "which is left as it was")))
+
+(deftest a-restore-cut-short-is-finished-by-restoring-again
+  (with-instance
+    (fresh-instance)
+    (backup (under "backups/again/"))
+    (write-file (under "data/media/.old/kept/a.png") "moved aside")
+    (write-file (under "data/media/.restoring/stale/s.png") "staged before")
+    (write-file (format nil "~a.restoring" (namestring (db-file))) "staged before")
+    (restore (under "backups/again/"))
+    (ok (equal (space-names (db-file)) '("kept")))
+    (ok (equal (read-file (under "data/media/kept/a.png")) "kept image"))
+    (ng (probe-file (under "data/media/stale/")) "nothing staged by the restore cut short comes in")
+    (ng (probe-file (under "data/media/.old/")))
+    (ng (probe-file (under "data/media/.restoring/")))))
+
+(deftest a-database-reached-through-a-link-is-not-restored-under-its-server
+  (with-env (("KOYA_DB_PATH" (namestring (under "linked/koya.db")))
+             ("KOYA_MEDIA_DIR" (namestring (under "linked/media/"))))
+    (open-store (namestring (ensure-directories-exist (under "real/store.db"))))
+    (create-space "kept")
+    (close-store)
+    (ensure-directories-exist (under "linked/"))
+    (sb-posix:symlink (namestring (under "real/store.db")) (namestring (under "linked/koya.db")))
+    (backup (under "backups/linked/"))
+    (open-store (namestring (under "linked/koya.db")))
+    (unwind-protect
+         (ok (search "stop the server" (or (refusal (lambda () (restore (under "backups/linked/")))) "")))
+      (close-store))))

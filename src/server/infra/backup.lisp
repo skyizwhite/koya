@@ -121,10 +121,13 @@
                  (koya-database-p backup-database))
       (refuse "~a is not a koya backup: it has no koya.db and media/ made by koya backup" (native directory)))
     (call-with-store-to-itself
-     (native database)
+     (db-path)
      (lambda ()
        (let ((staged-database (beside database ".restoring"))
              (staged-media (merge-pathnames ".restoring/" media)))
+         (uiop:delete-file-if-exists staged-database)
+         (dolist (left '(".restoring/" ".old/"))
+           (uiop:delete-directory-tree (merge-pathnames left media) :validate t :if-does-not-exist :ignore))
          (call-cleaning-up
           (lambda ()
             (uiop:copy-file backup-database staged-database)

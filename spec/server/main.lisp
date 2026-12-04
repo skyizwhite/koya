@@ -69,7 +69,6 @@
         "even when the thread is slow to end, as it is while its queue is held, so that the image can be saved")
     (bt2:join-thread held)))
 
-
 (deftest the-executable-backs-up-and-restores
   (let ((root (uiop:ensure-directory-pathname
                (format nil "~a/koya-command-spec-~a-~a/" (or (uiop:getenv "TMPDIR") "/tmp")

@@ -28,7 +28,8 @@ callable from the REPL:
 - `koya restore <directory>` puts such a backup in place of the database and
   the media, and refuses while a server has the database open. It copies the
   backup beside them first and swaps it in only once all of it is there, so a
-  restore that fails leaves the instance as it was; a backup is likewise made
+  restore that fails leaves the instance as it was, and one cut short while
+  swapping is finished by restoring again; a backup is likewise made
   under another name and renamed when it is whole. Every server
   holds a shared `flock` on `koya.db.lock` beside the database while it runs;
   restoring takes it exclusively or refuses. SQLite's own locks cannot tell,

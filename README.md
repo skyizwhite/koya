@@ -232,7 +232,7 @@ The backup is a new directory holding `koya.db` and `media/`; keep it wherever
 your backups go. Take one before upgrading too, as migrations only go forward.
 To put one back, stop the server, restore into its volume with the image it
 runs, and start it again; `koya restore` refuses while a server has the
-database open:
+database open, and one cut short is finished by running it again:
 
 ```sh
 docker stop koya
