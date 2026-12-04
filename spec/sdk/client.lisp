@@ -225,7 +225,7 @@
                "the message names the variable to set, not its value"))
       (when saved (setf (uiop:getenv "KOYA_URL") saved)))))
 
-(defun answer-once (reply)
+(defun answer-once (reply &key (wait 0))
   (let* ((listener (socket-listen "127.0.0.1" 0 :reuse-address t :element-type 'character))
          (port (get-local-port listener)))
     (values (format nil "http://127.0.0.1:~a" port)
@@ -243,6 +243,7 @@
                       (when reply
                         (write-string reply stream)
                         (force-output stream))
+                      (sleep wait)
                       (socket-close connection))
                  (socket-close listener)))))))
 
@@ -280,10 +281,30 @@
     (multiple-value-bind (url receiver) (answer-once (crlf-lines "garbage" ""))
       (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable))
       (join-thread receiver)))
+  (testing "an answer that does not come in time"
+    (multiple-value-bind (url receiver) (answer-once nil :wait 3)
+      (let ((dexador:*default-read-timeout* 1))
+        (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable)))
+      (join-thread receiver)))
+  (testing "a status that is no HTTP status"
+    (multiple-value-bind (url receiver)
+        (answer-once (crlf-lines "HTTP/1.1 000 Nothing" "Content-Length: 0" "Connection: close" ""))
+      (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable)
+          "not a koya-error, whose status is an HTTP status")
+      (join-thread receiver)))
   (testing "a file to upload that is not there is not the server's fault"
     (let ((e (handler-case (progn (upload-media "/nonexistent/koya-spec.png") nil) (error (e) e))))
       (ok (typep e 'file-error))
-      (ng (typep e 'koya-unreachable)))))
+      (ng (typep e 'koya-unreachable))))
+  (testing "nor is a directory given as the file to upload"
+    (let ((e (handler-case (progn (upload-media (uiop:getcwd)) nil) (error (e) e))))
+      (ok (typep e 'error))
+      (ng (typep e 'koya-unreachable))))
+  (testing "nor a server URL with no scheme"
+    (let ((e (signalled-at "127.0.0.1:1" (lambda () (get-list 'blog)))))
+      (ok (typep e 'error))
+      (ng (typep e 'koya-unreachable))
+      (ok (search "http:// or https://" (princ-to-string e)) "the message says what the URL lacks"))))
 
 (deftest an-error-answer-not-from-koya-is-http-error
   (multiple-value-bind (url receiver)
@@ -295,3 +316,19 @@
       (ok (string= (koya-error-code e) "http_error") "the code says it is no error object of koya's")
       (ok (string= (koya-error-message e) "HTTP 502")))
     (join-thread receiver)))
+
+(deftest a-2xx-answer-that-is-not-json-is-http-error
+  (dolist (case (list (list "HTML from something in front of the server"
+                            (crlf-lines "HTTP/1.1 200 OK" "Content-Type: text/html" "Content-Length: 15"
+                                        "Connection: close" "" "<html></html>"))
+                      (list "a body cut off before its end"
+                            (crlf-lines "HTTP/1.1 200 OK" "Content-Type: application/json" "Content-Length: 50"
+                                        "Connection: close" "" "{\"a\":1"))))
+    (destructuring-bind (what reply) case
+      (testing what
+        (multiple-value-bind (url receiver) (answer-once reply)
+          (let ((e (signalled-at url (lambda () (get-list 'blog)))))
+            (ok (typep e 'koya-error) "not the JSON library's own condition")
+            (ok (eql (koya-error-status e) 200))
+            (ok (equal (koya-error-code e) "http_error")))
+          (join-thread receiver))))))
