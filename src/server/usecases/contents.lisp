@@ -108,19 +108,19 @@
 
 (defun create (space model data &key publish created-at updated-at published-at revised-at)
   (let ((space-name space)
-        (model-name (model-name model))
-        (created-at (check-timestamp "createdAt" created-at))
-        (updated-at (check-timestamp "updatedAt" updated-at))
-        (published-at (check-published-at published-at))
-        (revised-at (check-timestamp "revisedAt" revised-at)))
+        (model-name (model-name model)))
     (multiple-value-bind (content model)
         (with-transaction
           (let ((model (stored-model space model)))
             (refuse-unknown-fields model data)
-            (when (and (eq (model-kind model) :object) (find-object-content-id space-name model-name))
-              (fail 'conflict (format nil "~a already has its content; change that one instead" model-name)
-                    :code "object_exists"))
-            (let ((data (initial-data model data)))
+            (let ((created-at (check-timestamp "createdAt" created-at))
+                  (updated-at (check-timestamp "updatedAt" updated-at))
+                  (published-at (check-published-at published-at))
+                  (revised-at (check-timestamp "revisedAt" revised-at))
+                  (data (initial-data model data)))
+              (when (and (eq (model-kind model) :object) (find-object-content-id space-name model-name))
+                (fail 'conflict (format nil "~a already has its content; change that one instead" model-name)
+                      :code "object_exists"))
               (check-content space-name model data)
               (let ((content (loop :for content := (new-content (new-id) space-name model-name data
                                                                 :publish publish

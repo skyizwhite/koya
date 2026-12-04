@@ -691,3 +691,24 @@
                               (conflict (e) (and (equal (koya-error-code e) "object_stays") :object-stays))))
           "a model read as a list before a deploy made it an object does not delete the object's content")
       (ok (= 1 (length (model-contents "flipped" "about")))))))
+
+(deftest a-content-is-kept-as-the-model-stored-when-it-changes
+  (create-space "kept")
+  (replace-schema "kept" (make-schema :models (list (make-model "diary" :list (list (make-field :title :text))))))
+  (let ((read-before (find-model "kept" "diary")))
+    (replace-schema "kept" (make-schema :models (list (make-model "diary" :list (list (make-field :title :text)
+                                                                                     (make-field :slug :slug))
+                                                                  :history t))))
+    (let ((id (content-id (create "kept" (find-model "kept" "diary") (list :title "Day" :slug "day") :publish t))))
+      (draft-key "kept" read-before id)
+      (ok (equal id (content-id (content-by-slug "kept" "diary" "day")))
+          "a draft key made with a model read before a deploy added a slug keeps the slug")
+      (update-draft "kept" read-before id (list :title "Night"))
+      (discard "kept" read-before id)
+      (unpublish "kept" read-before id)
+      (ok (= 4 (count-revisions "kept" id))
+          "a discard and an unpublish made with a model read before a deploy kept its history are kept"))))
+
+(deftest an-unknown-field-is-refused-before-a-bad-timestamp
+  (ok (signals (create "website" (find-model "website" "tag") (list :name "x" :bogus 1) :created-at "nope")
+          'validation-error)))
