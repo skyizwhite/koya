@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [master]
+    tags: ["v*"]
   pull_request:
     branches: [master]
 
@@ -39,8 +40,17 @@ jobs:
             --eval '(handler-bind ((warning (function muffle-warning))) (ql:quickload :koya-spec :silent t))' \
             --eval '(uiop:quit (if (rove:run :koya-spec :style :dot) 0 1))'
 
+  publish:
+    # on master and tags, only a commit whose test suite passed is published
+    if: github.event_name == 'push'
+    needs: test
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/image.yml
+
   image:
-    # on master and tags the Image workflow builds, checks and publishes it
+    # on master and tags the publish job above builds, checks and publishes it
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
