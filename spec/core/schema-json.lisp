@@ -191,7 +191,7 @@
     (schema-error (e) (schema-error-message e))))
 
 (defun read-refusal (json)
-  (refusal (lambda () (jobject->schema (parse-json json)))))
+  (refusal (lambda () (jobject->schema (parse-json json) :strict t))))
 
 (defun model-with (field)
   (format nil "{\"koyaSchema\":1,\"models\":[{\"name\":\"x\",\"kind\":\"list\",\"fields\":[~a]}]}" field))
@@ -261,3 +261,35 @@
   (testing "a Lisp option koya does not know is refused as one"
     (ok (equal (refusal (lambda () (make-field :a :text :max-length-2 3)))
                "option max-length-2 is not allowed on text field \"a\""))))
+
+(deftest a-key-koya-does-not-know-is-refused-wherever-it-is
+  (dolist (case '(("{\"koyaSchema\":1,\"extraTop\":1,\"models\":[]}"
+                   "schema has unknown key \"extraTop\"")
+                  ("{\"koyaSchema\":1,\"webhooks\":[{\"label\":\"h\",\"url\":\"https://e.x/\",\"bogus\":1}]}"
+                   "webhook \"h\" has unknown key \"bogus\"")
+                  ("{\"koyaSchema\":1,\"models\":[{\"name\":\"x\",\"kind\":\"list\",\"histroy\":true}]}"
+                   "model \"x\" has unknown key \"histroy\"")
+                  ("{\"koyaSchema\":1,\"customFields\":[{\"name\":\"c\",\"fields\":[],\"bogus\":1}]}"
+                   "custom field \"c\" has unknown key \"bogus\"")
+                  ("{\"koyaSchema\":1,\"models\":[{\"name\":\"x\",\"kind\":\"list\",\"fields\":[{\"name\":\"a\",\"type\":\"text\",\"bogus\":1}]}]}"
+                   "field \"a\" has unknown option \"bogus\"")))
+    (destructuring-bind (json message) case
+      (testing message
+        (ok (equal (read-refusal json) message))))))
+
+(deftest every-key-koya-writes-is-read-strictly
+  (let ((schema (jobject->schema
+                 (parse-json "{\"koyaSchema\":1,
+                               \"webhooks\":[{\"label\":\"h\",\"url\":\"https://e.x/\",\"only\":[\"post\"]}],
+                               \"customFields\":[{\"name\":\"meta\",\"fields\":[{\"name\":\"title\",\"type\":\"text\"}]}],
+                               \"models\":[{\"name\":\"post\",\"kind\":\"list\",\"was\":\"article\",\"label\":\"title\",\"history\":true,
+                                            \"previewUrl\":\"https://e.x/preview/{CONTENT_ID}\",\"publicUrl\":\"https://e.x/{CONTENT_ID}\",
+                                            \"fields\":[{\"name\":\"title\",\"type\":\"text\"}]}]}")
+                 :strict t)))
+    (ok (string= (to-json (schema->jobject schema))
+                 (to-json (schema->jobject (jobject->schema (schema->jobject schema) :strict t))))
+        "what koya writes it reads back, refusing nothing")
+    (let ((post (schema-model schema "post")))
+      (ok (equal (list (model-preview-url post) (model-public-url post) (model-label post) (model-history-p post) (model-was post))
+                 '("https://e.x/preview/{CONTENT_ID}" "https://e.x/{CONTENT_ID}" "title" t "article"))
+          "and every model key is kept"))))

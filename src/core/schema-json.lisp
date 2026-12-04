@@ -54,12 +54,18 @@
       (setf (gethash "only" obj) (coerce (webhook-only webhook) 'vector)))
     obj))
 
-(defun jobject->webhook (obj)
+(defun refuse-unknown-keys (strict obj known what)
+  (dolist (key (and strict (jkeys obj)))
+    (unless (member key known :test #'string=)
+      (fail "~a has unknown key ~a" what (shown key)))))
+
+(defun jobject->webhook (obj &key strict)
   (unless (hash-table-p obj) (fail "each webhook must be an object"))
   (let ((label (jget obj "label")) (url (jget obj "url")) (only (jget obj "only")))
     (unless (nth-value 1 (jget obj "url"))
       (if label (fail "webhook ~a: url is missing" (shown label)) (fail "a webhook's url is missing")))
     (when (json-null-p only) (fail "webhook ~a: only is null" (shown (or label url))))
+    (refuse-unknown-keys strict obj '("label" "url" "only") (format nil "webhook ~a" (shown (or label url))))
     (make-webhook (or label url) url :only (if (array-p only) (coerce only 'list) only))))
 
 (defun model->jobject (model)
@@ -113,12 +119,13 @@
           (setf options (append options (list k (jvalue->option k value)))))))
     (apply #'make-field name type options)))
 
-(defun jobject->custom-field (obj)
+(defun jobject->custom-field (obj &key strict)
   (unless (hash-table-p obj) (fail "each custom field must be an object"))
   (let ((name (jget obj "name"))
         (fields (jget obj "fields")))
     (unless (stringp name) (fail "custom field without a name"))
     (unless (array-p fields) (fail "custom field ~a: fields must be an array" (shown name)))
+    (refuse-unknown-keys strict obj '("name" "fields") (format nil "custom field ~a" (shown name)))
     (make-custom-field name (map 'list #'jobject->field fields))))
 
 (defun forget-slug-options (obj)
@@ -137,7 +144,7 @@
     (when (json-null-p value) (fail "model ~a: ~a is null" (shown name) key))
     value))
 
-(defun jobject->model (obj)
+(defun jobject->model (obj &key strict)
   (unless (hash-table-p obj) (fail "each model must be an object"))
   (let ((name (jget obj "name"))
         (kind (find-keyword (jget obj "kind") '(:list :object)))
@@ -145,6 +152,8 @@
     (unless (stringp name) (fail "model without a name"))
     (unless kind (fail "model ~a: kind must be \"list\" or \"object\"" (shown name)))
     (unless (or (null fields) (array-p fields)) (fail "model ~a: fields must be an array" (shown name)))
+    (refuse-unknown-keys strict obj '("name" "kind" "fields" "previewUrl" "publicUrl" "label" "history" "was")
+                         (format nil "model ~a" (shown name)))
     (make-model name kind
                 (map 'list #'jobject->field (or fields #()))
                 :preview-url (model-value obj name "previewUrl")
@@ -153,7 +162,7 @@
                 :history (model-value obj name "history")
                 :was (model-value obj name "was"))))
 
-(defun jobject->schema (obj)
+(defun jobject->schema (obj &key strict)
   (unless (hash-table-p obj) (fail "schema must be a JSON object"))
   (multiple-value-bind (version given) (jget obj "koyaSchema")
     (unless given
@@ -166,9 +175,12 @@
     (unless (or (null webhooks) (array-p webhooks)) (fail "webhooks must be an array"))
     (unless (or (null custom-fields) (array-p custom-fields)) (fail "customFields must be an array"))
     (unless (or (null models) (array-p models)) (fail "models must be an array"))
-    (check-schema (make-schema :webhooks (map 'list #'jobject->webhook (or webhooks #()))
-                               :custom-fields (map 'list #'jobject->custom-field (or custom-fields #()))
-                               :models (map 'list #'jobject->model (or models #()))))))
+    (refuse-unknown-keys strict obj '("koyaSchema" "webhooks" "customFields" "models") "schema")
+    (flet ((read-each (reader objects)
+             (map 'list (lambda (o) (funcall reader o :strict strict)) (or objects #()))))
+      (check-schema (make-schema :webhooks (read-each #'jobject->webhook webhooks)
+                                 :custom-fields (read-each #'jobject->custom-field custom-fields)
+                                 :models (read-each #'jobject->model models))))))
 
 (defun misfit->jobject (misfit)
   (jobject "id" (getf misfit :id)

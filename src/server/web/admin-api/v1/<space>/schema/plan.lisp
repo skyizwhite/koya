@@ -10,6 +10,6 @@
 (in-package #:koya-server/web/admin-api/v1/<space>/schema/plan)
 
 (defun @post (params)
-  (let ((changes (plan (path-param params :space) (jobject->schema (read-json-body)))))
+  (let ((changes (plan (path-param params :space) (jobject->schema (read-json-body) :strict t))))
     (jobject "changes" (changes->jarray changes)
              "destructive" (destructive-changes-p changes))))

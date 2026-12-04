@@ -1194,8 +1194,9 @@ components:
 
     Schema:
       type: object
-      description: One space's schema document; schema.md is normative. The space is named by the URL, not by the document.
+      description: One space's schema document; schema.md is normative. The space is named by the URL, not by the document. A key it does not name, here or in what it holds, is refused with `invalid_schema`.
       required: [koyaSchema]
+      additionalProperties: false
       properties:
         koyaSchema: { type: integer, const: 1 }
         webhooks:
@@ -1219,6 +1220,7 @@ components:
         `repeater`, none is `unique` or carries `was`, and none is named
         `fieldId`, which names a repeater row's custom field.
       required: [name, fields]
+      additionalProperties: false
       properties:
         name: { $ref: "#/components/schemas/FieldName" }
         fields:
@@ -1229,6 +1231,7 @@ components:
     Model:
       type: object
       required: [name, kind]
+      additionalProperties: false
       properties:
         name: { type: string, pattern: "^[a-z][a-z0-9-]*$" }
         kind: { type: string, enum: [list, object] }
@@ -1492,9 +1495,9 @@ components:
       type: object
       description: |
         Belongs to the space and fires for every model unless `only` narrows it.
-        Sent every event; the payload's `event` says which. An `events` key from
-        older schemas is ignored.
+        Sent every event; the payload's `event` says which.
       required: [url]
+      additionalProperties: false
       properties:
         label: { type: string, minLength: 1, description: "Unique within the schema. Defaults to `url`; responses always carry it" }
         url:
