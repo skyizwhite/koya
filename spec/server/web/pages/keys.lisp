@@ -105,7 +105,8 @@
           (ok (= status 404) "a tab still showing a key another deleted is told it is gone")
           (ok (search "does not exist" body))
           (ng (search "Key deleted." body))
-          (ok (eql 0 (search "<div id=\"toast\"" body)) "the toast alone, as for any refused action")))))
+          (ok (eql 0 (search "<div id=\"toast\"" body)) "the toast alone, as for any refused action")
+          (ok (= 1 (count-ids body)) "and nothing else to put in the page")))))
   (testing "a key of another space is not deleted through this one"
     (create-space "other")
     (let ((id (nth-value 1 (create-management-key "other" :label "theirs"))))
