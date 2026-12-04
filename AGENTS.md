@@ -9,12 +9,13 @@ and read its content. Start with [README.md](README.md).
 One decision per file, `adr/<date>-<title>.md`, in English, with Context,
 Decision and Consequences. Record a choice among alternatives whose reason
 someone would later ask for, and which would be costly to undo — not every
-edit. An ADR records a decision about koya itself, as a site, a client or
-whoever runs it meets it: what it does, its data, its interfaces, its licence
-and the image it runs from. How koya is worked on gets no ADR: CI and the
-release flow, the justfile and development tooling, and the conventions for
-writing its code, spec, docs and ADRs. An ADR on `master` that this leaves
-out is deleted, and nothing replaces it.
+edit. An ADR records a decision about koya's design, inside and out: how the
+server and the SDK are built and what they do, their data, their interfaces,
+their licence and the image koya runs from. How koya is worked on gets no ADR:
+CI and the release flow, the justfile and development tooling, and the rules
+for how its code, spec, docs and ADRs are written, such as where a comment
+goes. An ADR on `master` that this leaves out is deleted, and nothing replaces
+it.
 
 **An ADR records a design decision, not a work log.** A rename, a file or
 package moved, a table of what went where, or a trick that works around a
