@@ -97,9 +97,10 @@
     (call-with-copied-media
      source space
      (lambda (moves)
-       (let ((schema (load-schema source)))
-         (with-transaction
-           (check-free space)
+       (with-transaction
+         (resolve-space source)
+         (check-free space)
+         (let ((schema (load-schema source)))
            (insert-space space (new-webhook-secret))
            (replace-schema space schema)
            (when sync (set-space-origin space source))
