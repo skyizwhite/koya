@@ -551,8 +551,9 @@
     (testing "the tabs call the action"
       (let ((page (nth-value 1 (request :get path))))
         (ok (search (subseq (browse-history) 0 (position #\? (browse-history))) page))
-        (ok (cl-ppcre:scan "<a href=\"[^\"]+\" data-get-url=\"[^\"]+\" n-on-click=\"koya\\.follow\\(e\\) &amp;&amp; \\$get\\(getUrl\\)\"" page)
-            "and a tab is got in place")))
+        (ok (cl-ppcre:scan "<button type=\"button\" data-get-url=\"[^\"]+\" n-on-click=\"\\$get\\(getUrl\\)\" class=\"[^\"]*\">Published" page)
+            "and a tab is a button that gets its view in place")
+        (ng (search "koya.follow" page) "with no link to follow")))
     (testing "a tab draws #revisions and puts the view in the URL"
       (multiple-value-bind (status body headers)
           (call-action :get (browse-history :space "website" :model "blog" :id id :view "published" :page 1))

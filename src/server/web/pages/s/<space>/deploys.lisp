@@ -58,7 +58,6 @@
                   (loop :for deploy :in items :collect
                     (hsx (~deploy :deploy deploy))))))
        (~pager :page page :pages pages
-               :href (lambda (n) (deploys-url space :page n))
                :browse (lambda (n) (browse-deploys :space space :page n)))))))
 
 (defcomp ~deploys-page (&key space page)
