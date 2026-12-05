@@ -381,7 +381,6 @@
     picker(dialog, action, ({ card }) => card.content.firstElementChild.cloneNode(true));
 
   const addMedia = (list, template, item) => {
-    if ([...list.querySelectorAll("input")].some((input) => input.value === item.id)) return;
     const entry = template.content.firstElementChild.cloneNode(true);
     list.append(entry);
     nagi.init(entry);
@@ -394,6 +393,7 @@
       const { list, template } = this.$refs;
       openPicker("media-picker", {
         many: true,
+        held: Array.from(list.querySelectorAll("input"), (input) => input.value),
         onpick: (items) => {
           for (const item of items) addMedia(list, template, item);
           if (items.length) changed(list);

@@ -28,12 +28,12 @@
 (defcomp ~pick-card (&key media)
   (hsx
    (li
-     (button :type "button" :class "w-full space-y-1 rounded-md p-1 text-left text-xs ring-accent hover:bg-accent/5"
+     (button :type "button" :class "w-full space-y-1 rounded-md p-1 text-left text-xs ring-accent hover:bg-accent/5 disabled:opacity-50"
              :data-id (media-id media)
              :data-url (media-url media :absolute nil)
              :data-alt (media-alt media)
              :data-name (media-filename media)
-             :n-on-click "pick({ id, url, alt, name })" :n-bind-class.ring-2 "has(id)" :n-bind-ariapressed "many ? String(has(id)) : null"
+             :n-on-click "pick({ id, url, alt, name })" :n-bind-class.ring-2 "has(id)" :n-bind-disabled "taken(id)" :n-bind-ariapressed "many ? String(has(id)) : null"
        (~thumb :media media)
        (div :class "truncate" :title (media-filename media) (media-filename media))
        (div :class "text-muted" (dimensions media))))))
