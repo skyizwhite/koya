@@ -100,7 +100,7 @@
   (and (stringp string)
        (find string candidates :key (lambda (k) (string-downcase (symbol-name k))) :test #'string=)))
 
-(defun jobject->field (obj)
+(defun jobject->field (obj &key strict)
   (unless (hash-table-p obj) (fail "each field must be an object"))
   (let* ((name (jget obj "name"))
          (type-string (jget obj "type"))
@@ -112,11 +112,12 @@
       (unless (member key '("name" "type") :test #'string=)
         (let ((k (find key +option-keys+ :key #'camel-key :test #'string=))
               (value (gethash key obj)))
-          (unless k (fail "field ~a has unknown option ~a" (shown name) (shown key)))
-          (when (json-null-p value) (fail "field ~a: option ~a is null" (shown name) key))
-          (when (and (member k '(:options :custom-fields)) (member k (field-type-options type)) (not (array-p value)))
-            (fail "field ~a: option ~a must be an array, got ~a" (shown name) key (shown value)))
-          (setf options (append options (list k (jvalue->option k value)))))))
+          (when (and strict (not k)) (fail "field ~a has unknown option ~a" (shown name) (shown key)))
+          (when k
+            (when (json-null-p value) (fail "field ~a: option ~a is null" (shown name) key))
+            (when (and (member k '(:options :custom-fields)) (member k (field-type-options type)) (not (array-p value)))
+              (fail "field ~a: option ~a must be an array, got ~a" (shown name) key (shown value)))
+            (setf options (append options (list k (jvalue->option k value))))))))
     (apply #'make-field name type options)))
 
 (defun jobject->custom-field (obj &key strict)
@@ -126,7 +127,7 @@
     (unless (stringp name) (fail "custom field without a name"))
     (unless (array-p fields) (fail "custom field ~a: fields must be an array" (shown name)))
     (refuse-unknown-keys strict obj '("name" "fields") (format nil "custom field ~a" (shown name)))
-    (make-custom-field name (map 'list #'jobject->field fields))))
+    (make-custom-field name (map 'list (lambda (f) (jobject->field f :strict strict)) fields))))
 
 (defun forget-slug-options (obj)
   (let ((fields (and (hash-table-p obj) (jget obj "fields")))
@@ -155,7 +156,7 @@
     (refuse-unknown-keys strict obj '("name" "kind" "fields" "previewUrl" "publicUrl" "label" "history" "was")
                          (format nil "model ~a" (shown name)))
     (make-model name kind
-                (map 'list #'jobject->field (or fields #()))
+                (map 'list (lambda (f) (jobject->field f :strict strict)) (or fields #()))
                 :preview-url (model-value obj name "previewUrl")
                 :public-url (model-value obj name "publicUrl")
                 :label (model-value obj name "label")
