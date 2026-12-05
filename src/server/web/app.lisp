@@ -19,7 +19,8 @@
   (:import-from #:koya-server/web/lib/request-log #:*mw-error-log* #:*mw-access-log*)
   (:import-from #:koya-server/web/lib/middlewares
                 #:*mw-temporary-file* #:*mw-max-body* #:*mw-session-cookie-renewal* #:*mw-plain-printing*
-                #:*mw-default-cache-control* #:*mw-nosniff* #:adding-headers #:*mw-delivery-cors* #:+max-body-bytes+)
+                #:*mw-default-cache-control* #:*mw-nosniff* #:adding-headers #:*mw-delivery-cors* #:+max-body-bytes+
+                #:*mw-readable-body*)
   (:import-from #:smart-buffer)
   (:import-from #:koya-server/usecases/auth #:make-session-store #:+session-seconds+)
   (:import-from #:koya-server/web/lib/auth
@@ -88,11 +89,11 @@
   (lack:builder (api-recovery) *mw-error-log* *mw-admin-auth* *admin-api-app*))
 
 (defun actions-app (session)
-  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-actions-auth*
+  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* *mw-readable-body* session *mw-session-cookie-renewal* *mw-actions-auth*
                 *actions-app*))
 
 (defun pages-app (session)
-  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-pages-auth*
+  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* *mw-readable-body* session *mw-session-cookie-renewal* *mw-pages-auth*
                 *page-app*))
 
 (defun build-app ()
