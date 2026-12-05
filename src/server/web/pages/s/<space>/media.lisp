@@ -158,12 +158,9 @@
               (hsx (div :class "border-t border-line px-4 py-3"
                      (~referrers :space space :heading "Used by" :references references)))))))))))
 
-(defun delete-one (space id)
-  (let ((media (find-media space id)))
-    (handler-case
-        (cond ((null media) (values "Media not found." :error))
-              (t (remove-media media) (values "Media deleted." :ok)))
-      (koya-error (e) (values (koya-error-message e) :error)))))
+(defun delete-one (media)
+  (handler-case (progn (remove-media media) (values "Media deleted." :ok))
+    (koya-error (e) (values (koya-error-message e) :error))))
 
 (defun delete-many (space ids)
   (if (null ids)
@@ -191,11 +188,12 @@
           (hsx (<> library count toast))))))
 
 (defaction delete-media-action :post (params)
-  (let ((space (action-space params)))
-    (if space
-        (multiple-value-bind (message kind) (delete-one space (or (param params "id") ""))
-          (answer params space :message message :kind kind :close-preview t))
-        (action-refusal "Space not found." 404))))
+  (let* ((space (action-space params))
+         (media (and space (find-media space (or (param params "id") "")))))
+    (cond ((null space) (action-refusal "Space not found." 404))
+          ((null media) (action-refusal "Media not found." 404))
+          (t (multiple-value-bind (message kind) (delete-one media)
+               (answer params space :message message :kind kind :close-preview t))))))
 
 (defaction delete-selected-media :post (params)
   (let ((space (action-space params)))
@@ -211,15 +209,16 @@
 (defaction preview-media :get (params)
   (let* ((space (action-space params))
          (media (and space (find-media space (or (param params "id") "")))))
-    (if media
-        (hsx (~media-preview-dialog :space space :media media :search (param params "q") :page (page-number params)
-                                    :references (media-references space (media-id media))))
-        (action-refusal "Media not found." 404))))
+    (cond ((null space) (action-refusal "Space not found." 404))
+          ((null media) (action-refusal "Media not found." 404))
+          (t (hsx (~media-preview-dialog :space space :media media :search (param params "q") :page (page-number params)
+                                         :references (media-references space (media-id media))))))))
 
 (defaction save-alt :post (params)
   (let* ((space (action-space params))
          (media (and space (find-media space (or (param params "id") "")))))
-    (cond ((null media) (action-refusal "Media not found." 404))
+    (cond ((null space) (action-refusal "Space not found." 404))
+          ((null media) (action-refusal "Media not found." 404))
           (t (update-media space (media-id media) :alt (or (param params "alt") ""))
              (hsx (~alt-saved :message "Saved."))))))
 

@@ -93,6 +93,21 @@
         (multiple-value-bind (status) (post-login :form `(("secret" . ,*secret*)))
           (ok (= status 200) "secret alone logs in again"))))))
 
+(deftest a-two-factor-action-from-a-stale-tab-shows-how-things-are
+  (setf *cookie* nil)
+  (post-login :form `(("secret" . ,*secret*)))
+  (when (totp-enabled-p) (disable-totp))
+  (multiple-value-bind (status body) (call-action :post (enable-two-factor-action) :form '(("code" . "123456")))
+    (ok (= status 200) "a code sent to turn it on with nothing set up, as from a tab whose setup was cancelled")
+    (ok (search "Set up two-factor login" body) "answers the card as it is")
+    (ng (search "id=\"toast\"" body) "with nothing to say"))
+  (ok (not (totp-enabled-p)) "and turns nothing on")
+  (multiple-value-bind (status body) (call-action :post (disable-two-factor-action) :form '(("code" . "123456")))
+    (ok (= status 200) "a code sent to turn it off when it is off already")
+    (ok (search "Set up two-factor login" body) "answers the card as it is too")
+    (ng (search "id=\"toast\"" body)))
+  (ok (not (totp-enabled-p))))
+
 (deftest five-wrong-codes-for-turning-two-factor-off-wait-for-the-next-one
   (let ((secret "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"))
     (enable-totp secret)

@@ -71,6 +71,16 @@
   (multiple-value-bind (status) (request :get "/s/website/m/blog/01ARZ3NDEKTSV4RRFFQ69G5FAV")
     (ok (= status 404))))
 
+(deftest a-page-of-what-does-not-exist-says-what-is-missing
+  (dolist (page '(("/s/nope/keys" "Space") ("/s/nope/media" "Space") ("/s/nope/export" "Space")
+                  ("/s/nope/m/blog" "Space") ("/s/website/m/nope" "Model")
+                  ("/s/nope/m/blog/new" "Space") ("/s/website/m/nope/new" "Model")
+                  ("/s/nope/m/blog/abcdefghijkl/history" "Space") ("/s/website/m/nope/abcdefghijkl/history" "Model")))
+    (destructuring-bind (path what) page
+      (multiple-value-bind (status body) (request :get path)
+        (ok (= status 404) path)
+        (ok (search (format nil "~a not found" what) body) (format nil "and says the ~(~a~) is missing" what))))))
+
 (deftest every-page-runs-on-nagi
   (dolist (path '("/s/website" "/login"))
     (let ((*cookie* (if (string= path "/login") nil *cookie*)))

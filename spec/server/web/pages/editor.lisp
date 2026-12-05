@@ -654,6 +654,16 @@
           "on the new-content form too")
       (ok (= 1 (count-contents "website" "blog")) "which creates nothing"))))
 
+(deftest an-editor-action-on-what-does-not-exist-is-refused
+  (let ((before (count-contents "website" "blog")))
+    (dolist (call '(("nope" "blog" "Space not found.") ("website" "nope" "Model not found.")))
+      (destructuring-bind (space model message) call
+        (multiple-value-bind (status body)
+            (call-action :post (editor-action :space space :model model :id "new" :op "save") :form '(("title" . "Made")))
+          (ok (= status 404) (format nil "~a/~a" space model))
+          (ok (search message body) "says what is missing"))))
+    (ok (= (count-contents "website" "blog") before) "and makes nothing")))
+
 (deftest a-select-is-a-row-of-radio-buttons
   (exec "DELETE FROM contents")
   (let ((body (nth-value 1 (request :get "/s/website/m/blog/new"))))
