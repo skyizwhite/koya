@@ -290,6 +290,14 @@ type is `type`. `unique` is checked by the server against both the draft and the
 published data of the model's other contents (`unique`), and so is a `slug`,
 always. A blank value is never taken, and nothing fills a blank `slug`.
 
+A `richtext` value is HTML, and koya keeps and delivers it as it was sent,
+neither cleaning nor checking it; only its `/media/` URLs are made absolute on
+the way out. Whoever can write content, the owner in the admin UI or anyone
+holding a management key, can put script in it, such as a `<script>` element,
+an `onerror` attribute or a `javascript:` link. A site that renders it as HTML
+sanitises it first, with a library such as DOMPurify, unless it trusts everyone
+who can write.
+
 A `custom` value is there when an object is given, `{}` included, and absent
 when the key is missing or `null`; what the object holds does not decide it.
 `false` is taken as `{}`, and an answer writes the value as `{}`.

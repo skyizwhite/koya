@@ -464,6 +464,16 @@
                                      "publishedAt" "2026-01-01T00:00:00Z" "revisedAt" "2026-01-01T00:00:00Z")))
         "while every key a create takes is taken")))
 
+(deftest rich-text-is-delivered-as-it-was-sent
+  (let* ((html "<p onclick=\"steal()\">Hi</p><script>alert(1)</script><img src=x onerror=\"alert(2)\"><a href=\"javascript:alert(3)\">x</a><p><b>unclosed")
+         (id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog"
+                                       :body (jobject "data" (jobject "title" "Raw" "body" html) "publish" t)))
+                   "id")))
+    (multiple-value-bind (status json) (delivery (format nil "/api/v1/website/lists/blog/~a" id))
+      (ok (= status 200))
+      (ok (string= (jget json "body") html)
+          "koya neither cleans nor checks it: a site that renders it as HTML sanitises it"))))
+
 (deftest a-list-query-value-that-is-not-text-is-none
   (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/lists/blog" :body (jobject "orders" 1 "q" 1))
     (ok (= status 200) "a value that is not text, here from a JSON body, is no part of the query")

@@ -1611,7 +1611,8 @@ components:
       description: |
         Delivery shape: the data with the system fields merged in. `media` fields
         are expanded to Media objects (or `null` when the file is gone); `richtext`
-        HTML has its `/media/` URLs made absolute; `reference` fields are ids
+        HTML is as it was sent, not sanitised (schema.md "Content values"), with
+        its `/media/` URLs made absolute; `reference` fields are ids
         unless embedded through `include`; the same goes for the fields inside
         a `custom` field and a `repeater`'s rows, which keep their `fieldId`. With `fields`, only the named data
         fields are present; the system fields always are.
