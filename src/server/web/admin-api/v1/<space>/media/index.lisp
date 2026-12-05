@@ -2,7 +2,8 @@
   (:use #:cl)
   (:import-from #:koya-core/json #:jobject)
   (:import-from #:koya-server/web/lib/http
-                #:path-param #:param #:fail-api #:set-response-status #:uploaded-files #:form-field)
+                #:path-param #:param #:fail-api #:set-response-status #:uploaded-files #:form-field
+                #:refuse-unknown-parts)
   (:import-from #:koya-server/domain/query #:parse-query #:query-limit #:query-offset)
   (:import-from #:koya-server/web/lib/presenters #:media->jobject)
   (:import-from #:koya-server/usecases/media #:store-uploads #:list-media #:count-media)
@@ -20,6 +21,7 @@
              "offset" (query-offset query) "limit" (query-limit query))))
 
 (defun @post (params)
+  (refuse-unknown-parts "file" "alt")
   (let ((space (resolve-space (path-param params :space)))
         (files (uploaded-files params "file"))
         (alt (or (form-field params "alt") "")))

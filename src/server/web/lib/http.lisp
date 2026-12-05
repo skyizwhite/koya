@@ -3,7 +3,7 @@
   (:import-from #:hsx #:hsx)
   (:import-from #:ningle
                 #:*request* #:*response* #:process-response)
-  (:import-from #:lack/request #:request-content)
+  (:import-from #:lack/request #:request-content #:request-body-parameters)
   (:import-from #:lack/response #:response-status #:response-headers)
   (:import-from #:koya-core/json
                 #:parse-json #:to-json #:jobject #:json-null #:json-null-p)
@@ -31,6 +31,7 @@
            #:api-error-status
            #:fail-api
            #:read-json-body
+           #:refuse-unknown-parts
            #:path-param
            #:param
            #:integer-param
@@ -157,10 +158,16 @@
     (unless (hash-table-p value)
       (fail-api 400 "bad_json" "Request body must be a JSON object"))
     (when keys
-      (loop :for key :being :the :hash-keys :of value
-            :unless (member key keys :test #'string=)
-              :do (fail-api 400 "bad_request" (format nil "~s is not a key this request takes" key))))
+      (refuse-unknown (loop :for key :being :the :hash-keys :of value :collect key) keys))
     value))
+
+(defun refuse-unknown (given taken)
+  (dolist (name given)
+    (unless (member name taken :test #'equal)
+      (fail-api 400 "bad_request" (format nil "~s is not a key this request takes" name)))))
+
+(defun refuse-unknown-parts (&rest names)
+  (refuse-unknown (mapcar #'car (request-body-parameters *request*)) names))
 
 (defun path-param (params key)
   (cdr (assoc key params)))
