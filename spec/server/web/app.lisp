@@ -390,3 +390,21 @@
       (ok (= 401 (call-action :post (koya-server/web/pages/login:log-in) :body (string-to-octets "secret=wrong")
                               :content-type "application/x-www-form-urlencoded"))
           "while a body that can be read goes on to the action"))))
+
+(deftest json-nested-past-the-parsers-limit-is-a-400
+  (let ((deep (string-to-octets (make-string 200000 :initial-element #\[)))
+        (delivery `(("authorization" . ,(format nil "Bearer ~a" (create-delivery-key "website")))))
+        (management `(("authorization" . ,(format nil "Bearer ~a" (create-management-key "website"))))))
+    (let ((*cookie* nil))
+      (multiple-value-bind (status body)
+          (call-action :post (koya-server/web/pages/login:log-in) :body deep :content-type "application/json")
+        (ok (= status 400) "the log-in action, open to anyone, refuses it rather than losing the server")
+        (ok (search "Request body could not be read" body))))
+    (dolist (case (list (list :put "/admin/api/v1/website/schema" management)
+                        (list :get "/api/v1/website/lists/blog" delivery)))
+      (destructuring-bind (method path headers) case
+        (testing path
+          (multiple-value-bind (status body)
+              (request method path :body deep :content-type "application/json" :headers headers)
+            (ok (= status 400) "an API refuses it too")
+            (ok (search "\"bad_json\"" body))))))))
