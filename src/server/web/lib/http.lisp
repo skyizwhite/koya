@@ -13,7 +13,7 @@
   (:import-from #:koya-core/case
                 #:jvalue->data)
   (:import-from #:koya-core/validate
-                #:validation-error #:validation-error-errors)
+                #:validation-error #:validation-error-details)
   (:import-from #:koya-server/domain/errors
                 #:koya-error #:koya-error-code #:koya-error-message #:koya-error-details
                 #:not-found #:conflict #:invalid-input #:rejected #:too-large)
@@ -122,7 +122,7 @@
       (json-response 400 (error-object "invalid_schema" (schema-error-message e))))
     (validation-error (e)
       (json-response 422 (error-object "validation_failed" "Content is invalid"
-                                       (validation-details (validation-error-errors e)))))))
+                                       (validation-details (validation-error-details e)))))))
 
 (defun set-response-status (status)
   (setf (response-status *response*) status))

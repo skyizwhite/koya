@@ -1,8 +1,9 @@
 (defpackage #:koya-server/domain/references
   (:use #:cl)
   (:import-from #:koya-core/data #:array-p)
+  (:import-from #:koya-core/validate #:blank-value-p)
   (:import-from #:koya-core/schema
-                #:schema-models #:schema-model #:model-name #:model-fields #:field-type #:field-option
+                #:schema-models #:schema-model #:model-name #:model-fields #:field-name #:field-type #:field-option
                 #:field-fields #:field-row-kinds #:custom-field-name #:custom-field-fields #:field-value #:row-kind
                 #:map-data-fields)
   (:import-from #:koya-server/domain/media #:media-path-prefix)
@@ -11,6 +12,7 @@
                 #:content-model #:content-published #:content-draft #:content-published-p #:content-draft-p
                 #:content-id #:content-label)
   (:export #:reference-fields
+           #:held-references
            #:referrers
            #:refers-p
            #:media-fields
@@ -47,6 +49,25 @@
 (defun reference-fields (schema target)
   (fields-by-model schema (lambda (f) (and (eq (field-type f) :reference)
                                            (equal (field-option f :model) target)))))
+
+(defun held-references (fields data &optional path)
+  (loop :for field :in fields
+        :for name := (if path (format nil "~a.~a" path (field-name field)) (field-name field))
+        :for value := (and (listp data) (field-value data field))
+        :append (case (field-type field)
+                  (:reference
+                   (let ((ids (remove-if-not (lambda (id) (and (stringp id) (not (blank-value-p id))))
+                                            (if (array-p value) (coerce value 'list) (list value)))))
+                     (and ids (list (list name (field-option field :model) ids)))))
+                  (:custom (held-references (field-fields field) value name))
+                  (:repeater
+                   (and (array-p value)
+                        (loop :for row :across value
+                              :for index :from 0
+                              :for kind := (row-kind field row)
+                              :when kind
+                                :append (held-references (custom-field-fields kind) row
+                                                         (format nil "~a[~a]" name index))))))))
 
 (defun media-fields (schema)
   (fields-by-model schema (lambda (f) (member (field-type f) '(:media :richtext)))))

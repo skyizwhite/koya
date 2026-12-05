@@ -9,7 +9,7 @@
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:quri #:make-uri #:render-uri)
   (:import-from #:koya-core/ulid #:make-ulid)
-  (:import-from #:koya-core/validate #:validation-error #:validation-error-errors)
+  (:import-from #:koya-core/validate #:validation-error #:validation-error-details)
   (:import-from #:koya-server/usecases/contents
                 #:create #:update-draft #:publish #:unpublish #:discard #:destroy
                 #:update-object #:publish-object #:content-references #:find-content)
@@ -61,7 +61,7 @@
           (loop :for id :in ids
                 :for content := (and model found (gethash id found))
                 :collect (if content
-                             (list :id id :label (content-label content model) :status (content-status content)
+                             (list :id id :label (content-label content model)
                                    :href (editor-url (choices-space choices) model id))
                              (list :id id :label (format nil "~a (missing)" id)))))))))
 
@@ -432,7 +432,7 @@
                                             (t "Draft saved."))))))
            (validation-error (e)
              (set-response-status 422)
-             (let ((errors (validation-error-errors e)))
+             (let ((errors (validation-error-details e)))
                (hsx (<> (~errors :id "editor-errors" :errors errors)
                         (loop :for field :in (model-fields model) :collect
                           (hsx (~editor-field-errors :field field :errors errors :params params)))))))

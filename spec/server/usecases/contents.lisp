@@ -33,7 +33,7 @@
   (:import-from #:koya-server/domain/query
                 #:parse-query #:make-query #:query-limit #:query-offset #:query-orders
                 #:query-filters #:query-fields #:query-include #:query-search #:query-error)
-  (:import-from #:koya-core/validate #:validation-error)
+  (:import-from #:koya-core/validate #:validation-error #:validation-error-details)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:model-name #:make-custom-field)
   (:import-from #:access #:access #:accesses)
   (:import-from #:koya-spec/server/domain/id #:with-drawn-ids)
@@ -276,7 +276,7 @@
     (ok (object-content "website" about))))
 
 (deftest a-content-knows-what-refers-to-it
-  (let* ((tag (content-id (create "website" (find-model "website" "tag") (list :name "lisp"))))
+  (let* ((tag (content-id (create "website" (find-model "website" "tag") (list :name "lisp") :publish t)))
          (a (content-id (make (list :title "A" :tags (vector tag)))))
          (b (content-id (make (list :title "B" :tags (vector tag)) :publish t))))
     (make (list :title "C"))
@@ -288,6 +288,62 @@
           "and its label, which is its id when its model names none"))
     (ok (null (content-references "website" "blog" a)) "nothing refers to a content no field can point at")))
 
+(defun tag-01arz ()
+  (with-drawn-ids (list "01ARZ3NDEKTSV4RRFFQ69G5FAV")
+    (lambda () (create "website" (find-model "website" "tag") (list :name "lisp") :publish t))))
+
+(defun refused-references (thunk)
+  (handler-case (progn (funcall thunk) nil)
+    (validation-error (e)
+      (loop :for error :in (validation-error-details e)
+            :when (string= (getf error :code) "reference") :collect (getf error :field)))))
+
+(deftest a-reference-is-to-a-published-content
+  (with-schema ("website" (make-schema
+                           :custom-fields (list (make-custom-field "credit" (list (make-field :by :reference :model "tag"))))
+                           :models (list (blog-model)
+                                         (make-model "tag" :list (list (make-field :name :text)))
+                                         (make-model "post" :list (list (make-field :title :text)
+                                                                        (make-field :tags :reference :model "tag" :many t)
+                                                                        (make-field :lead :reference :model "tag")
+                                                                        (make-field :meta :custom :custom-field "credit")
+                                                                        (make-field :blocks :repeater :custom-fields '("credit")))))))
+    (let* ((tag (find-model "website" "tag"))
+           (post (find-model "website" "post"))
+           (live (content-id (create "website" tag (list :name "live") :publish t)))
+           (redrafted (content-id (create "website" tag (list :name "redrafted") :publish t)))
+           (drafted (content-id (create "website" tag (list :name "drafted"))))
+           (unpublished (content-id (create "website" tag (list :name "unpublished") :publish t))))
+      (update-draft "website" tag redrafted (list :name "redrafted, edited"))
+      (unpublish "website" tag unpublished)
+      (testing "a published content, with a draft of its own or not, is referred to"
+        (ok (null (refused-references
+                   (lambda () (create "website" post (list :tags (vector live redrafted) :lead live
+                                                           :meta (list :by live)
+                                                           :blocks (vector (list :field-id "credit" :by redrafted)))
+                                      :publish t))))))
+      (testing "a content only in draft, one taken back and an id no content has are refused"
+        (dolist (id (list drafted unpublished "nosuchcontent"))
+          (ok (equal (refused-references (lambda () (create "website" post (list :tags (vector live id)))))
+                     '("tags"))
+              id))
+        (ok (equal (refused-references (lambda () (create "website" post (list :lead drafted)))) '("lead"))
+            "in a field that holds one")
+        (ok (equal (refused-references (lambda () (create "website" post (list :meta (list :by drafted))))) '("meta.by"))
+            "inside a custom field, named by its path")
+        (ok (equal (refused-references
+                    (lambda () (create "website" post (list :blocks (vector (list :field-id "credit" :by live)
+                                                                            (list :field-id "credit" :by drafted))))))
+                   '("blocks[1].by"))
+            "and in a repeater's row")
+        (ok (= (length (model-contents "website" "post")) 1) "and none of them is stored"))
+      (testing "saving a draft and publishing check it too"
+        (let ((id (content-id (create "website" post (list :title "kept" :lead live)))))
+          (ok (equal (refused-references (lambda () (update-draft "website" post id (list :lead drafted)))) '("lead")))
+          (ok (equal (refused-references (lambda () (publish "website" post id :data (list :title "kept" :lead drafted))))
+                     '("lead")))
+          (ok (string= (content-status (publish "website" post id)) "published") "what it holds is published"))))))
+
 (deftest uniqueness
   (let ((c (make (list :title "Taken") :publish t)))
     (ok (unique-value-taken-p "website" "blog" "title" "Taken"))
@@ -297,6 +353,7 @@
     (ok (unique-value-taken-p "website" "blog" "title" "In draft") "drafts count too")))
 
 (deftest listing
+  (tag-01arz)
   (make (list :title "Alpha" :count 1 :featured t :tags (vector "01ARZ3NDEKTSV4RRFFQ69G5FAV") :day "2026-01-01") :publish t)
   (make (list :title "Beta" :count 5 :featured nil :tags (vector) :day "2026-02-01") :publish t)
   (make (list :title "Gamma" :count 10 :day "2026-03-01") :publish t)
@@ -401,6 +458,7 @@
              1)))))
 
 (deftest filters-read-blank-and-false-as-the-schema-does
+  (tag-01arz)
   (make (list :title "True" :featured t :body "<p>x</p>" :tags (vector "01ARZ3NDEKTSV4RRFFQ69G5FAV") :count 0) :publish t)
   (make (list :title "False" :featured nil :body (format nil " ~c~% " #\Tab) :tags (vector)) :publish t)
   (make (list :title "Missing") :publish t)

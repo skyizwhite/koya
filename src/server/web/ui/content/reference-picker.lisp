@@ -7,8 +7,8 @@
   (:import-from #:koya-core/schema #:model-name)
   (:import-from #:koya-server/usecases/schema #:find-model)
   (:import-from #:koya-server/usecases/listing #:content-page)
-  (:import-from #:koya-server/domain/content #:content-id #:content-label #:content-status)
-  (:import-from #:koya-server/web/ui/elements #:~status-badge #:~empty-state #:~search-form)
+  (:import-from #:koya-server/domain/content #:content-id #:content-label)
+  (:import-from #:koya-server/web/ui/elements #:~empty-state #:~search-form)
   (:import-from #:koya-server/web/ui/content/field-input #:~reference-card)
   (:import-from #:koya-server/web/ui/picker #:~picker-dialog)
   (:export #:reference-picker
@@ -21,7 +21,7 @@
 
 (defun picker-items (space model many search page)
   (multiple-value-bind (contents total pages)
-      (content-page space model :page page :page-size +picker-size+ :search-text search)
+      (content-page space model :page page :page-size +picker-size+ :search-text search :published-only t)
     (declare (ignore total))
     (values contents
             (and (< page pages)
@@ -36,10 +36,9 @@
        (button :type "button" :data-id id
                :class "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm ring-accent hover:bg-accent/5 disabled:opacity-50"
                :n-on-click "pick({ id, card: $refs.card })" :n-bind-class.ring-2 "has(id)" :n-bind-disabled "taken(id)" :n-bind-ariapressed "many ? String(has(id)) : null"
-         (span :class "min-w-0 flex-1 truncate" label)
-         (~status-badge :status (content-status content)))
+         (span :class "min-w-0 flex-1 truncate" label))
        (template :n-ref "card"
-         (~reference-card :name "" :many many :id id :label label :status (content-status content)
+         (~reference-card :name "" :many many :id id :label label
                           :href (editor-url space model id)))))))
 
 (defcomp ~pick-items (&key space model items many more)
