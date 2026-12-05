@@ -1,6 +1,7 @@
 (defpackage #:koya-server/domain/references
   (:use #:cl)
   (:import-from #:koya-core/data #:array-p)
+  (:import-from #:koya-core/validate #:blank-value-p)
   (:import-from #:koya-core/schema
                 #:schema-models #:schema-model #:model-name #:model-fields #:field-name #:field-type #:field-option
                 #:field-fields #:field-row-kinds #:custom-field-name #:custom-field-fields #:field-value #:row-kind
@@ -55,7 +56,7 @@
         :for value := (and (listp data) (field-value data field))
         :append (case (field-type field)
                   (:reference
-                   (let ((ids (held-ids value (array-p value))))
+                   (let ((ids (remove-if #'blank-value-p (held-ids value (array-p value)))))
                      (and ids (list (list name field ids)))))
                   (:custom (held-references (field-fields field) value name))
                   (:repeater
