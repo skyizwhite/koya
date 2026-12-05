@@ -1,7 +1,7 @@
 (defpackage #:koya-server/web/lib/auth
   (:use #:cl)
   (:import-from #:koya-server/web/lib/http
-                #:json-response #:error-object #:origin-allowed-p)
+                #:json-response #:error-object #:no-endpoint #:origin-allowed-p)
   (:import-from #:koya-server/usecases/keys
                 #:space-for-delivery-key #:space-for-management-key #:management-key-label)
   (:import-from #:koya-server/usecases/auth
@@ -72,9 +72,6 @@
 (defun unauthorized (scheme message)
   (json-response 401 (error-object "unauthorized" message) :www-authenticate scheme))
 
-(defun no-endpoint ()
-  (json-response 404 (error-object "not_found" "No such endpoint")))
-
 (defun calling-space ()
   (space-for-management-key (bearer-token (request-env *request*))))
 
@@ -99,7 +96,7 @@
         (cond ((null space)
                (unauthorized "Bearer" "Send a management key as a Bearer token"))
               ((null target)
-               (no-endpoint))
+               (json-response 404 (no-endpoint)))
               ((not (or (eq target :me) (string= target space)))
                (json-response 403 (error-object "forbidden"
                                                 (format nil "This management key only reaches space ~a" space))))
@@ -187,7 +184,7 @@
               ((null key-space)
                (unauthorized "KoyaDeliveryKey" "Invalid delivery key"))
               ((null (named-space (getf env :path-info)))
-               (no-endpoint))
+               (json-response 404 (no-endpoint)))
               ((string/= (named-space (getf env :path-info)) key-space)
                (json-response 403 (error-object "forbidden" "Delivery key does not belong to this space")))
               (t (funcall app env)))))))

@@ -46,6 +46,7 @@
            #:origin-allowed-p
            #:error-object
            #:json-response
+           #:no-endpoint
            #:error-status
            #:set-response-status
            #:set-response-header
@@ -73,6 +74,9 @@
   (list status
         (list* :content-type "application/json; charset=utf-8" headers)
         (list (to-json object))))
+
+(defun no-endpoint ()
+  (error-object "not_found" "No such endpoint"))
 
 (defun error-status (condition)
   (etypecase condition
