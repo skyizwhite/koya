@@ -1699,7 +1699,7 @@ components:
         url: { type: string, description: "Absolute: KOYA_BASE_URL + /media/{space}/{id}.{ext}" }
         filename: { type: string, description: The uploaded file's base name }
         mime: { type: string, enum: [image/png, image/jpeg, image/gif, image/webp] }
-        size: { type: integer, description: Bytes, as stored }
+        size: { type: integer, description: "Bytes, as stored" }
         width:
           oneOf: [{ type: integer }, { type: "null" }]
         height:
@@ -1713,7 +1713,7 @@ components:
         - type: object
           required: [references]
           properties:
-            references: { type: integer, description: The number of contents that use it in a `media` or `richtext` field of the current schema, one inside a custom field or a repeater's rows included }
+            references: { type: integer, description: "The number of contents that use it in a `media` or `richtext` field of the current schema, one inside a custom field or a repeater's rows included" }
 
     DeliveryKeys:
       type: object
