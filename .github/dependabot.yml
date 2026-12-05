@@ -1,0 +1,12 @@
+version: 2
+updates:
+  # the Dockerfile's base images, pinned by tag and digest
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+  # the workflows' actions, pinned by commit
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

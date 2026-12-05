@@ -3,22 +3,25 @@
 # port 3100 exposed, a volume at /data, and KOYA_SECRET and KOYA_BASE_URL set.
 
 # --- build: dependencies, stylesheet, and the server saved as one executable ---
-FROM fukamachi/qlot AS build
+FROM fukamachi/qlot:1.8.4@sha256:b33c9cfee247a120d4a77ce10d9df80d245a794ec4fc7c9f3db9bfb3c1b3a7cc AS build
 
 ARG TARGETARCH
 ARG TW_VERSION=4.3.0
+ARG TW_SHA256_X64=73f0e5459054e5cfaa8ab6f3b940f3fbe0f13cc7fd83bc24e7c655033c203400
+ARG TW_SHA256_ARM64=8f48dcb72be3b351c10563c5329b4638ba8516820dc3b3a1609625a166e87cbd
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends build-essential curl libev-dev libsqlite3-dev \
   && rm -rf /var/lib/apt/lists/*
 
 RUN case "${TARGETARCH:-amd64}" in \
-      amd64) tw=x64 ;; \
-      arm64) tw=arm64 ;; \
+      amd64) tw=x64 sum=$TW_SHA256_X64 ;; \
+      arm64) tw=arm64 sum=$TW_SHA256_ARM64 ;; \
       *) echo "no Tailwind binary for ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
   && curl -fsSL "https://github.com/tailwindlabs/tailwindcss/releases/download/v${TW_VERSION}/tailwindcss-linux-${tw}" \
        -o /usr/local/bin/tailwindcss \
+  && echo "${sum}  /usr/local/bin/tailwindcss" | sha256sum -c - \
   && chmod +x /usr/local/bin/tailwindcss
 
 WORKDIR /app
@@ -42,7 +45,7 @@ RUN qlot exec sbcl --dynamic-space-size 2048 --non-interactive \
 RUN tailwindcss -i ./assets/style/global.css -o ./assets/style/dist.css --minify
 
 # --- runtime: the executable, the assets it serves, and the C libraries it opens ---
-FROM debian:bookworm-slim
+FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
 # the source label is what links the package on GHCR to this repository
 LABEL org.opencontainers.image.source="https://github.com/skyizwhite/koya" \

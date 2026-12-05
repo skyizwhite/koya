@@ -3,6 +3,7 @@ tw_bin     := "./bin/tailwindcss"
 style_src  := "./assets/style/global.css"
 style_dist := "./assets/style/dist.css"
 tw_platform := "linux-x64"
+tw_sha256  := "73f0e5459054e5cfaa8ab6f3b940f3fbe0f13cc7fd83bc24e7c655033c203400"
 
 [private]
 default:
@@ -11,7 +12,8 @@ default:
 # Download the Tailwind CSS binary and install Lisp dependencies
 install:
     mkdir -p ./bin
-    curl -sLo {{ tw_bin }} https://github.com/tailwindlabs/tailwindcss/releases/download/v{{ tw_version }}/tailwindcss-{{ tw_platform }}
+    curl -fsSLo {{ tw_bin }} https://github.com/tailwindlabs/tailwindcss/releases/download/v{{ tw_version }}/tailwindcss-{{ tw_platform }}
+    echo "{{ tw_sha256 }}  {{ tw_bin }}" | sha256sum -c -
     chmod +x {{ tw_bin }}
     qlot install
     git config core.hooksPath .githooks
