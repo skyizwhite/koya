@@ -286,13 +286,8 @@
       (ok (= (call-action :get slashed) 401) "but not without the owner session"))
     (ok (= (request-url :get slashed) 400) "nor from outside the admin UI")
     (ok (= (call-action :post slashed) 404) "nor when it is not a GET"))
-  (multiple-value-bind (status body headers)
-      (request :get "/api/v1/website/lists/blog/" :headers `(("x-koya-delivery-key" . ,(create-delivery-key "website"))))
-    (declare (ignore body))
-    (ok (= status 301) "so is the delivery API")
-    (ok (string= (location headers) "/api/v1/website/lists/blog"))
-    (ok (string= (getf headers :access-control-allow-origin) "*")
-        "with CORS headers, so a page on another origin can follow it")))
+  (ok (= 404 (request :get "/api/v1/website/lists/blog/" :headers `(("x-koya-delivery-key" . ,(create-delivery-key "website")))))
+      "but not an API, whose routes have one URL each"))
 
 (deftest body-size-limit
   (flet ((huge-post (headers &key (path "/login") (mb 3000) (content-type "multipart/form-data; boundary=x"))

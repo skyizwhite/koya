@@ -69,9 +69,9 @@
     (when details (setf (gethash "details" err) details))
     (jobject "error" err)))
 
-(defun json-response (status object)
+(defun json-response (status object &rest headers)
   (list status
-        (list :content-type "application/json; charset=utf-8")
+        (list* :content-type "application/json; charset=utf-8" headers)
         (list (to-json object))))
 
 (defun error-status (condition)

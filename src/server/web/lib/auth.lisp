@@ -62,10 +62,15 @@
   (remove "" (uiop:split-string (or path "") :separator "/") :test #'string=))
 
 (defun space-path-p (space path)
-  (let ((segments (rest (path-segments path))))
-    (cond ((equal segments '("me")) t)
-          ((null segments) nil)
-          (t (string= (first segments) space)))))
+  (let ((named (second (path-segments path))))
+    (or (null named) (string= named space))))
+
+(defun admin-path-p (space path)
+  (or (equal (rest (path-segments path)) '("me"))
+      (space-path-p space path)))
+
+(defun unauthorized (scheme message)
+  (json-response 401 (error-object "unauthorized" message) :www-authenticate scheme))
 
 (defun calling-space ()
   (space-for-management-key (bearer-token (request-env *request*))))
@@ -88,8 +93,8 @@
       (let* ((key (bearer-token env))
              (space (space-for-management-key key)))
         (cond ((null space)
-               (json-response 401 (error-object "unauthorized" "Send a management key as a Bearer token")))
-              ((not (space-path-p space (getf env :path-info)))
+               (unauthorized "Bearer" "Send a management key as a Bearer token"))
+              ((not (admin-path-p space (getf env :path-info)))
                (json-response 403 (error-object "forbidden"
                                                 (format nil "This management key only reaches space ~a" space))))
               (t (let ((*actor* (let ((label (management-key-label key)))
@@ -172,10 +177,10 @@
                     (and header (string-trim " " header))))
              (key-space (space-for-delivery-key key)))
         (cond ((null key)
-               (json-response 401 (error-object "unauthorized" "X-KOYA-DELIVERY-KEY header is required")))
+               (unauthorized "KoyaDeliveryKey" "X-KOYA-DELIVERY-KEY header is required"))
               ((null key-space)
-               (json-response 401 (error-object "unauthorized" "Invalid delivery key")))
-              ((not (equal key-space (second (path-segments (getf env :path-info)))))
+               (unauthorized "KoyaDeliveryKey" "Invalid delivery key"))
+              ((not (space-path-p key-space (getf env :path-info)))
                (json-response 403 (error-object "forbidden" "Delivery key does not belong to this space")))
               (t (funcall app env)))))))
 
