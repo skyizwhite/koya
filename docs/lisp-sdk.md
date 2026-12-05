@@ -407,7 +407,8 @@ An object is reached through its model, with no id:
   `admin-publish-object` with `:data`; `admin-create-list-content` answers 404
   for it, as do the other functions that take an id. It has no delete: it goes
   with its model.
-- Saving a draft issues a new draft key, so older preview links stop working.
+- Saving a draft keeps the content's draft key, so a preview link lasts until
+  the draft is published or discarded.
 - What a content's `status` cannot do is refused with a 409 and changes nothing:
   unpublishing needs a published content (`not_published`), and discarding a
   draft a published content with a draft (`not_published`, `no_draft`).

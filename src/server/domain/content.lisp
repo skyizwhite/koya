@@ -129,7 +129,7 @@
   (let ((next (copy-content content)))
     (setf (content-status next) (next-status (content-status content) :save)
           (content-draft next) data
-          (content-draft-key next) (new-draft-key))
+          (content-draft-key next) (or (content-draft-key content) (new-draft-key)))
     (touched next now)))
 
 (defun published (content data &key (now (now-iso)) published-at)
