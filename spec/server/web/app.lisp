@@ -266,6 +266,7 @@
     (ok (= status 500))
     (ok (search "internal_error" body) "the answer is the API's own")
     (ok (search "[ERROR] <KOYA.HTTP>: GET /api/v1/website/probe-fails: The probe fails after 21 characters" log))
+    (ok (= 1 (count-matches "<KOYA.HTTP>" log)) "once")
     (ok (search "KOYA-SPEC/SERVER/WEB/APP::FAIL-WITH" log))
     (ng (search "probe-argument-secret" log))))
 
