@@ -26,7 +26,7 @@
            #:unknown-fields
            #:fitted-shape
            #:validation-error
-           #:validation-error-errors
+           #:validation-error-details
            #:blank-value-p
            #:blank-for-field-p
            #:datetime-string-p
@@ -34,11 +34,11 @@
 (in-package #:koya-core/validate)
 
 (define-condition validation-error (error)
-  ((errors :initarg :errors :reader validation-error-errors))
+  ((details :initarg :details :reader validation-error-details))
   (:report (lambda (c s)
              (format s "Validation failed:~{~% ~a~}"
                      (mapcar (lambda (e) (format nil "~a: ~a" (getf e :field) (getf e :message)))
-                             (validation-error-errors c))))))
+                             (validation-error-details c))))))
 
 (defun blank-value-p (value)
   (or (null value)

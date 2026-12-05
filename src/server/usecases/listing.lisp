@@ -25,13 +25,14 @@
 (defun sort-orders (name direction)
   (if name (list (cons name direction)) (list (cons "createdAt" :desc))))
 
-(defun content-page (space model &key (page 1) page-size search-text status sort-name sort-direction)
+(defun content-page (space model &key (page 1) page-size search-text status sort-name sort-direction published-only)
   (let ((query (make-query :limit page-size
                            :offset (* (1- page) page-size)
                            :orders (sort-orders sort-name sort-direction)
                            :search (unless (blank-p search-text) search-text))))
     (multiple-value-bind (contents total)
-        (list-contents space (model-name model) model query :status :all :only-status status)
+        (list-contents space (model-name model) model query :status :all
+                       :statuses (if published-only '("published" "published+draft") (and status (list status))))
       (values contents total (max 1 (ceiling total page-size))))))
 
 (defun page-media (space model contents)

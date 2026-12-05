@@ -2,10 +2,10 @@
   (:use #:cl)
   (:import-from #:koya-core/schema
                 #:model-kind #:model-fields #:field-name #:field-unique-p #:model-name #:model-slug-field
-                #:field-value #:model-history-p)
+                #:field-value #:model-history-p #:field-option)
   (:import-from #:koya-core/validate
                 #:validate-content #:unknown-fields #:validation-error #:blank-value-p #:datetime-string-p
-                #:validation-error-errors)
+                #:validation-error-details)
   (:import-from #:koya-core/time #:parse-iso #:format-iso)
   (:import-from #:koya-server/domain/errors
                 #:fail #:conflict #:invalid-input #:not-found #:koya-error #:koya-error-message)
@@ -26,7 +26,8 @@
   (:import-from #:koya-server/usecases/webhooks #:notify-webhooks)
   (:import-from #:koya-server/usecases/actor #:*actor*)
   (:import-from #:koya-server/usecases/schema #:resolve-model)
-  (:import-from #:koya-server/domain/references #:reference-fields #:refers-p #:referrers)
+  (:import-from #:koya-server/domain/references #:reference-fields #:refers-p #:referrers #:held-references)
+  (:import-from #:koya-server/usecases/held #:read-referenced #:usable-id-p)
   (:import-from #:koya-core/data #:data-equal)
   (:export #:check-content
            #:create
@@ -58,10 +59,27 @@
 (defun refuse-unknown-fields (model data)
   (let ((errors (unknown-fields model data)))
     (when errors
-      (error 'validation-error :errors errors))))
+      (error 'validation-error :details errors))))
+
+(defun reference-errors (space-name model data)
+  (let ((held (held-references (model-fields model) data))
+        (references (make-hash-table :test 'equal)))
+    (loop :for (nil field ids) :in held
+          :for target := (field-option field :model)
+          :do (setf (gethash target references) (append ids (gethash target references))))
+    (let ((contents (read-referenced space-name references)))
+      (loop :for (path field ids) :in held
+            :for refused := (remove-if (lambda (id) (usable-id-p nil contents field id)) ids)
+            :when refused
+              :collect (list :field path :code "reference"
+                             :message (format nil "must refer to published contents of ~a, not ~{~a~^, ~}"
+                                              (field-option field :model) refused))))))
 
 (defun check-content (space-name model data &key partial exclude-id)
-  (let ((errors (validate-content model data :partial partial)))
+  (let* ((errors (validate-content model data :partial partial))
+         (errors (append errors
+                         (remove-if (lambda (error) (find (getf error :field) errors :key (lambda (e) (getf e :field)) :test #'equal))
+                                    (reference-errors space-name model data)))))
     (dolist (field (model-fields model))
       (when (field-unique-p field)
         (multiple-value-bind (value found) (field-value data field)
@@ -70,7 +88,7 @@
             (setf errors (append errors (list (list :field (field-name field) :code "unique"
                                                     :message "must be unique"))))))))
     (when errors
-      (error 'validation-error :errors errors))
+      (error 'validation-error :details errors))
     data))
 
 (defun check-timestamp (name value)
@@ -312,7 +330,7 @@
     (validation-error
      (format nil "~{~a~^, ~}"
              (mapcar (lambda (e) (format nil "~a ~a" (getf e :field) (getf e :message)))
-                     (validation-error-errors condition))))
+                     (validation-error-details condition))))
     (koya-error (koya-error-message condition))
     (t (princ-to-string condition))))
 

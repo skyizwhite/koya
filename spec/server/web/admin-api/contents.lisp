@@ -353,14 +353,22 @@
         (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" post) :body (jobject "data" (jobject "tags" #())))
         (ok (= 409 (admin :delete (format nil "/admin/api/v1/website/lists/tag/~a" tag))) "the published data still does")
         (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/publish" post)))
-      (testing "a draft that is referred to is not published, so it is refused as that, not as in use"
+      (testing "a draft cannot be referred to, so it stays free to go"
         (let ((draft (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/tag" :body (jobject "data" (jobject "name" "draft"))))
                            "id")))
-          (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" post) :body (jobject "data" (jobject "tags" (vector tag draft))))
-          (multiple-value-bind (status json) (admin :post (format nil "/admin/api/v1/website/lists/tag/~a/unpublish" draft))
-            (ok (= status 409))
-            (ok (string= (jget json "error" "code") "not_published")))
-          (ok (= 409 (admin :delete (format nil "/admin/api/v1/website/lists/tag/~a" draft))) "but not deleted")
+          (multiple-value-bind (status json)
+              (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" post) :body (jobject "data" (jobject "tags" (vector tag draft))))
+            (ok (= status 422))
+            (ok (string= (jget json "error" "code") "validation_failed"))
+            (let ((detail (aref (jget json "error" "details") 0)))
+              (ok (string= (jget detail "field") "tags"))
+              (ok (string= (jget detail "code") "reference"))))
+          (multiple-value-bind (status json)
+              (admin :post "/admin/api/v1/website/lists/blog"
+                     :body (jobject "data" (jobject "title" "Points nowhere" "tags" (vector "nosuchcontent")) "publish" t))
+            (ok (= status 422) "nor can a content that does not exist")
+            (ok (string= (jget (aref (jget json "error" "details") 0) "code") "reference")))
+          (ok (= 200 (admin :delete (format nil "/admin/api/v1/website/lists/tag/~a" draft))))
           (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" post) :body (jobject "data" (jobject "tags" #())))))
       (testing "once the reference is taken out, it goes"
         (ok (= 200 (admin :post (format nil "/admin/api/v1/website/lists/tag/~a/unpublish" tag))))

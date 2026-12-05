@@ -3,11 +3,13 @@
   (:import-from #:koya-core/schema #:model-fields #:field-type #:field-option #:map-data-fields)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:koya-server/usecases/ports/contents #:find-contents-by-ids)
-  (:import-from #:koya-server/domain/content #:content-labels #:held-ids)
+  (:import-from #:koya-server/domain/content #:content-labels #:held-ids #:content-published-p)
   (:import-from #:koya-server/domain/media #:media-filename)
   (:import-from #:koya-server/usecases/ports/media #:find-media-by-ids)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
   (:export #:read-held
+           #:read-referenced
+           #:usable-id-p
            #:held-names
            #:held-entry))
 (in-package #:koya-server/usecases/held)
@@ -29,12 +31,16 @@
                          object)))
     (values media references)))
 
+(defun read-referenced (space references)
+  (let ((contents (make-hash-table :test 'equal)))
+    (maphash (lambda (target ids) (setf (gethash target contents) (find-contents-by-ids space target ids)))
+             references)
+    contents))
+
 (defun read-held (space model datas &key (fields (model-fields model)))
   (multiple-value-bind (media references) (held-in fields datas)
-    (let ((contents (make-hash-table :test 'equal)))
-      (maphash (lambda (target ids) (setf (gethash target contents) (find-contents-by-ids space target ids)))
-               references)
-      (values (if media (find-media-by-ids space media) (make-hash-table :test 'equal)) contents))))
+    (values (if media (find-media-by-ids space media) (make-hash-table :test 'equal))
+            (read-referenced space references))))
 
 (defun held-names (space model datas &key (fields (model-fields model)))
   (multiple-value-bind (media contents) (read-held space model datas :fields fields)
@@ -51,3 +57,9 @@
                    media
                    (gethash (field-option field :model) contents))))
     (and table (gethash id table))))
+
+(defun usable-id-p (media contents field id)
+  (let ((entry (held-entry media contents field id)))
+    (and entry
+         (or (eq (field-type field) :media) (content-published-p entry))
+         t)))

@@ -36,7 +36,7 @@
 
 (defgeneric find-object-content-id (space model))
 
-(defgeneric list-contents (space model schema-model query &key status only-status))
+(defgeneric list-contents (space model schema-model query &key status statuses))
 
 (defgeneric count-contents (space model))
 

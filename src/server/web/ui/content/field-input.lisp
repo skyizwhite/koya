@@ -9,7 +9,6 @@
   (:import-from #:koya-server/web/lib/presenters #:media-url)
   (:import-from #:koya-server/usecases/settings #:display-timezone-name)
   (:import-from #:koya-server/web/ui/icon #:~icon)
-  (:import-from #:koya-server/web/ui/elements #:~status-badge)
   (:export #:~field-input #:~custom-input #:~repeater-input #:~reference-card))
 (in-package #:koya-server/web/ui/content/field-input)
 
@@ -22,7 +21,7 @@
           (equal option value))
       nil))
 
-(defcomp ~reference-card (&key name id label status href many)
+(defcomp ~reference-card (&key name id label href many)
   (hsx
    (li :class "flex w-fit max-w-full items-center gap-2 rounded-md border border-line bg-panel px-3 py-2"
      (when many
@@ -30,7 +29,6 @@
      (if href
          (hsx (a :href href :class "min-w-0 flex-1 truncate text-sm font-medium hover:underline" label))
          (hsx (span :class "min-w-0 flex-1 truncate text-sm text-muted" label)))
-     (when status (hsx (~status-badge :status status)))
      (when many
        (hsx (<> (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Move ~a up" label) :n-on-click "koya.moveRow($refs.list, $el, -1)"
                   (~icon :name :up))
@@ -51,7 +49,7 @@
          (loop :for reference :in references :collect
            (hsx (~reference-card :name name :many many
                                  :id (getf reference :id) :label (getf reference :label)
-                                 :status (getf reference :status) :href (getf reference :href)))))
+                                 :href (getf reference :href)))))
        (button :type "button" :class "btn" :n-on-click "choose()"
          (~icon :name :plus) (if many "Add" "Select"))))))
 

@@ -281,7 +281,8 @@ boolean is `false`. Otherwise:
 | `date` | `"YYYY-MM-DD"`, a real calendar date | |
 | `datetime` | ISO 8601 with seconds optional and an explicit zone: `2026-09-20T10:00:00.000Z`, `2026-09-20T19:00+09:00`. Stored to the minute in UTC: seconds are dropped, so the second example is kept as `2026-09-20T10:00:00.000Z` | |
 | `select` | one of `options` (`option`) | |
-| `media` `reference` | an id: `^[A-Za-z0-9_-]{1,64}$` | |
+| `media` | an id: `^[A-Za-z0-9_-]{1,64}$` | |
+| `reference` | an id: `^[A-Za-z0-9_-]{1,64}$` | the id of a published content of `model`, one with a draft included; a content never published, unpublished or that does not exist is refused when the content is created, saved or published (`reference`) |
 | `custom` | an object of its fields' values, each checked as above; an error names the path, such as `meta.title`, and a key that is not one of its fields is `unknown_field` | |
 | `repeater` | an array of rows, each an object naming its custom field in `fieldId` plus that custom field's fields' values, checked as in a `custom` value; an error names the path, such as `blocks[1].text` | a row that is not an object (`type`), a `fieldId` missing or not in `customFields` (`custom_field`) |
 
