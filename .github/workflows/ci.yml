@@ -23,6 +23,12 @@ jobs:
           apt-get update
           apt-get install -y --no-install-recommends build-essential libev-dev libsqlite3-dev
 
+      # fasls are kept per SBCL version, so a new SBCL in the image starts a new
+      # cache rather than restoring one it cannot use and never replacing it
+      - name: Find the SBCL version
+        id: sbcl
+        run: echo "version=$(sbcl --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
       - name: Cache dependencies
         uses: actions/cache@v4
         with:
@@ -32,8 +38,8 @@ jobs:
             .qlot
             ~/.cache/qlot
             ~/.cache/common-lisp
-          key: deps-${{ hashFiles('qlfile.lock') }}-${{ hashFiles('**/*.asd') }}
-          restore-keys: deps-${{ hashFiles('qlfile.lock') }}-
+          key: deps-${{ steps.sbcl.outputs.version }}-${{ hashFiles('qlfile.lock') }}-${{ hashFiles('**/*.asd') }}
+          restore-keys: deps-${{ steps.sbcl.outputs.version }}-${{ hashFiles('qlfile.lock') }}-
 
       - run: qlot install
 
