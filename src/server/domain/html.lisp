@@ -89,13 +89,15 @@
 (defun ascii-letter-p (char)
   (or (char<= #\a char #\z) (char<= #\A char #\Z)))
 
-(defun tag-end (html start)
+(defun tag-end (html start scanned)
   (let ((quoted nil))
     (loop :for i :from start :below (length html)
           :for char := (char html i)
           :do (cond (quoted (when (char= char quoted) (setf quoted nil)))
-                    ((member char '(#\" #\')) (setf quoted char))
-                    ((char= char #\>) (return i))))))
+                    ((= (sbit scanned i) 1) (return nil))
+                    (t (setf (sbit scanned i) 1)
+                       (cond ((member char '(#\" #\')) (setf quoted char))
+                             ((char= char #\>) (return i))))))))
 
 (defun name-end (html start end)
   (or (position-if (lambda (char) (member char '(#\Space #\Tab #\Newline #\Return #\Page #\/ #\" #\')))
@@ -104,12 +106,12 @@
 
 (defun map-media-urls (html prefix function)
   (with-output-to-string (out)
-    (let ((kept 0) (from 0))
+    (let ((kept 0) (from 0) (scanned (make-array (length html) :element-type 'bit :initial-element 0)))
       (loop :for bracket := (position #\< html :start from)
             :while bracket
             :do (let ((end (and (< (1+ bracket) (length html))
                                 (ascii-letter-p (char html (1+ bracket)))
-                                (tag-end html (1+ bracket)))))
+                                (tag-end html (1+ bracket) scanned))))
                   (cond (end
                          (let ((attributes (name-end html (1+ bracket) end)))
                            (write-string html out :start kept :end attributes)
