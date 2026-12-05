@@ -1605,11 +1605,14 @@ components:
       properties:
         id: { type: string, description: "12 lowercase letters and digits, made by the server; a content stored before keeps the id it had" }
         createdAt: { $ref: "#/components/schemas/Timestamp" }
-        updatedAt: { $ref: "#/components/schemas/Timestamp" }
+        updatedAt:
+          $ref: "#/components/schemas/Timestamp"
+          description: The content's last write, a draft saved included, so it moves while the published data stays the same.
         publishedAt:
           oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }]
         revisedAt:
           oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }]
+          description: When the published data last changed, set on every publish; it tells whether what is delivered changed.
       additionalProperties: true
       example:
         id: k3x9m2qa7t0b
