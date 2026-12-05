@@ -90,6 +90,42 @@
       (declare-site)
       (deploy :force t :stream (make-broadcast-stream)))))
 
+(deftest a-deploy-asks-before-it-destroys-and-says-what-does-not-fit
+  (flet ((answering (answer thunk)
+           (let ((*query-io* (make-two-way-stream (make-string-input-stream (format nil "~a~%" answer))
+                                                  (make-broadcast-stream))))
+             (funcall thunk))))
+    (unwind-protect
+         (progn
+           (clear-schema)
+           (defmodel blog (:kind :list) (title :text :required t))
+           (let ((said (make-string-output-stream)))
+             (ok (null (answering "n" (lambda () (deploy :stream said)))) "a no applies nothing")
+             (ok (search "The deploy contains destructive changes:" (get-output-stream-string said))
+                 "after saying what would be destroyed")
+             (ok (= (length (schema-models (pull))) 3) "and the space is untouched"))
+           (ok (answering "y" (lambda () (deploy :stream (make-broadcast-stream)))) "a yes applies them")
+           (ok (= (length (schema-models (pull))) 1)))
+      (declare-site)
+      (deploy :force t :stream (make-broadcast-stream))))
+  (let ((tag (admin-create-list-content 'tag '(:name "lisp") :publish t)))
+    (unwind-protect
+         (progn
+           (clear-schema)
+           (declare-site)
+           (defmodel tag (:kind :list) (name :text :required t :max-length 2))
+           (let* ((said (make-string-output-stream))
+                  (e (handler-case (progn (deploy :force t :stream said) nil) (koya-error (e) e)))
+                  (text (get-output-stream-string said)))
+             (ok (and e (= (koya-error-status e) 409) (string= (koya-error-code e) "contents_do_not_fit"))
+                 "a deploy that stored contents do not fit is refused even with force, and the refusal is signalled")
+             (ok (search "The deploy is refused: these contents do not fit it yet:" text) "after saying so")
+             (ok (search (format nil "~a name (" (getf tag :id)) text) "naming each content and field that does not fit")
+             (ng (search "Applied" text))))
+      (admin-delete-list-content 'tag (getf tag :id))
+      (declare-site)
+      (deploy :force t :stream (make-broadcast-stream)))))
+
 (deftest contents-and-delivery
   (configure :delivery-key (create-delivery-key "website" :label "client"))
   (let* ((tag (admin-create-list-content 'tag '(:name "lisp") :publish t))
