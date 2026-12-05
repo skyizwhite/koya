@@ -15,7 +15,7 @@
   (:import-from #:koya-server/web/lib/media #:media-app)
   (:import-from #:koya-server/web/lib/health #:health-app)
   (:import-from #:koya-server/web/lib/http
-                #:make-json-app #:set-response-header)
+                #:make-json-app #:set-response-header #:internal-error)
   (:import-from #:koya-server/web/lib/request-log #:*mw-error-log* #:*mw-access-log*)
   (:import-from #:koya-server/web/lib/middlewares
                 #:*mw-temporary-file* #:*mw-max-body* #:*mw-session-cookie-renewal* #:*mw-plain-printing*
@@ -77,11 +77,15 @@
          :referrer-policy "same-origin"
          (and (over-https-p) (list :strict-transport-security "max-age=15552000"))))
 
+(defun api-recovery ()
+  (with-args *mw-recovery* :logger nil
+                           :on-error (lambda (condition env) (declare (ignore env)) (internal-error condition))))
+
 (defun delivery-api-app ()
-  (lack:builder *mw-delivery-cors* *mw-delivery-auth* *api-app*))
+  (lack:builder *mw-delivery-cors* (api-recovery) *mw-error-log* *mw-delivery-auth* *api-app*))
 
 (defun admin-api-app ()
-  (lack:builder *mw-admin-auth* *admin-api-app*))
+  (lack:builder (api-recovery) *mw-error-log* *mw-admin-auth* *admin-api-app*))
 
 (defun actions-app (session)
   (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-actions-auth*
