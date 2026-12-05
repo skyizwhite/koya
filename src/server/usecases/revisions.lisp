@@ -9,21 +9,14 @@
                 #:list-revisions #:count-revisions #:find-revision #:delete-revisions)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
   (:import-from #:koya-server/domain/errors #:fail #:not-found)
-  (:import-from #:koya-server/domain/content #:content-published-p)
   (:import-from #:koya-server/usecases/contents #:value-taken-p #:find-content)
-  (:import-from #:koya-server/usecases/held #:read-held #:held-entry)
+  (:import-from #:koya-server/usecases/held #:read-held #:usable-id-p)
   (:export #:restore-data
            #:clear-history
            #:list-revisions
            #:count-revisions
            #:find-revision))
 (in-package #:koya-server/usecases/revisions)
-
-(defun usable-id-p (media contents field id)
-  (let ((entry (held-entry media contents field id)))
-    (and entry
-         (or (eq (field-type field) :media) (content-published-p entry))
-         t)))
 
 (defun drop-unusable-ids (media contents field value)
   (if (array-p value)

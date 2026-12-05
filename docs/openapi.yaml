@@ -1196,7 +1196,7 @@ components:
         code:
           type: string
           description: See schema.md "Content values"
-          examples: [required, unique, max_length, pattern, slug, integer, min, max, option, type, unknown_field, custom_field]
+          examples: [required, unique, max_length, pattern, slug, integer, min, max, option, type, unknown_field, custom_field, reference]
         message: { type: string }
 
     Me:

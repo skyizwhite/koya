@@ -34,8 +34,8 @@
   (note :find-media-by-ids)
   (call-next-method))
 
-(defmethod list-contents :around (space model schema-model query &key status only-status)
-  (declare (ignore space schema-model query status only-status))
+(defmethod list-contents :around (space model schema-model query &key status statuses)
+  (declare (ignore space schema-model query status statuses))
   (note (list :list-contents model))
   (call-next-method))
 

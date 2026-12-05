@@ -137,11 +137,11 @@
     (:published (values (sql "published") (sql "published_text")))
     (:all (values (sql "COALESCE(draft, published)") (sql "COALESCE(draft_text, published_text)")))))
 
-(defmethod list-contents (space model schema-model query &key (status :published) only-status)
+(defmethod list-contents (space model schema-model query &key (status :published) statuses)
   (multiple-value-bind (column text-column) (data-column status)
     (let* ((where (all-of (list (sql "space = ? AND model = ?" space model)
                                 (status-clause status)
-                                (and only-status (sql "status = ?" only-status))
+                                (and statuses (fragment "status IN ~a" (in-list statuses)))
                                 (build-where (query-filters query) schema-model column
                                              :and (and (query-search query)
                                                        (search-filters schema-model (query-search query)))

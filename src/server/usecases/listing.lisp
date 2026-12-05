@@ -31,7 +31,8 @@
                            :orders (sort-orders sort-name sort-direction)
                            :search (unless (blank-p search-text) search-text))))
     (multiple-value-bind (contents total)
-        (list-contents space (model-name model) model query :status (if published-only :published :all) :only-status status)
+        (list-contents space (model-name model) model query :status :all
+                       :statuses (if published-only '("published" "published+draft") (and status (list status))))
       (values contents total (max 1 (ceiling total page-size))))))
 
 (defun page-media (space model contents)

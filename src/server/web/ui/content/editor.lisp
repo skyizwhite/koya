@@ -60,10 +60,14 @@
                (found (gethash target (choices-contents choices))))
           (loop :for id :in ids
                 :for content := (and model found (gethash id found))
-                :collect (if content
-                             (list :id id :label (content-label content model)
-                                   :href (editor-url (choices-space choices) model id))
-                             (list :id id :label (format nil "~a (missing)" id)))))))))
+                :collect (cond ((null content)
+                                (list :id id :label (format nil "~a (missing)" id)))
+                               ((content-published-p content)
+                                (list :id id :label (content-label content model)
+                                      :href (editor-url (choices-space choices) model id)))
+                               (t
+                                (list :id id :label (format nil "~a (not published)" (content-label content model))
+                                      :href (editor-url (choices-space choices) model id))))))))))
 
 (defun media-for (choices field value)
   (when (eq (field-type field) :media)

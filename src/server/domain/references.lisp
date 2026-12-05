@@ -1,7 +1,6 @@
 (defpackage #:koya-server/domain/references
   (:use #:cl)
   (:import-from #:koya-core/data #:array-p)
-  (:import-from #:koya-core/validate #:blank-value-p)
   (:import-from #:koya-core/schema
                 #:schema-models #:schema-model #:model-name #:model-fields #:field-name #:field-type #:field-option
                 #:field-fields #:field-row-kinds #:custom-field-name #:custom-field-fields #:field-value #:row-kind
@@ -10,7 +9,7 @@
   (:import-from #:koya-server/domain/html #:map-media-urls)
   (:import-from #:koya-server/domain/content
                 #:content-model #:content-published #:content-draft #:content-published-p #:content-draft-p
-                #:content-id #:content-label)
+                #:content-id #:content-label #:held-ids)
   (:export #:reference-fields
            #:held-references
            #:referrers
@@ -56,9 +55,8 @@
         :for value := (and (listp data) (field-value data field))
         :append (case (field-type field)
                   (:reference
-                   (let ((ids (remove-if-not (lambda (id) (and (stringp id) (not (blank-value-p id))))
-                                            (if (array-p value) (coerce value 'list) (list value)))))
-                     (and ids (list (list name (field-option field :model) ids)))))
+                   (let ((ids (held-ids value (array-p value))))
+                     (and ids (list (list name field ids)))))
                   (:custom (held-references (field-fields field) value name))
                   (:repeater
                    (and (array-p value)
