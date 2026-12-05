@@ -20,8 +20,9 @@ info:
       space, and a key sent to another space's route is refused with 403. The
       owner secret and the admin UI's session only log into the admin UI.
 
-    Bodies use camelCase keys. An operation that takes a request body refuses
-    one holding a key it does not take with `400 bad_request`. Timestamps are ISO 8601 in UTC with milliseconds
+    Bodies use camelCase keys. A JSON request body holding a key its operation
+    does not take is refused with `400 bad_request`, except the schema
+    document, whose unknown keys are `invalid_schema`. Timestamps are ISO 8601 in UTC with milliseconds
     (`2026-09-20T05:04:03.123Z`). Every error is
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. Any route given a request body over 21 MB answers
