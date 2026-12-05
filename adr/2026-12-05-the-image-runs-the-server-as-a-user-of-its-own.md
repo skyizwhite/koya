@@ -28,8 +28,8 @@ the steps and in a host's permissions.
 
 ## Consequences
 
-- The server cannot write outside `/data` and the temporary directory, nor
-  change what the image holds.
+- The server writes only to `/data` and to the directories any user may write,
+  such as `/tmp`, and cannot change what the image holds.
 - A directory of the host's mounted on `/data` or for backups has to be writable
   by uid 10001.
 - Upgrading from a release before 0.26.0 takes the one `chown`; without it the
