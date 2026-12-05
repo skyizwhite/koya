@@ -4,7 +4,7 @@
   (:import-from #:koya-server/web/lib/http
                 #:path-param #:param #:fail-api #:set-response-status #:uploaded-files #:form-field
                 #:refuse-unknown-parts)
-  (:import-from #:koya-server/domain/query #:parse-query #:query-limit #:query-offset)
+  (:import-from #:koya-server/domain/query #:parse-page)
   (:import-from #:koya-server/web/lib/presenters #:media->jobject)
   (:import-from #:koya-server/usecases/media #:store-uploads #:list-media #:count-media)
   (:import-from #:koya-server/usecases/spaces #:resolve-space)
@@ -13,12 +13,11 @@
 
 (defun @get (params)
   (let ((space (resolve-space (path-param params :space)))
-        (query (parse-query params))
         (search (param params "q")))
-    (jobject "media" (map 'vector #'media->jobject
-                          (list-media space :search search :limit (query-limit query) :offset (query-offset query)))
-             "totalCount" (count-media space :search search)
-             "offset" (query-offset query) "limit" (query-limit query))))
+    (multiple-value-bind (limit offset) (parse-page params)
+      (jobject "media" (map 'vector #'media->jobject (list-media space :search search :limit limit :offset offset))
+               "totalCount" (count-media space :search search)
+               "offset" offset "limit" limit))))
 
 (defun @post (params)
   (refuse-unknown-parts "file" "alt")

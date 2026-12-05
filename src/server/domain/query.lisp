@@ -9,6 +9,7 @@
   (:export #:query-error
            #:bad-query
            #:parse-query
+           #:parse-page
            #:query #:make-query
            #:query-limit #:query-offset #:query-orders #:query-filters #:query-fields #:query-include
            #:query-search
@@ -97,14 +98,19 @@
                (return)))))
     (nreverse groups)))
 
+(defun parse-page (params)
+  (values (parse-integer-param params "limit" +default-limit+ :min 0 :max +max-limit+)
+          (parse-integer-param params "offset" 0)))
+
 (defun parse-query (params)
-  (make-query :limit (parse-integer-param params "limit" +default-limit+ :min 0 :max +max-limit+)
-              :offset (parse-integer-param params "offset" 0)
-              :orders (let ((o (param params "orders"))) (and o (parse-orders o)))
-              :filters (let ((f (param params "filters"))) (and f (parse-filters f)))
-              :fields (let ((f (param params "fields"))) (and f (split-csv f)))
-              :include (let ((i (param params "include"))) (and i (parse-include i)))
-              :search (param params "q")))
+  (multiple-value-bind (limit offset) (parse-page params)
+    (make-query :limit limit
+                :offset offset
+                :orders (let ((o (param params "orders"))) (and o (parse-orders o)))
+                :filters (let ((f (param params "filters"))) (and f (parse-filters f)))
+                :fields (let ((f (param params "fields"))) (and f (split-csv f)))
+                :include (let ((i (param params "include"))) (and i (parse-include i)))
+                :search (param params "q"))))
 
 (defparameter +searchable-types+ '(:text :textarea :slug :richtext))
 

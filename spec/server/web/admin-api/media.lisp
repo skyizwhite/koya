@@ -4,7 +4,7 @@
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/media #:write-media-file #:insert-media)
   (:import-from #:koya-server/usecases/media #:remove-media)
-  (:import-from #:koya-core/json #:jobject #:jget)
+  (:import-from #:koya-core/json #:jobject #:jget #:to-json)
   (:import-from #:babel #:string-to-octets)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes)
   (:import-from #:koya-spec/server/schema #:with-schema)
@@ -136,6 +136,66 @@
             "and nothing is stored"))
       (multiple-value-bind (status) (admin-upload "/admin/api/v1/other/media" (list (list "file" "a.png" "image/png" (png-bytes))))
         (ok (= status 403) "a key of another space is refused before the route is reached")))))
+
+(deftest a-media-the-space-does-not-hold-is-not-found
+  (dolist (call (list (list :get nil) (list :patch (jobject "alt" "x")) (list :delete nil)))
+    (destructuring-bind (method body) call
+      (multiple-value-bind (status json) (admin method "/admin/api/v1/website/media/abcdefghijkl" :body body)
+        (ok (= status 404) (format nil "~a" method))
+        (ok (string= (jget json "error" "code") "not_found"))))))
+
+(defun uploaded (filename &key (alt ""))
+  (jget (aref (jget (nth-value 1 (admin-upload "/admin/api/v1/website/media"
+                                               (list (list "alt" alt) (list "file" filename "image/png" (png-bytes)))))
+                    "media")
+              0)
+        "id"))
+
+(defun delete-media (id)
+  (admin :delete (format nil "/admin/api/v1/website/media/~a" id)))
+
+(deftest the-alt-text-is-a-string
+  (let ((id (uploaded "a.png" :alt "Kept")))
+    (dolist (body (list (jobject "alt" 5) (jobject)))
+      (multiple-value-bind (status json) (admin :patch (format nil "/admin/api/v1/website/media/~a" id) :body body)
+        (ok (= status 400) (format nil "~a is refused" (to-json body)))
+        (ok (string= (jget json "error" "code") "bad_request"))))
+    (ok (string= (jget (nth-value 1 (admin :get (format nil "/admin/api/v1/website/media/~a" id))) "alt") "Kept")
+        "and the alt text is as it was")
+    (delete-media id)))
+
+(defun media-count ()
+  (jget (nth-value 1 (admin :get "/admin/api/v1/website/media")) "totalCount"))
+
+(deftest the-media-list-is-paged
+  (let ((ids (loop :for i :below 3 :collect (uploaded (format nil "~a.png" i))))
+        (total (media-count)))
+    (ok (>= total 3))
+    (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/media" :query "limit=1&offset=1")
+      (ok (= status 200))
+      (ok (= (length (jget json "media")) 1) "a page as long as its limit")
+      (ok (= (jget json "totalCount") total) "and the count of them all")
+      (ok (= (jget json "limit") 1))
+      (ok (= (jget json "offset") 1)))
+    (ok (= (jget (nth-value 1 (admin :get "/admin/api/v1/website/media" :query "limit=500")) "limit") 100)
+        "a limit over 100 is 100")
+    (dolist (query '("limit=many" "offset=-1"))
+      (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/media" :query query)
+        (ok (= status 400) query)
+        (ok (string= (jget json "error" "code") "bad_query"))))
+    (dolist (query '("filters=broken" "orders=nothing" "fields=x" "include=y"))
+      (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/media" :query query)
+        (ok (= status 200) (format nil "~a is not read, as any query the route does not list" query))
+        (ok (= (jget json "totalCount") total))))
+    (mapc #'delete-media ids)))
+
+(deftest an-upload-over-20-mb-is-refused
+  (let ((before (media-count))
+        (over (make-array (1+ (* 20 1024 1024)) :element-type '(unsigned-byte 8) :initial-element 0)))
+    (multiple-value-bind (status json) (admin-upload "/admin/api/v1/website/media" (list (list "file" "big.png" "image/png" over)))
+      (ok (= status 413) "a file over 20 MB, in a body under 21 MB")
+      (ok (string= (jget json "error" "code") "too_large")))
+    (ok (= (media-count) before) "and nothing is stored")))
 
 (deftest media-inside-a-custom-field
   (with-schema ("website"
