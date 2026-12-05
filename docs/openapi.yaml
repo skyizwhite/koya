@@ -7,10 +7,11 @@ info:
     Two JSON APIs on one server.
 
     * The **delivery API** (`/api/v1`) reads published content with a per-space
-      **delivery key**, created on the space's *Keys* page. It answers browsers
+      **delivery key** as a Bearer token, created on the space's *Keys* page.
+      It answers browsers
       on any origin: a preflight `OPTIONS` gets `204` with
       `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET`,
-      `Access-Control-Allow-Headers: X-KOYA-DELIVERY-KEY` and
+      `Access-Control-Allow-Headers: Authorization` and
       `Access-Control-Max-Age: 86400`, and every answer carries
       `Access-Control-Allow-Origin: *`. The admin API answers no cross-origin
       request.
@@ -22,8 +23,7 @@ info:
 
     A route has one URL: a path that ends in a slash, or a method a route does
     not list, answers `404 not_found`, as an unknown path does. A `401`
-    carries `WWW-Authenticate`: `Bearer` on the admin API, `KoyaDeliveryKey`
-    on the delivery API. Sent with a valid key, a path too short to name a
+    carries `WWW-Authenticate: Bearer`. Sent with a valid key, a path too short to name a
     space answers `404`, not `403`.
 
     Bodies use camelCase keys. A request body holding a key or a part its
@@ -987,11 +987,8 @@ paths:
 components:
   securitySchemes:
     deliveryKey:
-      # the scheme's type is OpenAPI's own word; the header keeps its name for
-      # the sake of the clients already sending it
-      type: apiKey
-      in: header
-      name: X-KOYA-DELIVERY-KEY
+      type: http
+      scheme: bearer
       description: A delivery key of the space being read (`koya_…`); one from another space is 403.
     managementKey:
       type: http
@@ -1121,8 +1118,7 @@ components:
       description: "`unauthorized`: missing or wrong delivery key or management key"
       headers:
         WWW-Authenticate:
-          description: "`Bearer` on the admin API, `KoyaDeliveryKey` on the delivery API"
-          schema: { type: string, enum: [Bearer, KoyaDeliveryKey] }
+          schema: { type: string, const: Bearer }
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }

@@ -103,7 +103,7 @@
          (bearer (key) `(("authorization" . ,(format nil "Bearer ~a" key)))))
     (let ((html "text/html; charset=utf-8")
           (json "application/json; charset=utf-8")
-          (delivery `(("x-koya-delivery-key" . ,(create-delivery-key "website"))))
+          (delivery `(("authorization" . ,(format nil "Bearer ~a" (create-delivery-key "website")))))
           (management (bearer (create-management-key "website"))))
       (ok (equal (content-type #'request :get "/s/website") (list 200 html)) "a page is HTML")
       (ok (equal (content-type #'request :get "/s/nope") (list 404 html)) "and so is a missing one")
@@ -176,7 +176,7 @@
             "for the host alone, not its subdomains")))))
 
 (deftest what-a-site-loads-is-not-sniffed-and-stays-embeddable
-  (let ((delivery `(("x-koya-delivery-key" . ,(create-delivery-key "website"))))
+  (let ((delivery `(("authorization" . ,(format nil "Bearer ~a" (create-delivery-key "website")))))
         (management `(("authorization" . ,(format nil "Bearer ~a" (create-management-key "website"))))))
     (dolist (case (list (list "/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png" nil)
                         (list "/api/v1/website/lists/blog" delivery)
@@ -262,7 +262,7 @@
          (log (logged (lambda ()
                         (multiple-value-setq (status body)
                           (request :get "/api/v1/website/probe-fails"
-                                   :headers `(("x-koya-delivery-key" . ,(create-delivery-key "website")))))))))
+                                   :headers `(("authorization" . ,(format nil "Bearer ~a" (create-delivery-key "website"))))))))))
     (ok (= status 500))
     (ok (search "internal_error" body) "the answer is the API's own")
     (ok (search "[ERROR] <KOYA.HTTP>: GET /api/v1/website/probe-fails: The probe fails after 21 characters" log))
@@ -286,7 +286,7 @@
       (ok (= (call-action :get slashed) 401) "but not without the owner session"))
     (ok (= (request-url :get slashed) 400) "nor from outside the admin UI")
     (ok (= (call-action :post slashed) 404) "nor when it is not a GET"))
-  (ok (= 404 (request :get "/api/v1/website/lists/blog/" :headers `(("x-koya-delivery-key" . ,(create-delivery-key "website")))))
+  (ok (= 404 (request :get "/api/v1/website/lists/blog/" :headers `(("authorization" . ,(format nil "Bearer ~a" (create-delivery-key "website"))))))
       "but not an API, whose routes have one URL each"))
 
 (deftest body-size-limit

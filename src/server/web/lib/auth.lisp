@@ -69,8 +69,8 @@
       :me
       (named-space path)))
 
-(defun unauthorized (scheme message)
-  (json-response 401 (error-object "unauthorized" message) :www-authenticate scheme))
+(defun unauthorized (message)
+  (json-response 401 (error-object "unauthorized" message) :www-authenticate "Bearer"))
 
 (defun calling-space ()
   (space-for-management-key (bearer-token (request-env *request*))))
@@ -94,7 +94,7 @@
              (space (space-for-management-key key))
              (target (admin-target (getf env :path-info))))
         (cond ((null space)
-               (unauthorized "Bearer" "Send a management key as a Bearer token"))
+               (unauthorized "Send a management key as a Bearer token"))
               ((null target)
                (json-response 404 (no-endpoint)))
               ((not (or (eq target :me) (string= target space)))
@@ -176,13 +176,12 @@
 (defparameter *mw-delivery-auth*
   (lambda (app)
     (lambda (env)
-      (let* ((key (let ((header (gethash "x-koya-delivery-key" (getf env :headers))))
-                    (and header (string-trim " " header))))
+      (let* ((key (bearer-token env))
              (key-space (space-for-delivery-key key)))
         (cond ((null key)
-               (unauthorized "KoyaDeliveryKey" "X-KOYA-DELIVERY-KEY header is required"))
+               (unauthorized "Send a delivery key as a Bearer token"))
               ((null key-space)
-               (unauthorized "KoyaDeliveryKey" "Invalid delivery key"))
+               (unauthorized "Invalid delivery key"))
               ((null (named-space (getf env :path-info)))
                (json-response 404 (no-endpoint)))
               ((string/= (named-space (getf env :path-info)) key-space)

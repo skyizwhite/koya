@@ -70,7 +70,7 @@
           (values status (and (plusp (length text)) (handler-case (parse-json text) (json-parse-error () nil)))))))))
 
 (defun delivery (path &key query (key *api-key*))
-  (request :get path :query query :headers (and key `(("x-koya-delivery-key" . ,key)))))
+  (request :get path :query query :headers (and key `(("authorization" . ,(format nil "Bearer ~a" key))))))
 
 (defun webhook-events () (mapcar (lambda (w) (jget (second w) "event")) (reverse *webhooks*)))
 
