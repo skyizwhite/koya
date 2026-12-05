@@ -308,6 +308,30 @@
           (ok (string= (jget json "error" "code") "not_found")))))
     (ok (zerop (jget (nth-value 1 (admin :get "/admin/api/v1/website/lists/blog")) "totalCount")) "and nothing is made")))
 
+(deftest a-list-content-the-model-does-not-hold-is-not-found
+  (dolist (call `((:get "") (:patch "" ,(jobject "data" (jobject "title" "x"))) (:delete "")
+                  (:post "/publish") (:post "/unpublish") (:post "/discard-draft") (:post "/draft-key")))
+    (destructuring-bind (method suffix &optional body) call
+      (multiple-value-bind (status json) (admin method (format nil "/admin/api/v1/website/lists/blog/abcdefghijkl~a" suffix) :body body)
+        (ok (= status 404) (format nil "~a ~a" method suffix))
+        (ok (string= (jget json "error" "code") "not_found")))))
+  (ok (null *webhooks*) "and nothing is sent"))
+
+(deftest publishing-takes-only-a-datetime-for-its-published-at
+  (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/tag" :body (jobject "data" (jobject "name" "later")))) "id")))
+    (admin :patch "/admin/api/v1/website/objects/about" :body (jobject "data" (jobject "body" "draft")))
+    (dolist (path (list (format nil "/admin/api/v1/website/lists/tag/~a/publish" id) "/admin/api/v1/website/objects/about/publish"))
+      (dolist (value (list "yesterday" 20240101 json-null))
+        (multiple-value-bind (status json) (admin :post path :body (jobject "publishedAt" value))
+          (ok (= status 400) (format nil "~a with ~s" path value))
+          (ok (string= (jget json "error" "code") "bad_request"))
+          (ok (search "publishedAt" (jget json "error" "message")))))
+      (ok (string= (jget (nth-value 1 (admin :get (if (search "lists" path) (format nil "/admin/api/v1/website/lists/tag/~a" id)
+                                                       "/admin/api/v1/website/objects/about")))
+                         "status")
+                   "draft")
+          "and nothing is published"))))
+
 (deftest a-referenced-content-stays
   (flet ((make (model data)
            (jget (nth-value 1 (admin :post (format nil "/admin/api/v1/website/lists/~a" model)
