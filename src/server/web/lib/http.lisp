@@ -25,7 +25,8 @@
                 #:octets-to-string #:string-to-octets)
   (:import-from #:alexandria
                 #:read-stream-content-into-byte-vector)
-  (:export #:json-app
+  (:export #:internal-error
+           #:json-app
            #:make-json-app
            #:api-error
            #:api-error-status
