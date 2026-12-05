@@ -98,8 +98,8 @@
                 (when (array-p revisions)
                   (loop :for revision :across revisions :do (false-as-null revision '("data"))))))))
 
-(defun json->document (json)
-  (let ((document (handler-case (parse-json json)
+(defun json->document (octets)
+  (let ((document (handler-case (parse-json (octets-to-string octets :encoding :utf-8))
                     (error () (fail 'invalid-input "space.json is not valid JSON")))))
     (unless (hash-table-p document) (fail 'invalid-input "space.json must be an object"))
     (unless (member (jget document "koyaExport") (list 1 +archive-version+))
@@ -114,9 +114,8 @@
       (list* :schema schema (jvalue->data document)))))
 
 (defmethod archive-document (archive)
-  (let ((json (or (archive-entry-bytes archive "space.json" +max-document-bytes+)
-                  (fail 'invalid-input "The archive has no space.json"))))
-    (json->document (octets-to-string json :encoding :utf-8))))
+  (json->document (or (archive-entry-bytes archive "space.json" +max-document-bytes+)
+                      (fail 'invalid-input "The archive has no space.json"))))
 
 (defmethod write-archive (document media)
   (let ((path (archive-file (format nil "export-~a.zip" (make-ulid))))

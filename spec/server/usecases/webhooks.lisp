@@ -21,7 +21,10 @@
   (:import-from #:koya-server/usecases/ports/media #:write-media-file #:insert-media)
   (:import-from #:koya-server/usecases/media #:remove-media)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes)
-  (:import-from #:koya-spec/server/logs #:logged))
+  (:import-from #:koya-spec/server/logs #:logged)
+  (:import-from #:koya-server/usecases/webhooks #:notify-webhooks)
+  (:import-from #:koya-server/usecases/schema #:find-model)
+  (:import-from #:bordeaux-threads-2 #:threadp #:join-thread))
 (in-package #:koya-spec/server/usecases/webhooks)
 
 (setup (setup-api))
@@ -251,6 +254,28 @@
                (ok (equal (mapcar #'first sent) '("http://[::1]:3000/hook")))
                (ok (equalp (mapcar #'second sent) '(#(0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1))))))
         (replace-schema "website" (test-schema))))))
+
+(deftest a-name-that-does-not-resolve-is-not-sent-to
+  (exec "DELETE FROM webhook_deliveries")
+  (replace-schema "website" (make-schema :webhooks (list (make-webhook "hook" "https://nowhere.invalid/hook"))
+                                         :models (schema-models (test-schema))))
+  (unwind-protect
+       (let ((*webhook-sender* nil))
+         (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Nowhere") "publish" t))
+         (let ((d (first (list-deliveries "website"))))
+           (ok (null (delivery-ok d)))
+           (ok (null (delivery-status d)) "it has no answer")
+           (ok (string= (delivery-error d) "nowhere.invalid does not resolve") "and says the name was not found")))
+    (replace-schema "website" (test-schema))))
+
+(deftest a-webhook-is-sent-apart-from-the-request
+  (exec "DELETE FROM webhook_deliveries")
+  (let ((thread (notify-webhooks "website" (find-model "website" "blog") "a1" :publish :async t)))
+    (ok (threadp thread) "the call is made on a thread of its own, as a server does by default")
+    (join-thread thread)
+    (let ((d (first (list-deliveries "website"))))
+      (ok (eq (delivery-ok d) t) "and recorded as any call is")
+      (ok (string= (delivery-content-id d) "a1")))))
 
 (deftest a-webhook-is-sent-once-the-write-is-done
   (let* ((inside '())
