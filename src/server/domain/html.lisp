@@ -1,7 +1,7 @@
 (defpackage #:koya-server/domain/html
   (:use #:cl)
   (:import-from #:koya-core/data #:array-p)
-  (:import-from #:cl-ppcre #:split #:create-scanner #:regex-replace-all #:do-scans)
+  (:import-from #:cl-ppcre #:split #:create-scanner #:do-scans)
   (:export #:html-text
            #:data-text
            #:map-media-urls))
@@ -63,9 +63,6 @@
                       ((and (array-p value) (some #'consp value))
                        (list name (map 'vector (lambda (row) (if (consp row) (data-text row) row)) value))))))
 
-(defparameter +start-tag+
-  (create-scanner "<[A-Za-z][^\\s/>\"']*((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>"))
-
 (defparameter +attribute+
   (create-scanner "([^\\s\"'>/=]+)(?:\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+)))?"))
 
@@ -89,12 +86,34 @@
                 (setf kept (aref ends group)))))))
       (write-string attributes out :start kept))))
 
+(defun ascii-letter-p (char)
+  (or (char<= #\a char #\z) (char<= #\A char #\Z)))
+
+(defun tag-end (html start)
+  (let ((quoted nil))
+    (loop :for i :from start :below (length html)
+          :for char := (char html i)
+          :do (cond (quoted (when (char= char quoted) (setf quoted nil)))
+                    ((member char '(#\" #\')) (setf quoted char))
+                    ((char= char #\>) (return i))))))
+
+(defun name-end (html start end)
+  (or (position-if (lambda (char) (member char '(#\Space #\Tab #\Newline #\Return #\Page #\/ #\" #\')))
+                   html :start start :end end)
+      end))
+
 (defun map-media-urls (html prefix function)
-  (regex-replace-all +start-tag+ html
-                     (lambda (target start end match-start match-end starts ends)
-                       (declare (ignore start end))
-                       (let ((from (aref starts 0)) (to (aref ends 0)))
-                         (concatenate 'string
-                                      (subseq target match-start from)
-                                      (map-attribute-urls (subseq target from to) prefix function)
-                                      (subseq target to match-end))))))
+  (with-output-to-string (out)
+    (let ((kept 0) (from 0))
+      (loop :for bracket := (position #\< html :start from)
+            :while bracket
+            :do (let ((end (and (< (1+ bracket) (length html))
+                                (ascii-letter-p (char html (1+ bracket)))
+                                (tag-end html (1+ bracket)))))
+                  (cond (end
+                         (let ((attributes (name-end html (1+ bracket) end)))
+                           (write-string html out :start kept :end attributes)
+                           (write-string (map-attribute-urls (subseq html attributes end) prefix function) out)
+                           (setf kept end from (1+ end))))
+                        (t (setf from (1+ bracket))))))
+      (write-string html out :start kept))))

@@ -33,7 +33,14 @@
     (dolist (html '("<p>src=\"/media/s/a.png\"</p>" "<pre>&lt;img src=\"/media/s/a.png\"&gt;</pre>"
                     "<img data-src=\"/media/s/a.png\">" "<img src=\"/other/a.png\">" "<img alt=\"src=/media/s/a.png\">"
                     "<p>a < b src=\"/media/s/a.png\"</p>" ""))
-      (ok (string= (based html) html) (format nil "~s is left as it is" html)))))
+      (ok (string= (based html) html) (format nil "~s is left as it is" html)))
+    (let ((text (format nil "<p>if a<b then ~a</p>" (make-string 200000 :initial-element #\x))))
+      (ok (string= (based text) text) "however long the text after a stray <"))
+    (let ((attributes (with-output-to-string (out)
+                        (dotimes (i 20000) (format out " title~a=\"x\"" i)))))
+      (ok (string= (based (format nil "<img~a src=\"/media/a.png\">" attributes))
+                   (format nil "<img~a src=\"https://cms/media/a.png\">" attributes))
+          "and however long the tag"))))
 
 (deftest the-text-of-a-contents-data
   (let ((text (data-text (list :title "A &amp; B" :body "<p>one</p><p>two</p>" :count 3 :tags #("x") :done t))))
