@@ -88,6 +88,22 @@
   (ok (null (migrate)) "second run applies nothing")
   (ok (fetch-one "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'contents'")))
 
+(deftest a-migration-that-fails-leaves-the-database-as-it-was
+  (migrated-fully)
+  (dolist (failing '((22 "CREATE TABLE probe (x TEXT)" "INSERT INTO nowhere VALUES (1)")
+                     (22 :foreign-keys-off "CREATE TABLE probe (x TEXT)"
+                      "INSERT INTO delivery_keys (id, space, key_hash, created_at) VALUES ('k', 'nobody', 'h', 'now')")))
+    (let ((koya-server/infra/db/migrations::*migrations*
+            (append koya-server/infra/db/migrations::*migrations* (list failing))))
+      (ok (signals (migrate)) (format nil "a migration ~:[whose statement fails~;that leaves a key pointing nowhere~] fails"
+                                      (eq (second failing) :foreign-keys-off)))
+      (ok (= (current-version) 21) "its version is not recorded")
+      (ok (null (fetch-one "SELECT name FROM sqlite_master WHERE name = 'probe'")) "and what it did is undone")
+      (ok (null (fetch-one "SELECT id FROM delivery_keys WHERE id = 'k'")))
+      (ok (signals (migrate)) "so it fails again on the next start")
+      (ok (= (current-version) 21))))
+  (migrated-fully))
+
 (deftest a-database-a-newer-koya-migrated-is-not-opened
   (migrated-fully)
   (exec "INSERT INTO schema_version (version, applied_at) VALUES (?, ?)" 99 "2026-12-04T00:00:00Z")

@@ -36,8 +36,8 @@ The image declares `GET /health` as its `HEALTHCHECK`, and the server stops
 cleanly on `docker stop`.
 
 On an error it cannot carry on from, such as a database it cannot read or a
-migration that fails, the server logs it and exits rather than keep running in
-a state it cannot vouch for. Starting it again is left to whatever runs it, so
+migration that fails, the server prints the error and a backtrace to standard
+error and exits, rather than keep running in a state it cannot vouch for. Starting it again is left to whatever runs it, so
 run it with a restart policy, such as Docker's `--restart unless-stopped` or
 compose's `restart: unless-stopped`. A migration that fails leaves the database
 as it was before it, and fails again on every start until the cause is fixed.
