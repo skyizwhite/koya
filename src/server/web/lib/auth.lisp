@@ -58,16 +58,18 @@
   (let ((session (getf env :lack.session)))
     (and session (gethash "owner" session) t)))
 
-(defun path-segments (path)
-  (remove "" (uiop:split-string (or path "") :separator "/") :test #'string=))
+(defun versioned-segments (path)
+  (let ((segments (remove "" (uiop:split-string (or path "") :separator "/") :test #'string=)))
+    (and (equal (first segments) "v1") (rest segments))))
 
 (defun named-space (path)
-  (second (path-segments path)))
+  (first (versioned-segments path)))
 
 (defun admin-target (path)
-  (if (equal (rest (path-segments path)) '("me"))
-      :me
-      (named-space path)))
+  (let ((segments (versioned-segments path)))
+    (if (equal segments '("me"))
+        :me
+        (first segments))))
 
 (defun unauthorized (message)
   (json-response 401 (error-object "unauthorized" message) :www-authenticate "Bearer"))

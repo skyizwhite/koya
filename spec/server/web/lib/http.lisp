@@ -198,10 +198,18 @@
     (ok (string= (jget json "error" "code") "not_found"))))
 
 (deftest the-admin-api-is-reached-through-its-version
-  (ok (= 403 (admin :get "/admin/api/website/schema")) "a path without the version names no space where the space is read")
-  (ok (= 404 (admin :get "/admin/api/me")) "me without it names no space, and is no route")
-  (ok (= 404 (admin :get "/admin/api/foo")) "nor is any path too short to name one")
-  (ok (= 403 (admin :get "/admin/api/v2/other/schema")) "another version still reads the space after it"))
+  (multiple-value-bind (status json) (admin :get "/admin/api/website/schema")
+    (ok (= status 404) "a path without the version is no route, even naming the key's own space")
+    (ok (string= (jget json "error" "code") "not_found")))
+  (ok (= 404 (admin :get "/admin/api/me")) "me without it is no route")
+  (ok (= 404 (admin :get "/admin/api/foo")) "nor is any path too short to name a space")
+  (ok (= 404 (admin :get "/admin/api/v2/other/schema")) "nor is another version, whatever space it names"))
+
+(deftest the-delivery-api-is-reached-through-its-version
+  (multiple-value-bind (status json) (delivery "/api/website/lists/blog")
+    (ok (= status 404) "a path without the version is no route, even naming the key's own space")
+    (ok (string= (jget json "error" "code") "not_found")))
+  (ok (= 404 (delivery "/api/v2/other/lists/blog")) "nor is another version, whatever space it names"))
 
 (deftest a-space-takes-any-name
   (create-space "me")

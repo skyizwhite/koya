@@ -23,8 +23,8 @@ info:
 
     A route has one URL: a path that ends in a slash, or a method a route does
     not list, answers `404 not_found`, as an unknown path does. A `401`
-    carries `WWW-Authenticate: Bearer`. Sent with a valid key, a path too short to name a
-    space answers `404`, not `403`.
+    carries `WWW-Authenticate: Bearer`. Sent with a valid key, a path outside `v1`, or
+    too short to name a space, answers `404`, not `403`.
 
     Bodies use camelCase keys. A request body holding a key or a part its
     operation does not take is refused with `400 bad_request`, except the
