@@ -18,7 +18,7 @@
   (:import-from #:koya-server/web/ui/toast #:set-toast #:action-refusal)
   (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-message)
   (:import-from #:ningle-actions #:defaction)
-  (:export #:@get #:sync-space-action))
+  (:export #:@get #:sync))
 (in-package #:koya-server/web/pages/s/<space>/index)
 
 (defcomp ~sync-error (&key message)
@@ -27,7 +27,7 @@
 (defcomp ~sync-dialog (&key space origin)
   (hsx
    (dialog :id "sync-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :data-post-url (sync-space-action :space space) :n-on-submit.prevent "$post(postUrl, e)"
+     (form :data-action (sync :space space) :n-on-submit.prevent "$post(action, e)"
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "Sync space")
          (button :type "button" :commandfor "sync-space" :command "close" :class "btn btn-icon" :aria-label "Close"
@@ -54,7 +54,7 @@
                  :disabled (and blocker t) :title blocker
            (~icon :name :rotate) "Sync"))))
 
-(defaction sync-space-action :post (params)
+(defaction sync :post (params)
   (let ((space (param params "space")))
     (if (null (and space (find-space space)))
         (action-refusal "Space not found." 404)

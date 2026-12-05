@@ -42,8 +42,8 @@
   (testing "the page's forms call the actions"
     (multiple-value-bind (status body) (request :get "/s/website/keys")
       (ok (= status 200))
-      (ok (search (acting "n-on-submit.prevent" (create-key :space "website" :kind "delivery") "$post(postUrl, e)") body))
-      (ok (search (acting "n-on-submit.prevent" (rotate-secret :space "website") "confirm(confirmText) && $post(postUrl, e)"
+      (ok (search (acting "n-on-submit.prevent" (create-key :space "website" :kind "delivery") "$post(action, e)") body))
+      (ok (search (acting "n-on-submit.prevent" (rotate-secret :space "website") "confirm(confirmText) && $post(action, e)"
                           :confirm "Rotate the webhook secret? Receivers checking the old one start refusing.")
                   body)
           "rotating asks first, and so does deleting a key")))
@@ -59,7 +59,7 @@
   (testing "deleting answers the section and a toast out of band"
     (let ((id (key-id (first (list-delivery-keys "website")))))
       (ok (search (acting "n-on-submit.prevent" (delete-key :space "website" :kind "delivery")
-                          "confirm(confirmText) && $post(postUrl, e)"
+                          "confirm(confirmText) && $post(action, e)"
                           :confirm "Delete this key? Whatever uses it stops working.")
                   (nth-value 1 (request :get "/s/website/keys")))
           "a key's form asks before it posts")

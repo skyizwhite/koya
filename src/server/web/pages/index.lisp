@@ -14,8 +14,8 @@
   (:import-from #:koya-server/usecases/spaces
                 #:create-space #:remove-space #:list-spaces #:find-space)
   (:import-from #:koya-server/usecases/duplicate #:duplicate-space)
-  (:export #:@get #:create-space-action #:delete-space-action #:duplicate-space-action
-           #:begin-import-action #:continue-import-action #:finish-import-action))
+  (:export #:@get #:add-space #:delete-space #:copy-space
+           #:start-import #:send-import-piece #:end-import))
 (in-package #:koya-server/web/pages/index)
 
 (defun delete-phrase (name)
@@ -36,9 +36,9 @@
         (phrase (delete-phrase name))
         (input (delete-phrase-id name)))
     (hsx
-     (dialog :id id :closedby "any" :class "koya-dialog max-w-sm" :n-scope "koya.phrase(confirmPhrase)" :data-confirm-phrase phrase
+     (dialog :id id :closedby "any" :class "koya-dialog max-w-sm" :n-scope "koya.phrase({ phrase })" :data-phrase phrase
              :n-on-close "reset()"
-       (form :data-post-url (delete-space-action) :n-on-submit.prevent "$post(postUrl, e)"
+       (form :data-action (delete-space) :n-on-submit.prevent "$post(action, e)"
          (input :type "hidden" :name "name" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
            (h2 :class "font-semibold" "Delete space")
@@ -72,7 +72,7 @@
         (input (duplicate-name-id name)))
     (hsx
      (dialog :id id :closedby "any" :class "koya-dialog max-w-sm"
-       (form :data-post-url (duplicate-space-action) :n-on-submit.prevent "$post(postUrl, e)"
+       (form :data-action (copy-space) :n-on-submit.prevent "$post(action, e)"
          (input :type "hidden" :name "source" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
            (h2 :class "font-semibold" "Duplicate space")
@@ -140,7 +140,7 @@
 (defcomp ~new-space-dialog ()
   (hsx
    (dialog :id "new-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :data-post-url (create-space-action) :n-on-submit.prevent "$post(postUrl, e)"
+     (form :data-action (add-space) :n-on-submit.prevent "$post(action, e)"
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "New space")
          (button :type "button" :commandfor "new-space" :command "close" :class "btn btn-icon" :aria-label "Close"
@@ -162,11 +162,11 @@
 (defcomp ~import-space-dialog ()
   (hsx
    (dialog :id "import-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :n-scope "koya.importer(importBegin, importContinue, importFinish, importPieceBytes)" :n-on-submit.prevent "start()"
-           :data-import-begin (begin-import-action)
-           :data-import-continue (continue-import-action)
-           :data-import-finish (finish-import-action)
-           :data-import-piece-bytes (princ-to-string +import-piece-bytes+)
+     (form :n-scope "koya.importer({ begin, next, finish, pieceBytes })" :n-on-submit.prevent "start()"
+           :data-begin (start-import)
+           :data-next (send-import-piece)
+           :data-finish (end-import)
+           :data-piece-bytes (princ-to-string +import-piece-bytes+)
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "Import space")
          (button :type "button" :commandfor "import-space" :command "close" :class "btn btn-icon" :aria-label "Close"
@@ -223,7 +223,7 @@
       (set-toast (format nil "Import failed: ~a" e) :error)
       "/")))
 
-(defaction create-space-action :post (params)
+(defaction add-space :post (params)
   (multiple-value-bind (message error) (make-space params)
     (cond (error
            (set-response-status 422)
@@ -238,7 +238,7 @@
         (t (set-response-status status)
            (hsx (~delete-error :name name :message message)))))
 
-(defaction delete-space-action :post (params)
+(defaction delete-space :post (params)
   (let ((name (param params "name")))
     (cond ((null (and name (find-space name))) (delete-refusal name "Space not found." 404))
           ((string/= (or (param params "confirm") "") (delete-phrase name))
@@ -252,7 +252,7 @@
         (t (set-response-status status)
            (hsx (~duplicate-error :name name :message message)))))
 
-(defaction duplicate-space-action :post (params)
+(defaction copy-space :post (params)
   (let ((source (param params "source")))
     (if (null (and source (find-space source)))
         (duplicate-refusal source "Space not found." 404)
@@ -262,18 +262,18 @@
                        (~toast :message (format nil "Space ~a duplicated as ~a." source copy)))))
           (koya-error (e) (duplicate-refusal source (koya-error-message e) 422))))))
 
-(defaction begin-import-action :post (params)
+(defaction start-import :post (params)
   (declare (ignore params))
   (hsx (<> (begin-import))))
 
-(defaction continue-import-action :post (params)
+(defaction send-import-piece :post (params)
   (let ((offset (integer-param params "offset")))
     (handler-case
         (hsx (<> (princ-to-string (continue-import (param params "id") offset
                                                    (request-octets)))))
       (koya-error (e) (action-refused e)))))
 
-(defaction finish-import-action :post (params)
+(defaction end-import :post (params)
   (send-to (import-archive (param params "id"))))
 
 (defun @get (params)

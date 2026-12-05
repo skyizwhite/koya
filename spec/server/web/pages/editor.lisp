@@ -3,11 +3,11 @@
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-server/usecases/schema #:resolve-model)
   (:import-from #:koya-spec/server/schema #:with-schema)
-  (:import-from #:koya-server/web/pages/s/<space>/m/<model>/<id>/history #:browse-history #:clear-history-action)
+  (:import-from #:koya-server/web/pages/s/<space>/m/<model>/<id>/history #:browse-history #:delete-history)
   (:import-from #:koya-spec/server/web/pages/support
                 #:replaced-url #:bound #:searching #:revealing #:call-action #:edit #:moved-to #:blog-model #:request #:setup-pages
                 #:log-in #:asked-first #:*cookie* #:escaped #:count-matches)
-  (:import-from #:koya-server/web/ui/content/editor #:editor-action #:repeater-row)
+  (:import-from #:koya-server/web/ui/content/editor #:edit-content #:repeater-row)
   (:import-from #:koya-server/web/ui/content/reference-picker
                 #:reference-picker #:reference-picker-search #:reference-picker-more)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
@@ -261,7 +261,7 @@
       (edit path :form '(("action" . "save") ("f-title" . "Renamed") ("f-body" . "<p>c</p><p>d</p>")))
       (ok (string= (access (content-draft (stored-content "website" id)) :body) "<p>c</p><p>d</p>")))
     (testing "a form sent in parts, as the browser sends it, is read the same"
-      (call-action :post (editor-action :space "website" :model "blog" :id id :op "save")
+      (call-action :post (edit-content :space "website" :model "blog" :id id :op "save")
                    :multipart `(("f-title" "Renamed") ("f-body" ,(format nil "<p>e</p>~c~%<p>f</p>" #\Return))
                                 ("f-labels" "a") ("f-labels" "b")))
       (let ((draft (content-draft (stored-content "website" id))))
@@ -432,7 +432,7 @@
                         ("updated-at" . ,(content-updated-at (stored-content "website" id)))))
       (testing "the editor of a list content links to its duplicate"
         (ok (search (format nil "href=\"~a\"" (escaped copy-url)) (nth-value 1 (request :get url))))
-        (ok (cl-ppcre:scan "</svg>Duplicate</a><button type=\"button\" class=\"btn\" data-post-url=\"[^\"]*op=save\""
+        (ok (cl-ppcre:scan "</svg>Duplicate</a><button type=\"button\" class=\"btn\" data-action=\"[^\"]*op=save\""
                            (nth-value 1 (request :get url)))
             "among the buttons on the right, just before Save draft")
         (ng (search "?from=" (nth-value 1 (request :get "/s/website/m/blog/new"))) "a new content has nothing to duplicate")
@@ -523,7 +523,7 @@
 
 (deftest the-editor-asks-before-it-acts
   (exec "DELETE FROM contents")
-  (flet ((post (id op) (editor-action :space "website" :model "blog" :id id :op op)))
+  (flet ((post (id op) (edit-content :space "website" :model "blog" :id id :op op)))
     (testing "a new content is published from a dialog"
       (let ((body (nth-value 1 (request :get "/s/website/m/blog/new"))))
         (ok (asked-first body "confirm-publish" (post "new" "publish")))
@@ -536,8 +536,8 @@
             (ok (asked-first body (format nil "confirm-~a" op) (post id op)))))
         (testing "saving a draft is not asked"
           (ok (search (format nil "~a ~a n-bind-disabled=\"unchanged()\""
-                              (bound "data-post-url" (post id "save"))
-                              (bound "n-on-click" "$post(postUrl, $refs.form)"))
+                              (bound "data-action" (post id "save"))
+                              (bound "n-on-click" "$post(action, $refs.form)"))
                       body)
               "its button posts the draft itself")
           (ng (search "confirm-save" body)))
@@ -551,7 +551,7 @@
     (testing "the tabs call the action"
       (let ((page (nth-value 1 (request :get path))))
         (ok (search (subseq (browse-history) 0 (position #\? (browse-history))) page))
-        (ok (cl-ppcre:scan "<button type=\"button\" data-get-url=\"[^\"]+\" n-on-click=\"\\$get\\(getUrl\\)\" class=\"[^\"]*\">Published" page)
+        (ok (cl-ppcre:scan "<button type=\"button\" data-action=\"[^\"]+\" n-on-click=\"\\$get\\(action\\)\" class=\"[^\"]*\">Published" page)
             "and a tab is a button that gets its view in place")
         (ng (search "koya.follow" page) "with no link to follow")))
     (testing "a tab draws #revisions and puts the view in the URL"
@@ -567,14 +567,14 @@
   (exec "DELETE FROM contents")
   (let* ((id (new-blog '(("action" . "publish") ("f-title" . "Once"))))
          (path (format nil "/s/website/m/blog/~a/history" id))
-         (clear (clear-history-action :space "website" :model "blog" :id id)))
+         (clear (delete-history :space "website" :model "blog" :id id)))
     (edit (format nil "/s/website/m/blog/~a" id) :form '(("action" . "save") ("f-title" . "Twice")))
     (let ((page (nth-value 1 (request :get path))))
       (ok (search "Clear history" page) "the history page offers it")
       (let ((opener (cl-ppcre:scan-to-strings "<button[^>]*command=\"show-modal\"[^>]*>" page)))
         (ok (search "aria-label=\"Clear history\"" opener) "named so even where it shows its icon alone"))
       (ok (asked-first page "confirm-clear-history" clear) "in a dialog that does it")
-      (ok (search (format nil "data-post-url=\"~a\" n-on-click=\"$post(postUrl)\"" (escaped clear)) page)
+      (ok (search (format nil "data-action=\"~a\" n-on-click=\"$post(action)\"" (escaped clear)) page)
           "which posts it")
       (ng (search "confirm(" page) "not the browser's own confirm"))
     (multiple-value-bind (status body headers) (call-action :post clear)
@@ -586,7 +586,7 @@
     (ok (zerop (count-revisions "website" id)))
     (ok (string= (content-status (stored-content "website" id)) "published+draft") "and leaves the content as it was")
     (ng (search "Clear history" (nth-value 1 (request :get path))) "an empty history has nothing to clear")
-    (ok (= 404 (call-action :post (clear-history-action :space "website" :model "blog" :id "nope"))))))
+    (ok (= 404 (call-action :post (delete-history :space "website" :model "blog" :id "nope"))))))
 
 (deftest a-model-without-a-history-has-no-history-page
   (with-schema ("website" (make-schema :models (list (blog-model)
@@ -603,7 +603,7 @@
         (ok (search "keeps no history" body)))
       (ok (= 404 (call-action :get (browse-history :space "website" :model "memo" :id id :view "" :page 1)))
           "nor are its tabs")
-      (ok (= 404 (call-action :post (clear-history-action :space "website" :model "memo" :id id)))
+      (ok (= 404 (call-action :post (delete-history :space "website" :model "memo" :id id)))
           "nor is there one to clear")
       (edit url :form '(("action" . "delete"))))))
 
@@ -659,7 +659,7 @@
     (dolist (call '(("nope" "blog" "Space not found.") ("website" "nope" "Model not found.")))
       (destructuring-bind (space model message) call
         (multiple-value-bind (status body)
-            (call-action :post (editor-action :space space :model model :id "new" :op "save") :form '(("title" . "Made")))
+            (call-action :post (edit-content :space space :model model :id "new" :op "save") :form '(("title" . "Made")))
           (ok (= status 404) (format nil "~a/~a" space model))
           (ok (search message body) "says what is missing"))))
     (ok (= (count-contents "website" "blog") before) "and makes nothing")))
@@ -700,7 +700,7 @@
            (id (content-id (create space model (list :title "Refers" :related (vector second first "gone1")) :publish t)))
            (body (nth-value 1 (request :get (format nil "/s/website/m/blog/~a" id)))))
       (ng (search "<select" body) "no reference draws a dropdown")
-      (ok (search "<div class=\"space-y-2\" n-scope=\"koya.references(referenceModel, true)\" data-reference-model=\"blog\">" body)
+      (ok (search "<div class=\"space-y-2\" n-scope=\"koya.references({ model }, true)\" data-model=\"blog\">" body)
           "a many reference knows the model it picks from")
       (ok (search (format nil "<ul id=\"f-related\" class=\"space-y-2 empty:hidden\" n-ref=\"list\" ~a>"
                           "n-on-init=\"koya.sortable($el)\"")
@@ -720,12 +720,11 @@
       (ok (search "aria-label=\"Move Second up\" n-on-click=\"koya.moveRow($refs.list, $el, -1)\"" body)
           "and moved by its arrows")
       (ok (search "aria-label=\"Move Second down\" n-on-click=\"koya.moveRow($refs.list, $el, 1)\"" body))
-      (ng (search "data-action" body) "a card's buttons need no listener of the list")
       (ok (search "n-on-pointerdown=\"koya.grab($refs.list, $el)\"" body) "or dragged by its handle")
       (ok (search "n-on-click=\"choose()\"" body) "the field adds from the picker")
       (ok (search "</svg>Add</button>" body) "its button says what it does, with no ellipsis")
       (ok (search "<dialog id=\"reference-picker\"" body) "which the editor holds")
-      (ok (search (format nil "n-scope=\"koya.referencePicker($el, pickerUrl)\" data-picker-url=\"~a\""
+      (ok (search (format nil "n-scope=\"koya.referencePicker($el, { action })\" data-action=\"~a\""
                           (escaped (reference-picker :space "website")))
                   body)))
     (with-schema ("website" (with-link))
@@ -733,7 +732,7 @@
         (let* ((target (content-id (create space model (list :title "Target") :publish t)))
                (id (content-id (create space note (list :title "N" :link target))))
                (body (nth-value 1 (request :get (format nil "/s/website/m/note/~a" id)))))
-          (ok (search "n-scope=\"koya.references(referenceModel, false)\" data-reference-model=\"blog\"" body)
+          (ok (search "n-scope=\"koya.references({ model }, false)\" data-model=\"blog\"" body)
               "a single reference picks one")
           (ok (search "<ul id=\"f-link\" class=\"space-y-2 empty:hidden\" n-ref=\"list\">" body) "and sorts nothing")
           (ok (search (format nil "<input type=\"hidden\" name=\"f-link\" value=\"~a\">" target) body) "its card holds it")
@@ -752,23 +751,23 @@
           (published (content-id (create space model (list :title "Published one") :publish t
                                                                                    :created-at "2026-01-02T00:00:00.000Z"))))
       (flet ((answer (url) (nth-value 1 (call-action :get url)))
-             (cards (body) (count-matches "data-pick-id=" body)))
+             (cards (body) (count-matches "data-id=" body)))
         (let ((body (answer (reference-picker :space "website" :model "blog" :many "true"))))
           (ok (search "<div id=\"reference-picker-body\"" body) "a fragment the dialog draws")
           (ng (search "<html" body))
           (ok (= (cards body) 2) "every content of the model, drafts too")
-          (ok (< (search (format nil "data-pick-id=\"~a\"" published) body)
-                 (search (format nil "data-pick-id=\"~a\"" drafted) body))
+          (ok (< (search (format nil "data-id=\"~a\"" published) body)
+                 (search (format nil "data-id=\"~a\"" drafted) body))
               "newest first")
-          (ok (search (format nil "data-pick-id=\"~a\"" drafted) body))
+          (ok (search (format nil "data-id=\"~a\"" drafted) body))
           (ok (search "Drafted only" body) "each by its label")
           (ok (search ">draft</span>" body) "and how it stands")
-          (ok (search "n-on-click=\"pick({ id: pickId, card: $refs.card })\" n-bind-class.ring-2=\"has(pickId)\" n-bind-disabled=\"taken(pickId)\" n-bind-ariapressed=\"many ? String(has(pickId)) : null\""
+          (ok (search "n-on-click=\"pick({ id, card: $refs.card })\" n-bind-class.ring-2=\"has(id)\" n-bind-disabled=\"taken(id)\" n-bind-ariapressed=\"many ? String(has(id)) : null\""
                       body)
               "a content is picked by a click, and one the field holds is not offered again")
-          (ok (search (format nil "<li n-scope><button type=\"button\" data-pick-id=\"~a\"" drafted) body)
+          (ok (search (format nil "<li n-scope><button type=\"button\" data-id=\"~a\"" drafted) body)
               "each content is a scope of its own")
-          (ok (cl-ppcre:scan (format nil "<li n-scope><button type=\"button\" data-pick-id=\"~a\".*?</button><template n-ref=\"card\"><li[^>]*>.*?name=\"\" value=\"~a\"" drafted drafted) body)
+          (ok (cl-ppcre:scan (format nil "<li n-scope><button type=\"button\" data-id=\"~a\".*?</button><template n-ref=\"card\"><li[^>]*>.*?name=\"\" value=\"~a\"" drafted drafted) body)
               "holding the card it brings, so a pick hands over its own")
           (ok (search (format nil "<input type=\"hidden\" name=\"\" value=\"~a\">" published) body)
               "each one brings the card the field shows")
@@ -794,7 +793,7 @@
     (dotimes (i 23)
       (create space model (list :title (format nil "Paged ~2,'0d" i)) :publish t))
     (flet ((answer (url) (nth-value 1 (call-action :get url)))
-           (cards (body) (count-matches "data-pick-id=" body)))
+           (cards (body) (count-matches "data-id=" body)))
       (let ((body (answer (reference-picker :space "website" :model "blog" :many "true")))
             (more (reference-picker-more :space "website" :model "blog" :many "true" :q "" :page 2)))
         (ok (= (cards body) 20) "the picker opens on the first twenty")
@@ -893,7 +892,7 @@
       (ok (search "The card" body) "with its help")
       (ok (search "id=\"f-card.heading\" name=\"f-card.heading\"" body) "and an input for each field inside")
       (ok (search "name=\"f-card.shown\"" body))
-      (ok (search "data-quill-for=\"f-card.note\"" body) "rich text inside has its own editor")
+      (ok (search "data-input=\"f-card.note\"" body) "rich text inside has its own editor")
       (ok (search "<ul id=\"f-card.link\"" body) "and a reference inside is picked under its path")
       (ok (search "name=\"f-card.pinned\" checked" body) "a boolean inside starts as its default says")
       (ok (search "Add card" body) "a custom field that is not required starts absent, to be added")
@@ -954,7 +953,7 @@
           "a heading like any field's")
       (ok (search "<div id=\"f-blocks-rows\"" body) "over the rows")
       (ok (search "n-ref=\"rows\" n-on-init=\"koya.sortable($el)\"" body) "which can be dragged into order")
-      (ok (search (format nil "n-scope=\"koya.repeater(rowUrl)\" data-row-url=\"~a\""
+      (ok (search (format nil "n-scope=\"koya.repeater({ action })\" data-action=\"~a\""
                           (escaped (repeater-row :space "website" :model "doc" :field "blocks")))
                   body)
           "and a new row is asked for from the repeater's own URL")
@@ -966,7 +965,7 @@
       (ok (search "n-on-init=\"koya.rowAdded($el)\"" body) "and taken in by the form when it arrives")
       (ok (cl-ppcre:scan "name=\"f-blocks\" value=\"([a-z0-9]+)\"" body) "with a key of its own")
       (ok (cl-ppcre:scan "name=\"f-blocks\\.[a-z0-9]+\\.fieldId\" value=\"body\"" body) "naming its custom field")
-      (ok (cl-ppcre:scan "data-quill-for=\"f-blocks\\.[a-z0-9]+\\.text\"" body) "and its fields under its key"))
+      (ok (cl-ppcre:scan "data-input=\"f-blocks\\.[a-z0-9]+\\.text\"" body) "and its fields under its key"))
     (ok (= 404 (call-action :get (repeater-row :space "website" :model "doc" :field "blocks" :kind "ghost")))
         "a custom field the repeater does not list makes no row")
     (multiple-value-bind (status body)
@@ -1025,7 +1024,7 @@
         (ok (search "</svg>Add</button>" body) "by a button saying Add, as a reference's does")
         (ng (search "Add images" body))
         (ok (search "<template n-ref=\"template\"" body) "from a template the page carries")
-        (ok (search "n-scope=\"{ id: mediaId, url: mediaUrl, alt: mediaAlt, name: mediaName }\" data-media-id=\"\" data-media-url=\"\" data-media-alt=\"\" data-media-name=\"\"" body)
+        (ok (search "n-scope=\"{ media: { id, url, alt, name } }\" data-id=\"\" data-url=\"\" data-alt=\"\" data-name=\"\"" body)
             "whose image holds no file until one is picked"))
       (multiple-value-bind (status body headers)
           (edit "/s/website/m/album/new" :form `(("action" . "save") ("f-title" . "A") ("f-photos" . ,(format nil "~a,~a" b a))))
@@ -1041,14 +1040,13 @@
                 "movable, as a repeater's row is")
             (ok (search "aria-label=\"Move image right\" n-on-click=\"koya.moveRow($refs.list, $el, 1)\"" editor))
             (ok (search "aria-label=\"Remove image\" n-on-click=\"koya.removeRow($refs.list, $el)\"" editor) "and removable")
-            (ok (search (format nil "n-scope=\"{ id: mediaId, url: mediaUrl, alt: mediaAlt, name: mediaName }\" data-media-id=\"~a\" data-media-url=\"/media/website/~a.png\" data-media-alt=\"\" data-media-name=\"b.png\"" b b) editor)
+            (ok (search (format nil "n-scope=\"{ media: { id, url, alt, name } }\" data-id=\"~a\" data-url=\"/media/website/~a.png\" data-alt=\"\" data-name=\"b.png\"" b b) editor)
                 "each image holds the file it shows")
-            (ok (search (format nil "name=\"f-photos\" value=\"~a\" n-bind-value=\"id\"" b) editor)
+            (ok (search (format nil "name=\"f-photos\" value=\"~a\" n-bind-value=\"media.id\"" b) editor)
                 "and its input sends it")
-            (ok (search "n-bind-src=\"url\" n-bind-alt=\"alt\"" editor) "its image shows it")
-            (ok (search "title=\"b.png\" n-bind-title=\"name\" n-bind-textcontent=\"name\">b.png</div>" editor)
-                "named by its file, so an image added later shows the file picked")
-            (ng (search "data-action" editor) "an image's buttons need no listener of the list"))
+            (ok (search "n-bind-src=\"media.url\" n-bind-alt=\"media.alt\"" editor) "its image shows it")
+            (ok (search "title=\"b.png\" n-bind-title=\"media.name\" n-bind-textcontent=\"media.name\">b.png</div>" editor)
+                "named by its file, so an image added later shows the file picked"))
           (ok (search "b.png" (nth-value 1 (request :get (format nil "/s/website/m/album/~a/history" id))))
               "the history names the files"))))))
 

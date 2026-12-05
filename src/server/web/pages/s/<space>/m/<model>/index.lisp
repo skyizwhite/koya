@@ -121,7 +121,7 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p state)
        (hsx (button :type "button" :class "btn"
-                    :data-get-url (browse-url space model state :search-text "" :status "" :page 1 :clear t) :n-on-click "$get(getUrl)"
+                    :data-action (browse-url space model state :search-text "" :status "" :page 1 :clear t) :n-on-click "$get(action)"
               "Clear"))))))
 
 (defcomp ~filters (&key space model state)
@@ -154,7 +154,7 @@
      (th :class "py-2 pr-4 font-medium"
          :aria-sort (case direction (:asc "ascending") (:desc "descending"))
        (button :type "button"
-               :data-get-url (browse-url space model state :sort-key next :page 1) :n-on-click "$get(getUrl)"
+               :data-action (browse-url space model state :sort-key next :page 1) :n-on-click "$get(action)"
           :class (clsx "flex items-center gap-1 hover:text-fg" (column-width field))
          (if direction
              (hsx (span :class "shrink-0 text-accent" (~icon :name (if (eq direction :asc) :up :down))))
@@ -174,7 +174,7 @@
                               label))
                         (~confirm-dialog :id dialog :title title :message message
                           (button :type "button" :class class :commandfor dialog :command "close"
-                                  :data-post-url (url op) :n-on-click "$post(postUrl, { id: chosen })"
+                                  :data-action (url op) :n-on-click "$post(action, { id: chosen })"
                             (~icon :name icon) label)))))))
     (hsx
      (div :hidden t :n-bind-hidden "!count()"
@@ -225,7 +225,7 @@
            (hsx (~empty-state (cond ((not (blank-p search-text)) "Nothing matches this search.")
                                     ((not (blank-p status)) "No contents with this status.")
                                     (t "No contents yet."))))
-           (hsx (form :n-scope "koya.bulk(JSON.parse(bulkIds))" :data-bulk-ids (to-json (map 'vector #'content-id contents))
+           (hsx (form :n-scope "koya.bulk({ ids })" :data-ids (to-json (map 'vector #'content-id contents))
                   (div :class "overflow-x-auto rounded-md border border-line bg-panel"
                     (table :class "w-full text-sm"
                       (thead (tr :class "border-b border-line text-left text-muted"

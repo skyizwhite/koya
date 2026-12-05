@@ -9,7 +9,7 @@
   (:import-from #:koya-server/usecases/keys #:list-delivery-keys)
   (:import-from #:koya-server/usecases/settings #:enable-totp #:disable-totp)
   (:import-from #:koya-server/domain/totp #:totp #:unix-now)
-  (:import-from #:koya-server/web/pages/settings #:begin-two-factor-action)
+  (:import-from #:koya-server/web/pages/settings #:begin-two-factor)
   (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:koya-server/web/app #:*app*))
 (in-package #:koya-spec/server/web/pages/login)
@@ -40,7 +40,7 @@
   (multiple-value-bind (status body) (request :get "/login")
     (ok (= status 200))
     (ok (search "Owner secret" body))
-    (ok (search (acting "n-on-submit.prevent" (koya-server/web/pages/login:log-in) "$post(postUrl, e)") body)
+    (ok (search (acting "n-on-submit.prevent" (koya-server/web/pages/login:log-in) "$post(action, e)") body)
         "the form posts what is typed"))
   (multiple-value-bind (status body) (post-login :form '(("secret" . "nope")))
     (ok (= status 401))
@@ -108,7 +108,7 @@
     (log-in)
     (ok (search "n-on-fetchredirect=\"koya.leave()\"" (nth-value 1 (request :get "/settings")))
         "and leaves without asking, as the page asked before logging out")
-    (ok (search (acting "n-on-submit.prevent" (logout) "koya.mayLeave() && $post(postUrl, e)")
+    (ok (search (acting "n-on-submit.prevent" (logout) "koya.mayLeave() && $post(action, e)")
                 (nth-value 1 (request :get "/settings")))
         "unsaved edits are asked about before the session is ended, not after")))
 
@@ -219,7 +219,7 @@
       (ok (= 404 (request :post "/login" :form `(("secret" . ,*secret*)) :headers '(("origin" . "http://localhost:3000"))))
           "the page itself takes no posts"))
     (testing "no other action is open"
-      (ok (= 401 (call-action :post (begin-two-factor-action)))))))
+      (ok (= 401 (call-action :post (begin-two-factor)))))))
 
 (deftest wrong-secrets-never-lock-the-owner-out
   (let ((*cookie* nil))

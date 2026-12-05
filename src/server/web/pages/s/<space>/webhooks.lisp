@@ -65,7 +65,7 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p label model)
        (hsx (button :type "button" :class "btn"
-                    :data-get-url (browse-deliveries :space space :clear "1") :n-on-click "$get(getUrl)"
+                    :data-action (browse-deliveries :space space :clear "1") :n-on-click "$get(action)"
               "Clear"))))))
 
 (defcomp ~filters (&key space schema label model)

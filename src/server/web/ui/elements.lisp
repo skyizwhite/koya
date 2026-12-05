@@ -46,7 +46,7 @@
 
 (defcomp ~pager (&key page pages browse)
   (flet ((link (n)
-           (hsx (button :type "button" :class "btn" :data-get-url (funcall browse n) :n-on-click "$get(getUrl)"
+           (hsx (button :type "button" :class "btn" :data-action (funcall browse n) :n-on-click "$get(action)"
                    (if (< n page)
                        (hsx (<> (~icon :name :prev) "Previous"))
                        (hsx (<> "Next" (~icon :name :next))))))))
@@ -60,10 +60,10 @@
 (defcomp ~search-form (&key url changes-only children rest)
   (hsx
    (form (append rest
-                 (list :n-scope "koya.search()" :data-search-url url
-                       :n-on-submit.prevent "ask(searchUrl, $el, true)"
-                       :n-on-input.debounce300 (and (not changes-only) "ask(searchUrl, $el)")
-                       :n-on-change "ask(searchUrl, $el)"))
+                 (list :n-scope "koya.search()" :data-action url
+                       :n-on-submit.prevent "ask(action, $el, true)"
+                       :n-on-input.debounce300 (and (not changes-only) "ask(action, $el)")
+                       :n-on-change "ask(action, $el)"))
      children)))
 
 (defcomp ~confirm-dialog (&key id title message children)

@@ -42,7 +42,7 @@
   (:import-from #:koya-server/web/ui/content/reference-picker #:~reference-picker-dialog)
   (:import-from #:koya-server/domain/revision #:revision-data #:revision-created-at)
   (:import-from #:koya-server/usecases/webhooks #:space-webhooks)
-  (:export #:new-p #:show-editor #:editor-action #:repeater-row))
+  (:export #:new-p #:show-editor #:edit-content #:repeater-row))
 (in-package #:koya-server/web/ui/content/editor)
 
 (defun new-p (id) (string= id "new"))
@@ -180,8 +180,8 @@
     (flet ((act ()
              (hsx (button :type "button" :class class
                           :commandfor dialog :command (and dialog "close")
-                          :data-post-url (editor-action :space space :model model :id id :op op)
-                          :n-on-click "$post(postUrl, $refs.form)"
+                          :data-action (edit-content :space space :model model :id id :op op)
+                          :n-on-click "$post(action, $refs.form)"
                           :n-bind-disabled (and (equal op "save") "unchanged()")
                     (when icon (hsx (~icon :name icon)))
                     children))))
@@ -283,8 +283,8 @@
                                         :revision (getf restoring :revision) :notes (getf restoring :notes))))
        (when original (hsx (~duplicating :space space-name :model model :original original)))
        (form :id "editor-form" :class "space-y-6" :n-ref "form"
-             :data-post-url (editor-action :space space-name :model model-name :id id :op "save")
-             :n-on-submit.prevent "$post(postUrl, e)"
+             :data-action (edit-content :space space-name :model model-name :id id :op "save")
+             :n-on-submit.prevent "$post(action, e)"
              :n-on-input "track()" :n-on-change "track()"
          (when content
            (hsx (input :type "hidden" :name "updated-at" :value (content-updated-at content))))
@@ -384,7 +384,7 @@
   (set-toast message)
   (send-to url))
 
-(defaction editor-action :post (params)
+(defaction edit-content :post (params)
   (let* ((space (param params "space"))
          (op (or (param params "op") "save"))
          (model (target-model params))

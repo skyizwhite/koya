@@ -42,7 +42,7 @@
                 #:store-upload #:remove-space-media)
   (:import-from #:koya-core/schema #:schema-models #:model-name #:webhook-url)
   (:import-from #:koya-server/web/pages/index
-                #:begin-import-action #:continue-import-action #:finish-import-action)
+                #:start-import #:send-import-piece #:end-import)
   (:import-from #:koya-server/infra/env #:archive-dir)
   (:import-from #:koya-spec/server/logs #:logged))
 (in-package #:koya-spec/server/web/pages/space-import)
@@ -68,17 +68,17 @@
                                     :body octets :content-type "application/octet-stream")))
 
 (defun begin ()
-  (string-trim '(#\Space #\Newline) (nth-value 1 (post-piece (begin-import-action)))))
+  (string-trim '(#\Space #\Newline) (nth-value 1 (post-piece (start-import)))))
 
 (defun piece-url (id offset)
-  (format nil "~a?id=~a&offset=~a" (continue-import-action) id offset))
+  (format nil "~a?id=~a&offset=~a" (send-import-piece) id offset))
 
 (defun import-archive (octets &key (pieces 3))
   (let ((id (begin))
         (size (max 1 (ceiling (length octets) pieces))))
     (loop :for offset :from 0 :below (length octets) :by size
           :do (post-piece (piece-url id offset) (subseq octets offset (min (length octets) (+ offset size)))))
-    (multiple-value-bind (status body headers) (post-piece (format nil "~a?id=~a" (finish-import-action) id))
+    (multiple-value-bind (status body headers) (post-piece (format nil "~a?id=~a" (end-import) id))
       (declare (ignore body))
       (values status (moved-to headers)))))
 
@@ -260,7 +260,7 @@
         (ok (= 409 (post-piece (piece-url id 5) (subseq octets 0 5))) "one that skips ahead is refused")
         (ok (search "has 0 bytes" (nth-value 1 (post-piece (piece-url id 5) (subseq octets 0 5))))
             "and says where the import stands")
-        (ok (= 409 (request :post (continue-import-action) :query (format nil "id=~a" id) :headers +from-the-page+
+        (ok (= 409 (request :post (send-import-piece) :query (format nil "id=~a" id) :headers +from-the-page+
                             :multipart (list (list "offset" "offset.txt" "text/plain" (string-to-octets "0")))))
             "one whose offset is a file is refused too")
         (ok (= 409 (post-piece (piece-url id "abc") (subseq octets 0 5))) "and one whose offset is not a number")
@@ -312,17 +312,17 @@
       (delete-space "archive")
       (remove-space-media "archive"))
     (testing "an import from another site is refused"
-      (ok (= 403 (post-piece (begin-import-action) nil '(("origin" . "https://evil.test") ("n-request" . "true")))))
-      (ok (= 400 (post-piece (begin-import-action) nil '(("origin" . "http://localhost:3000"))))
+      (ok (= 403 (post-piece (start-import) nil '(("origin" . "https://evil.test") ("n-request" . "true")))))
+      (ok (= 400 (post-piece (start-import) nil '(("origin" . "http://localhost:3000"))))
           "nor is a plain post: an action answers the admin UI only")
       (ng (find-space "archive")))
     (testing "the import dialog is on the spaces page"
       (let ((page (nth-value 1 (request :get "/"))))
-        (ok (search "n-scope=\"koya.importer(importBegin, importContinue, importFinish, importPieceBytes)\"" page) "the form holds how far the import is")
-        (ok (search (format nil "data-import-begin=\"~a\"" (begin-import-action)) page))
-        (ok (search (format nil "data-import-continue=\"~a\"" (continue-import-action)) page))
-        (ok (search (format nil "data-import-finish=\"~a\"" (finish-import-action)) page))
-        (ok (search "data-import-piece-bytes=" page))
+        (ok (search "n-scope=\"koya.importer({ begin, next, finish, pieceBytes })\"" page) "the form holds how far the import is")
+        (ok (search (format nil "data-begin=\"~a\"" (start-import)) page))
+        (ok (search (format nil "data-next=\"~a\"" (send-import-piece)) page))
+        (ok (search (format nil "data-finish=\"~a\"" (end-import)) page))
+        (ok (search "data-piece-bytes=" page))
         (ok (search "n-bind-href=\"login\"" page)
             "and the dialog, which hides the page's toast, has its own way to log in again"))))))
 

@@ -12,7 +12,7 @@ as JavaScript strings.
 A handler now reads the server's strings by name
 (`adr/2026-12-05-a-string-the-server-writes-is-a-data-attribute-read-by-name.md`),
 so what it runs is a call short enough to read where it is written, as
-`$post(postUrl, e)`. A function writing it would hide which names the element
+`$post(action, e)`. A function writing it would hide which names the element
 must hold.
 
 ## Decision

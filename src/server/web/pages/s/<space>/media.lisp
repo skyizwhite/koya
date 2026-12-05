@@ -25,7 +25,7 @@
   (:import-from #:koya-server/web/ui/media/grid #:~thumb #:dimensions #:human-size)
   (:import-from #:koya-server/web/ui/media/upload #:~upload-form)
   (:export #:@get #:media-page-url
-           #:browse-media #:delete-media-action #:delete-selected-media #:preview-media #:save-alt))
+           #:browse-media #:delete-media #:delete-selected-media #:preview-media #:save-alt))
 (in-package #:koya-server/web/pages/s/<space>/media)
 
 (defparameter +library-size+ 24)
@@ -55,14 +55,14 @@
               :class "absolute left-1 top-1 z-10 h-4 w-4 cursor-pointer"
               :aria-label (format nil "Select ~a" (media-filename media)))
        (button :type "button" :class "block w-full cursor-zoom-in"
-               :data-get-url (preview-media :space space :id id :q (or search "") :page page) :n-on-click "$get(getUrl)"
+               :data-action (preview-media :space space :id id :q (or search "") :page page) :n-on-click "$get(action)"
                :title (media-filename media)
                :aria-label (format nil "Preview ~a" (media-filename media))
          (~thumb :media media))
        (form :class "absolute right-1 top-1"
-             :data-post-url (delete-media-action :space space :q (or search "") :page page)
+             :data-action (delete-media :space space :q (or search "") :page page)
              :data-confirm-text (delete-confirmation media references)
-             :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, e)"
+             :n-on-submit.prevent "confirm(confirmText) && $post(action, e)"
          (input :type "hidden" :name "id" :value id)
          (button :type "submit" :class "btn btn-danger btn-icon"
                  :disabled in-use
@@ -78,7 +78,7 @@
          (references (media-reference-counts space (mapcar #'media-id items)))
          (q (or search "")))
     (hsx
-     (div :id "library" :n-scope "koya.bulk(JSON.parse(bulkIds))" :data-bulk-ids (to-json (map 'vector #'media-id items))
+     (div :id "library" :n-scope "koya.bulk({ ids })" :data-ids (to-json (map 'vector #'media-id items))
        (if (null items)
            (hsx (~empty-state (if (blank-p q) "No media yet. Upload an image above." "No file matches.")))
            (hsx
@@ -89,9 +89,9 @@
                          :n-bind-checked "all()" :n-bind-indeterminate "partly()" :n-on-change "pickAll($el.checked)")
                   "Select all on this page")
                 (form :id +bulk-form+
-                      :data-post-url (delete-selected-media :space space :q q :page page)
+                      :data-action (delete-selected-media :space space :q q :page page)
                       :data-confirm-text "Delete the selected files? This cannot be undone."
-                      :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, { id: chosen })"
+                      :n-on-submit.prevent "confirm(confirmText) && $post(action, { id: chosen })"
                   (div :hidden t :n-bind-hidden "!count()" :class "flex flex-wrap items-center gap-2 text-sm"
                     (span :class "mr-1 text-muted" :n-bind-textcontent "`${count()} selected`" "0 selected")
                     (button :type "submit" :class "btn btn-danger" (~icon :name :delete) "Delete"))))
@@ -135,9 +135,9 @@
                   (format nil "~a · ~a · ~a" (dimensions media) (human-size (media-size media))
                           (short-time (media-created-at media)))))
               (div :class "flex shrink-0 items-center gap-2"
-                (form :data-post-url (delete-media-action :space space :q (or search "") :page page)
+                (form :data-action (delete-media :space space :q (or search "") :page page)
                       :data-confirm-text (delete-confirmation media count)
-                      :n-on-submit.prevent "confirm(confirmText) && $post(postUrl, e)"
+                      :n-on-submit.prevent "confirm(confirmText) && $post(action, e)"
                   (input :type "hidden" :name "id" :value (media-id media))
                   (button :type "submit" :class "btn btn-danger btn-icon" :aria-label "Delete"
                           :disabled in-use :title (and in-use (delete-confirmation media count))
@@ -147,8 +147,8 @@
             (div :class "flex max-h-[65vh] items-center justify-center bg-fg/5 p-4"
               (img :src (media-url media :absolute nil) :alt (media-alt media)
                    :class "max-h-[60vh] max-w-full object-contain"))
-            (form :data-post-url (save-alt :space space :id (media-id media))
-                  :n-on-submit.prevent "$post(postUrl, e)"
+            (form :data-action (save-alt :space space :id (media-id media))
+                  :n-on-submit.prevent "$post(action, e)"
                   :class "flex items-center gap-2 border-t border-line px-4 py-3"
               (input :type "text" :name "alt" :value (media-alt media) :placeholder "alt text"
                      :class "input" :aria-label "alt text")
@@ -187,7 +187,7 @@
           (hsx (<> library count (~media-preview-dialog) toast))
           (hsx (<> library count toast))))))
 
-(defaction delete-media-action :post (params)
+(defaction delete-media :post (params)
   (let* ((space (action-space params))
          (media (and space (find-media space (or (param params "id") "")))))
     (cond ((null space) (action-refusal "Space not found." 404))

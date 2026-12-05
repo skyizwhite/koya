@@ -26,7 +26,7 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
   (:import-from #:koya-server/usecases/schema #:resolve-model)
-  (:export #:@get #:browse-history #:clear-history-action))
+  (:export #:@get #:browse-history #:delete-history))
 (in-package #:koya-server/web/pages/s/<space>/m/<model>/<id>/history)
 
 (defun restore-url (space model id revision-id)
@@ -115,7 +115,7 @@
                    :after (revision-data revision)))))))
 
 (defcomp ~tab (&key browse active children)
-  (hsx (button :type "button" :data-get-url browse :n-on-click "$get(getUrl)"
+  (hsx (button :type "button" :data-action browse :n-on-click "$get(action)"
           :class (clsx "border-b-2 px-3 py-2 text-sm"
                        (if active "border-accent font-medium text-fg" "border-transparent text-muted hover:text-fg"))
           children)))
@@ -131,8 +131,8 @@
        (~confirm-dialog :id "confirm-clear-history" :title "Clear history"
                         :message "Clear this content's history? Every saved version is deleted for good; the content stays as it is."
          (button :type "button" :class "btn btn-danger" :commandfor "confirm-clear-history" :command "close"
-                 :data-post-url (clear-history-action :space space :model model :id id)
-                 :n-on-click "$post(postUrl)"
+                 :data-action (delete-history :space space :model model :id id)
+                 :n-on-click "$post(action)"
            (~icon :name :delete) "Clear history")))))
 
 (defcomp ~revisions (&key space model content published-only page)
@@ -196,7 +196,7 @@
              (hsx (~revisions :space space :model model :content content
                               :published-only published-only :page page)))))))
 
-(defaction clear-history-action :post (params)
+(defaction delete-history :post (params)
   (let* ((space (param params "space"))
          (model (target-model params))
          (content (and model (model-history-p model) (target-content params model))))

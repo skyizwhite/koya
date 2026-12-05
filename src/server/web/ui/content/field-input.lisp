@@ -44,8 +44,8 @@
   (let ((many (field-many-p field)))
     (hsx
      (div :class "space-y-2"
-          :n-scope (if many "koya.references(referenceModel, true)" "koya.references(referenceModel, false)")
-          :data-reference-model (field-option field :model)
+          :n-scope (if many "koya.references({ model }, true)" "koya.references({ model }, false)")
+          :data-model (field-option field :model)
        (ul :id name :class "space-y-2 empty:hidden" :n-ref "list"
            :n-on-init (and many "koya.sortable($el)")
          (loop :for reference :in references :collect
@@ -63,20 +63,20 @@
                      (t "No image"))))
     (hsx
      (div :class "flex items-start gap-4"
-          :n-scope "koya.mediaField(mediaId, mediaUrl, mediaAlt, mediaName)"
-          :data-media-id (or value "") :data-media-url url :data-media-alt alt :data-media-name label
+          :n-scope "koya.mediaField({ id, url, alt, name })"
+          :data-id (or value "") :data-url url :data-alt alt :data-name label
        (input :type "hidden" :id name :name name :value (or value "") :n-ref "input"
-              :n-bind-value "id")
+              :n-bind-value "media.id")
        (img :src url :alt alt
             :class (clsx "h-24 w-24 rounded-md border border-line bg-panel object-contain" (unless media "hidden"))
-            :n-bind-src "url" :n-bind-alt "alt" :n-bind-class.hidden "!url")
+            :n-bind-src "media.url" :n-bind-alt "media.alt" :n-bind-class.hidden "!media.url")
        (div :class "space-y-2 text-sm"
-         (div :class "text-muted" :n-bind-textcontent "name" label)
+         (div :class "text-muted" :n-bind-textcontent "media.name" label)
          (div :class "flex gap-2"
            (button :type "button" :class "btn" :n-on-click "choose()"
              (~icon :name :media) "Select")
            (button :type "button" :class "btn" :hidden (blank-p value)
-                   :n-on-click "clear()" :n-bind-hidden "!id"
+                   :n-on-click "clear()" :n-bind-hidden "!media.id"
              (~icon :name :close) "Clear")))))))
 
 (defcomp ~media-entry (&key name id media)
@@ -85,12 +85,12 @@
         (label (cond (media (media-filename media)) (id (format nil "~a (missing)" id)) (t ""))))
     (hsx
      (li :class "w-28 space-y-1"
-         :n-scope "{ id: mediaId, url: mediaUrl, alt: mediaAlt, name: mediaName }"
-         :data-media-id (or id "") :data-media-url url :data-media-alt alt :data-media-name label
-       (img :src url :alt alt :n-bind-src "url" :n-bind-alt "alt"
+         :n-scope "{ media: { id, url, alt, name } }"
+         :data-id (or id "") :data-url url :data-alt alt :data-name label
+       (img :src url :alt alt :n-bind-src "media.url" :n-bind-alt "media.alt"
             :draggable "false" :n-on-pointerdown "koya.grab($refs.list, $el)"
             :class "h-28 w-28 cursor-move rounded-md border border-line bg-panel object-contain")
-       (div :class "truncate text-xs text-muted" :title label :n-bind-title "name" :n-bind-textcontent "name"
+       (div :class "truncate text-xs text-muted" :title label :n-bind-title "media.name" :n-bind-textcontent "media.name"
          label)
        (div :class "flex gap-1"
          (button :type "button" :class "btn btn-icon py-1" :aria-label "Move image left" :n-on-click "koya.moveRow($refs.list, $el, -1)"
@@ -99,7 +99,7 @@
            (~icon :name :next))
          (button :type "button" :class "btn btn-icon py-1" :aria-label "Remove image" :n-on-click "koya.removeRow($refs.list, $el)"
            (~icon :name :close)))
-       (input :type "hidden" :name name :value (or id "") :n-bind-value "id")))))
+       (input :type "hidden" :name name :value (or id "") :n-bind-value "media.id")))))
 
 (defcomp ~media-list-control (&key name entries)
   (hsx
@@ -149,7 +149,7 @@
 (defcomp ~repeater-input (&key field add-url error children)
   (let ((name (field-param-name field)))
     (hsx
-     (div :class "space-y-1.5" :n-scope "koya.repeater(rowUrl)" :data-row-url add-url
+     (div :class "space-y-1.5" :n-scope "koya.repeater({ action })" :data-action add-url
        (div :id (format nil "~a-label" name) :class "label"
          (field-name field)
          (span :class "ml-2 text-xs font-normal text-muted" "repeater")
@@ -191,8 +191,8 @@
           (hsx
            (div :class "richtext"
              (input :type "hidden" :id id :name name :value string)
-             (div :class "quill-editor" :data-quill-for id
-                  :n-on-init "koya.quill($el, quillFor)"))))
+             (div :class "quill-editor" :data-input id
+                  :n-on-init "koya.quill($el, { input })"))))
          (:number
           (hsx (input :type "number" :id id :name name :value string :step "any" :class "input")))
          (:boolean

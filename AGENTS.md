@@ -87,7 +87,17 @@ the app rather than by calling handlers.
   server writes goes in a `data-*` attribute and is read by name, never through
   `$el.dataset`: an element's own in its own `n-on-*` and `n-bind-*`, or its
   scope's. `koya.js` reads no `data-*` and is handed what it works on in its
-  calls.
+  calls: the server's strings as one object whose keys are the attributes'
+  names, as `koya.uploader({ action, limit, limitMessage })`, and an element
+  or a flag as an argument of its own, as `koya.quill($el, { input })`. A
+  scope whose state starts from its attributes keeps it under a name of its
+  own, as the media field's `media`, since Nagi refuses a name that both give
+  the scope. An element's action URL is in `data-action`; another URL it
+  asks, or each of several with none above the others, is named by its role,
+  as the uploader's `redraw` and the importer's `begin`, `next` and `finish`.
+- **A `defaction` is named by what it does**, as `delete-key`, without
+  `-action`, and by another verb where that name is a use case its page
+  imports, as `add-space` beside `create-space`.
 - **`docs/openapi.yaml` changes with the API** — the TypeScript client is
   generated from it.
 - **`koya-core` and `koya-sdk` are MIT, `koya-server` is AGPL.** Moving a file
