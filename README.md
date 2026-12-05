@@ -41,7 +41,7 @@ openssl rand -hex 32
 Then start the server with it:
 
 ```sh
-docker run -d --name koya \
+docker run -d --name koya --restart unless-stopped \
   -p 3100:3100 \
   -v koya-data:/data \
   -e KOYA_SECRET=<your secret> \
@@ -56,6 +56,7 @@ or, next to your site in a compose file, with `KOYA_SECRET=<your secret>` in the
 services:
   koya:
     image: ghcr.io/skyizwhite/koya:latest
+    restart: unless-stopped
     ports: ["3100:3100"]
     volumes: ["koya-data:/data"]
     environment:
