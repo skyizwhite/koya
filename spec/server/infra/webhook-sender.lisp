@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/infra/webhook-sender
   (:use #:cl #:rove)
   (:import-from #:koya-server/infra/webhook-sender)
-  (:import-from #:koya-server/usecases/ports/webhooks #:send-webhook)
+  (:import-from #:koya-server/usecases/ports/webhooks #:send-webhook #:resolve-host)
   (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*)
   (:import-from #:usocket
                 #:socket-listen #:socket-accept #:socket-stream #:socket-close #:get-local-port
@@ -50,6 +50,14 @@
     (and (wait-for-input connection :timeout 0 :ready-only t)
          (null (read-char (socket-stream connection) nil nil)))))
 
+(defun read-request (stream)
+  (let ((lines (loop :for line := (string-right-trim '(#\Return) (read-line stream nil ""))
+                     :until (string= line "")
+                     :collect line)))
+    (dotimes (i (parse-integer (or (header lines "Content-Length") "0")))
+      (read-char stream))
+    lines))
+
 (defun receive-once (host &key (status "200 OK") location (framing :length) (body "ok") keep-open)
   (let* ((listener (socket-listen host 0 :reuse-address t :element-type 'character))
          (port (get-local-port listener)))
@@ -59,11 +67,7 @@
                (unwind-protect
                     (let* ((connection (socket-accept listener))
                            (stream (socket-stream connection))
-                           (lines (loop :for line := (string-right-trim '(#\Return) (read-line stream nil ""))
-                                        :until (string= line "")
-                                        :collect line)))
-                      (dotimes (i (parse-integer (or (header lines "Content-Length") "0")))
-                        (read-char stream))
+                           (lines (read-request stream)))
                       (crlf stream "~:[HTTP/1.1~;HTTP/1.0~] ~a" (eq framing :http/1.0) status)
                       (when location (crlf stream "Location: ~a" location))
                       (crlf stream "Content-Type: text/plain")
@@ -122,7 +126,7 @@
 (deftest an-answer-is-read-however-its-length-is-told
   (let ((*webhook-sender* nil))
     (dolist (framing '(:length :http/1.0 :until-close :chunked))
-      (dolist (case '(("200 OK" 200 "received") ("500 Internal Server Error" 500 "broken")))
+      (dolist (case '(("200 OK" 200 "received") ("404 Not Found" 404 "no such hook") ("500 Internal Server Error" 500 "broken")))
         (destructuring-bind (status code body) case
           (multiple-value-bind (port receiver) (receive-once "127.0.0.1" :status status :framing framing :body body)
             (multiple-value-bind (got-status got-body failure)
@@ -152,3 +156,37 @@
                 (ok (eql got-status code))
                 (ok (equal got-body body))
                 (ok closed "the connection is closed once its answer is read, never kept for the next call")))))))))
+
+(deftest a-call-that-gets-no-answer-is-a-failure
+  (let ((*webhook-sender* nil))
+    (testing "a refused connection"
+      (let* ((listener (socket-listen "127.0.0.1" 0 :reuse-address t))
+             (port (get-local-port listener)))
+        (socket-close listener)
+        (multiple-value-bind (status body failure)
+            (send-webhook (format nil "http://receiver.invalid:~a/hook" port) "{}" '() #(127 0 0 1))
+          (ok (null status) "has no status")
+          (ok (null body))
+          (ok (and (stringp failure) (plusp (length failure))) "and says what went wrong"))))
+    (testing "a receiver that never answers"
+      (let* ((listener (socket-listen "127.0.0.1" 0 :reuse-address t :element-type 'character))
+             (port (get-local-port listener))
+             (receiver (make-thread
+                        (lambda ()
+                          (unwind-protect
+                               (let ((connection (socket-accept listener)))
+                                 (read-request (socket-stream connection))
+                                 (prog1 (closed-by-caller-p connection) (socket-close connection)))
+                            (socket-close listener)))))
+             (start (get-universal-time)))
+        (multiple-value-bind (status body failure)
+            (send-webhook (format nil "http://receiver.invalid:~a/hook" port) "{}" '() #(127 0 0 1))
+          (ok (null status) "is given up")
+          (ok (null body))
+          (ok (and (stringp failure) (plusp (length failure))) "as a failure")
+          (ok (<= (- (get-universal-time) start) 12) "once the wait for an answer runs out, not left to hang")
+          (ok (join-thread receiver) "and the connection is closed"))))))
+
+(deftest a-name-that-does-not-resolve-has-no-address
+  (let ((*webhook-sender* nil))
+    (ok (null (resolve-host "nowhere.invalid")))))
