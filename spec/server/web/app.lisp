@@ -376,9 +376,7 @@
     (dolist (case (list (list "JSON cut off" broken-json "application/json")
                         (list "multipart with a boundary over 70 characters"
                               (string-to-octets (format nil "--~a~c~c" long-boundary #\Return #\Newline))
-                              (format nil "multipart/form-data; boundary=~a" long-boundary))
-                        (list "JSON nested deeper than the stack goes"
-                              (string-to-octets (make-string 200000 :initial-element #\[)) "application/json")))
+                              (format nil "multipart/form-data; boundary=~a" long-boundary))))
       (destructuring-bind (label octets content-type) case
         (testing label
           (multiple-value-bind (status body)

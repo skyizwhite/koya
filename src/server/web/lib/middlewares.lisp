@@ -80,7 +80,7 @@
   (lambda (app)
     (lambda (env)
       (if (handler-case (progn (make-request env) t)
-            (serious-condition () nil))
+            (error () nil))
           (funcall app env)
           (unreadable-body-response env)))))
 
