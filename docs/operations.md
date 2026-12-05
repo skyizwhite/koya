@@ -8,6 +8,10 @@ it logs, its data, and upgrading it.
 The image is `ghcr.io/skyizwhite/koya` for `linux/amd64` and `linux/arm64`:
 `latest` and `X.Y.Z` / `X.Y` are releases, `edge` follows `master`.
 
+The server runs as the user `koya`, uid and gid 10001, not as root. A named
+volume on `/data` is made with that owner; a directory of yours mounted on
+`/data`, or for backups, has to be writable by uid 10001.
+
 ## Settings
 
 | Variable | Required | Meaning |
@@ -72,9 +76,19 @@ koya-ts-sdk, and [compatibility.md](compatibility.md) says what a release
 keeps. Then pull the new tag and start it on the same volume. Migrations
 apply themselves when the server starts and only go forward. A server does not
 start on a database a newer one has migrated: it logs the versions and exits
-with 1. Releases before 0.26.0 do not check, so do not start one on it. To go
-back, restore a [backup](#data-and-backups) taken before with `koya restore`
-from the newer image, then start the older one.
+with 1. Releases before 0.26.0 do not check, so do not start one on it.
+
+Releases before 0.26.0 ran as root, so a volume they made is root's. Upgrading
+from one, give it to uid 10001 once, before starting the new image:
+
+```sh
+docker run --rm --user root --entrypoint chown -v koya-data:/data \
+  ghcr.io/skyizwhite/koya:latest -R 10001:10001 /data
+```
+
+To go back, restore a [backup](#data-and-backups) taken before with
+`koya restore` from the newer image, then start the older one; an older image
+that ran as root still reads a volume uid 10001 owns.
 
 ## Moving a space
 
