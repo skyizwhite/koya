@@ -41,7 +41,7 @@
         (multiple-value-bind (stream status response-headers)
             (handler-bind ((http-request-failed #'ignore-and-continue))
               (dexador:request target :method :post
-                                      :headers (cons '("Content-Type" . "application/json") headers)
+                                      :headers (list* '("Content-Type" . "application/json") '("User-Agent" . "koya") headers)
                                       :content payload :connect-timeout 5 :read-timeout 10 :max-redirects 0
                                       :want-stream t :force-binary t :use-connection-pool nil))
           (values status (answer-body stream status response-headers) nil (redirection url status response-headers))))

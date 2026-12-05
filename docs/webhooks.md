@@ -67,7 +67,8 @@ nothing, and neither does a plan:
 ## Checking a call
 
 Every call carries the space's webhook secret, from its **Keys** page, in
-`X-KOYA-WEBHOOK-KEY`; check it before acting:
+`X-KOYA-WEBHOOK-KEY`; check it before acting. Its `User-Agent` is `koya`, which
+names neither a version nor the host koya runs on, so it proves nothing:
 
 ```ts
 // e.g. a Next.js route handler
