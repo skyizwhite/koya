@@ -141,7 +141,8 @@
         (ok (= status 201))
         (multiple-value-bind (status json) (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/discard-draft" (jget json "id")))
           (ok (= status 409) "a draft-only content has nothing to fall back to")
-          (ok (string= (jget json "error" "code") "not_published")))
+          (ok (string= (jget json "error" "code") "not_published"))
+          (ok (search "delete it instead" (jget json "error" "message")) "and is told it can be deleted"))
         (admin :delete (format nil "/admin/api/v1/website/lists/blog/~a" (jget json "id")))))
     (testing "unpublish and delete"
       (multiple-value-bind (status json) (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/unpublish" post-id))
@@ -238,6 +239,13 @@
   (testing "a list is not delivered as an object"
     (admin :post "/admin/api/v1/website/lists/tag" :body (jobject "data" (jobject "name" "lisp") "publish" t))
     (ok (= 404 (delivery "/api/v1/website/objects/tag")))))
+
+(deftest an-object-never-published-is-not-told-to-delete-itself
+  (admin :patch "/admin/api/v1/website/objects/about" :body (jobject "data" (jobject "body" "draft")))
+  (multiple-value-bind (status json) (admin :post "/admin/api/v1/website/objects/about/discard-draft")
+    (ok (= status 409) "an object with only a draft has nothing to fall back to")
+    (ok (string= (jget json "error" "code") "not_published"))
+    (ok (not (search "delete" (jget json "error" "message"))) "and is not told to delete it, since an object cannot be")))
 
 (deftest an-object-is-reached-through-its-model
   (let ((id nil))

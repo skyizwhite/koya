@@ -237,7 +237,7 @@
           (let ((model (stored-model space model))
                 (content (resolve-content space-name model-name id)))
             (check-unchanged-since content since)
-            (check-transition content :discard)
+            (check-transition content :discard (model-kind model))
             (values (store model (discarded content) "discard" (content-published content))
                     (draft-view space model content)
                     model)))

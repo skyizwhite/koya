@@ -65,7 +65,7 @@ call time:
 |---|---|---|
 | `koya-sdk:*base-url*` | `KOYA_URL` | everything |
 | `koya-sdk:*management-key*` | `KOYA_MANAGEMENT_KEY` | `plan`, `deploy`, `pull`, content/keys/media management |
-| `koya-sdk:*delivery-key*` | `KOYA_DELIVERY_KEY` | `get-list`, `get-list-content`, `get-object` |
+| `koya-sdk:*delivery-key*` | `KOYA_DELIVERY_KEY` | `get-list`, `get-list-content`, `get-list-content-by-slug`, `get-object` |
 | `koya-sdk:*space*` | `KOYA_SPACE` | the default for every `:space` argument |
 
 **The space is made in the admin UI first**, and both keys are then made on its

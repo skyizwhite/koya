@@ -62,7 +62,7 @@ with `403 forbidden`; it never makes one.
 |---|---|---|
 | `label` | string | non-empty; defaults to `url` when absent on input |
 | `url` | string | starts with `http://` or `https://`; receives the POST |
-| `only` | array of string | optional; model names, each one a model of this schema, no duplicates |
+| `only` | string, or array of string | optional; model names, each one a model of this schema, no duplicates; a single name is taken as an array of one |
 
 Every webhook belongs to the space and fires for **every model**, unless `only`
 narrows it to the models it names. Absent, empty or missing `only` means every
@@ -274,8 +274,10 @@ boolean is `false`. Otherwise:
 
 | Type | Value | Checks (error `code`) |
 |---|---|---|
-| `text` `textarea` `richtext` | string | `maxLength` (`max_length`), `pattern` (`pattern`) |
-| `slug` | string `^[a-z0-9]+(-[a-z0-9]+)*$` (`slug`) | as `text` |
+| `text` | string | `maxLength` (`max_length`), `pattern` (`pattern`) |
+| `textarea` | string | `maxLength` (`max_length`) |
+| `richtext` | string, HTML (see below) | |
+| `slug` | string `^[a-z0-9]+(-[a-z0-9]+)*$` (`slug`) | `pattern` (`pattern`) |
 | `number` | number | `integer` (`integer`), `min` (`min`), `max` (`max`) |
 | `boolean` | `true` / `false`; `{}` is taken as `false` | |
 | `date` | `"YYYY-MM-DD"`, a real calendar date | |
