@@ -82,6 +82,9 @@
       (multiple-value-bind (status json) (delivery (format nil "/api/v1/website/lists/blog/~a" post-id) :query "include=tags")
         (ok (= status 200))
         (ok (string= (jget (aref (jget json "tags") 0) "id") tag-id) "embedded object carries its id"))
+      (multiple-value-bind (status json) (delivery "/api/v1/website/lists/blog" :query "fields=nosuch")
+        (ok (= status 400))
+        (ok (string= (jget json "error" "code") "bad_query") "fields naming no field is rejected"))
       (multiple-value-bind (status json) (delivery (format nil "/api/v1/website/lists/blog/~a" post-id) :query "include=title")
         (ok (= status 400))
         (ok (string= (jget json "error" "code") "bad_query") "include of a non-reference field is rejected"))
@@ -435,6 +438,31 @@
     (let ((json (nth-value 1 (admin :get (format nil "/admin/api/v1/website/lists/blog/~a" id)))))
       (ok (string= (jget json "status") "draft"))
       (ok (string= (jget json "draft" "title") "Kept") "and nothing is written"))))
+
+(deftest every-write-refuses-a-key-it-does-not-know
+  (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Kept"))))
+                  "id")))
+    (loop :for (method path) :in `((:post "/admin/api/v1/website/lists/blog")
+                                   (:patch ,(format nil "/admin/api/v1/website/lists/blog/~a" id))
+                                   (:post ,(format nil "/admin/api/v1/website/lists/blog/~a/publish" id))
+                                   (:patch "/admin/api/v1/website/objects/about")
+                                   (:post "/admin/api/v1/website/objects/about/publish"))
+          :do (multiple-value-bind (status json)
+                  (admin method path :body (jobject "data" (jobject "title" "Changed") "pubish" t))
+                (ok (= status 400) (format nil "~a ~a refuses a key it does not take" method path))
+                (ok (string= (jget json "error" "code") "bad_request"))
+                (ok (search "\"pubish\"" (jget json "error" "message")) "and names it")))
+    (ok (= 1 (jget (nth-value 1 (admin :get "/admin/api/v1/website/lists/blog")) "totalCount"))
+        "nothing is made")
+    (let ((json (nth-value 1 (admin :get (format nil "/admin/api/v1/website/lists/blog/~a" id)))))
+      (ok (string= (jget json "status") "draft") "nothing is published")
+      (ok (string= (jget json "draft" "title") "Kept") "and nothing is written"))
+    (ok (= 404 (admin :get "/admin/api/v1/website/objects/about")) "the object is not made either")
+    (ok (= 201 (admin :post "/admin/api/v1/website/lists/blog"
+                      :body (jobject "data" (jobject "title" "All") "publish" t "id" json-null
+                                     "createdAt" "2026-01-01T00:00:00Z" "updatedAt" "2026-01-01T00:00:00Z"
+                                     "publishedAt" "2026-01-01T00:00:00Z" "revisedAt" "2026-01-01T00:00:00Z")))
+        "while every key a create takes is taken")))
 
 (deftest a-list-query-value-that-is-not-text-is-none
   (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/lists/blog" :body (jobject "orders" 1 "q" 1))

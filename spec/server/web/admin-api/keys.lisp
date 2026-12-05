@@ -39,6 +39,15 @@
     (ok (= status 201) "while none at all is the empty one")
     (ok (string= (jget json "label") ""))))
 
+(deftest a-key-takes-only-a-label
+  (flet ((key-count () (length (jget (nth-value 1 (admin :get "/admin/api/v1/website/keys")) "keys"))))
+    (let ((before (key-count)))
+      (multiple-value-bind (status json) (admin :post "/admin/api/v1/website/keys" :body (jobject "label" "x" "extra" 1))
+        (ok (= status 400) "a key other than the label is refused")
+        (ok (string= (jget json "error" "code") "bad_request"))
+        (ok (search "\"extra\"" (jget json "error" "message")) "and named"))
+      (ok (= before (key-count)) "and no key is made"))))
+
 (deftest deleting-a-key-the-space-does-not-have
   (multiple-value-bind (status json) (admin :delete "/admin/api/v1/website/keys/01ARZ3NDEKTSV4RRFFQ69G5FAV")
     (ok (= status 404) "is not found, rather than deleted")

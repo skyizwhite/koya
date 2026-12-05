@@ -13,4 +13,4 @@
 
 (defun @patch (params)
   (with-route-model (space model :object) params
-    (admin-content->jobject (update-object space model (body-data (read-json-body))) model)))
+    (admin-content->jobject (update-object space model (body-data (read-json-body "data"))) model)))

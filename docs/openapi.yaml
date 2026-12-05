@@ -20,7 +20,8 @@ info:
       space, and a key sent to another space's route is refused with 403. The
       owner secret and the admin UI's session only log into the admin UI.
 
-    Bodies use camelCase keys. Timestamps are ISO 8601 in UTC with milliseconds
+    Bodies use camelCase keys. An operation that takes a request body refuses
+    one holding a key it does not take with `400 bad_request`. Timestamps are ISO 8601 in UTC with milliseconds
     (`2026-09-20T05:04:03.123Z`). Every error is
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. Any route given a request body over 21 MB answers
@@ -946,6 +947,7 @@ paths:
               required: [alt]
               properties:
                 alt: { type: string }
+              additionalProperties: false
       responses:
         "200":
           description: The updated media
@@ -1066,8 +1068,8 @@ components:
       description: |
         Comma-separated top-level fields to keep in each content; applied after
         `include` and media expansion. A custom field or a repeater is kept
-        whole. The system
-        fields are always kept.
+        whole. The system fields are always kept, and may be named. A name that
+        is neither a field of the model nor a system field is `400 bad_query`.
     include:
       name: include
       in: query
@@ -1098,7 +1100,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
     BadQuery:
-      description: "`bad_query`: a malformed `filters`, an unknown field in `filters`/`orders`/`include`, an unknown operator, an operator or an order a custom field, a field inside one or a repeater does not take, an order on a field that does not sort, a value that is not a number for a `number` field or not `true`/`false` for a `boolean` one, an `include` path with a segment that is not a reference (or, on the way to one, a custom field or a repeater), or a bad integer"
+      description: "`bad_query`: a malformed `filters`, an unknown field in `filters`/`orders`/`include`/`fields`, an unknown operator, an operator or an order a custom field, a field inside one or a repeater does not take, an order on a field that does not sort, a value that is not a number for a `number` field or not `true`/`false` for a `boolean` one, an `include` path with a segment that is not a reference (or, on the way to one, a custom field or a repeater), or a bad integer"
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
@@ -1558,10 +1560,12 @@ components:
 
     CreateContent:
       type: object
+      additionalProperties: false
       required: [data]
       properties:
         data: { $ref: "#/components/schemas/ContentData" }
         publish: { type: [boolean, "null"], default: false, description: "`null` is as absent" }
+        id: { type: "null", description: "The server makes the id: `null` is as absent, and any other value is refused" }
         createdAt: { $ref: "#/components/schemas/Timestamp" }
         updatedAt: { $ref: "#/components/schemas/Timestamp" }
         publishedAt: { $ref: "#/components/schemas/Timestamp" }
@@ -1569,12 +1573,14 @@ components:
 
     UpdateDraft:
       type: object
+      additionalProperties: false
       required: [data]
       properties:
         data: { $ref: "#/components/schemas/ContentData" }
 
     PublishContent:
       type: object
+      additionalProperties: false
       properties:
         data:
           description: "`null` is as absent"

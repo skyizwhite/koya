@@ -147,7 +147,7 @@
   (set-response-header :content-type "application/json; charset=utf-8")
   (call-next-method app (if (stringp result) result (to-json result))))
 
-(defun read-json-body ()
+(defun read-json-body (&rest keys)
   (let* ((octets (request-octets))
          (text (octets-to-string octets :encoding :utf-8))
          (value (if (zerop (length (string-trim '(#\Space #\Newline #\Return #\Tab) text)))
@@ -156,6 +156,10 @@
                       (error () (fail-api 400 "bad_json" "Request body is not valid JSON"))))))
     (unless (hash-table-p value)
       (fail-api 400 "bad_json" "Request body must be a JSON object"))
+    (when keys
+      (loop :for key :being :the :hash-keys :of value
+            :unless (member key keys :test #'string=)
+              :do (fail-api 400 "bad_request" (format nil "~s is not a key this request takes" key))))
     value))
 
 (defun path-param (params key)
