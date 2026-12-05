@@ -141,8 +141,8 @@
         (ok (search "</svg>Upload<input type=\"file\"" body) "it uploads, with no ellipsis")
         (ok (search "data-url=\"/media/website/" body))
         (ok (not (search "<html" body)) "a fragment, not a page")
-        (ok (search "n-on-click=\"pick({ id, url, alt, name })\" n-bind-class.ring-2=\"has(id)\" n-bind-ariapressed=\"many ? String(has(id)) : null\"" body)
-            "a card hands its file over")
+        (ok (search "n-on-click=\"pick({ id, url, alt, name })\" n-bind-class.ring-2=\"has(id)\" n-bind-disabled=\"taken(id)\" n-bind-ariapressed=\"many ? String(has(id)) : null\"" body)
+            "a card hands its file over, and one the field holds is not offered again")
         (ok (search (searching (media-picker-search :space "website")) body) "the box searches as the typing stops")
         (ok (search (format nil "n-scope=\"koya.uploader({ action, limit, limitMessage, redraw, search })\" n-on-change=\"upload(e.target)\" data-action=\"~a\""
                             (escaped (upload-media :space "website")))
