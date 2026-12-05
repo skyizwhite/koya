@@ -57,6 +57,13 @@ RUN apt-get update \
        ca-certificates curl libev4 libsqlite3-0 libssl3 libzstd1 tzdata \
   && rm -rf /var/lib/apt/lists/*
 
+# the server runs as koya, a user of its own with a fixed uid, so that what it
+# writes under /data keeps one owner across releases
+RUN groupadd --system --gid 10001 koya \
+  && useradd --system --uid 10001 --gid koya --no-create-home --home-dir /data koya \
+  && mkdir /data \
+  && chown koya:koya /data
+
 ENV KOYA_ENV=production \
     KOYA_PORT=3100 \
     KOYA_DB_PATH=/data/koya.db \
@@ -66,6 +73,7 @@ WORKDIR /app
 COPY --from=build /app/koya /usr/local/bin/koya
 COPY --from=build /app/assets ./assets
 
+USER koya
 VOLUME ["/data"]
 EXPOSE 3100
 
