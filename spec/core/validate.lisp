@@ -79,6 +79,8 @@
              '(("count" . "integer"))))
   (ok (equal (codes (list :title "Ok" :event-at "2026-09-20T00:00:00Z" :count 11))
              '(("count" . "max"))))
+  (ok (equal (codes (list :title "Ok" :event-at "2026-09-20T00:00:00Z" :count -1))
+             '(("count" . "min"))))
   (ok (equal (codes (list :title "Ok" :event-at "2026-09-20T00:00:00Z" :featured "yes"))
              '(("featured" . "type"))))
   (ok (equal (codes (list :title "Ok" :event-at "2026-09-20T00:00:00Z" :day "2026-9-20"))
