@@ -20,9 +20,9 @@ info:
       space, and a key sent to another space's route is refused with 403. The
       owner secret and the admin UI's session only log into the admin UI.
 
-    Bodies use camelCase keys. A JSON request body holding a key its operation
-    does not take is refused with `400 bad_request`, except the schema
-    document, whose unknown keys are `invalid_schema`. Timestamps are ISO 8601 in UTC with milliseconds
+    Bodies use camelCase keys. A request body holding a key or a part its
+    operation does not take is refused with `400 bad_request`, except the
+    schema document, whose unknown keys are `invalid_schema`. Timestamps are ISO 8601 in UTC with milliseconds
     (`2026-09-20T05:04:03.123Z`). Every error is
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. Any route given a request body over 21 MB answers
@@ -872,7 +872,7 @@ paths:
       summary: Upload images
       description: |
         `multipart/form-data` with one or more `file` parts and an optional `alt`
-        applied to all of them. PNG, JPEG, GIF and WebP, up to 20 MB each and 20 MB
+        applied to all of them; any other part is refused with `400 bad_request`. PNG, JPEG, GIF and WebP, up to 20 MB each and 20 MB
         together, decided by the file's leading bytes; the part's Content-Type is
         ignored. The whole request body is limited to 21 MB. A JPEG, PNG or WebP
         is stored without its metadata but its orientation and colour profile.
@@ -889,6 +889,7 @@ paths:
                   type: array
                   items: { type: string, format: binary }
                 alt: { type: string }
+              additionalProperties: false
       responses:
         "201":
           description: The stored media, in upload order
