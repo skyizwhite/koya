@@ -83,6 +83,8 @@ export async function POST(req: Request) {
 }
 ```
 
+A call's `User-Agent` is `koya`, naming no version.
+
 ## Delivery
 
 Delivery is fire-and-forget: koya does not retry, and follows no redirect; a

@@ -99,7 +99,9 @@
                 (ok (string= (first lines) "POST /hook?x=1 HTTP/1.1") "the path and query are the URL's")
                 (ok (string= (header lines "Host") (format nil "receiver.invalid:~a" port))
                     "the name the URL gives, never looked up")
-                (ok (string= (header lines "X-KOYA-WEBHOOK-KEY") "k"))))))))))
+                (ok (string= (header lines "X-KOYA-WEBHOOK-KEY") "k"))
+                (ok (string= (header lines "User-Agent") "koya")
+                    "the agent names koya alone, not the Lisp or the host it runs on")))))))))
 
 (deftest a-redirect-is-the-answer
   (let ((*webhook-sender* nil))
