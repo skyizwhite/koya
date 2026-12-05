@@ -49,6 +49,17 @@ jobs:
             --eval '(handler-bind ((warning (function muffle-warning))) (ql:quickload :koya-spec :silent t))' \
             --eval '(uiop:quit (if (rove:run :koya-spec :style :dot) 0 1))'
 
+  openapi:
+    # the TypeScript client is generated from it: a description that does not
+    # read as written is caught here
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npx --yes @redocly/cli@2.87.0 lint docs/openapi.yaml
+
   publish:
     # on master and tags, only a commit whose test suite passed is published
     if: github.event_name == 'push'
