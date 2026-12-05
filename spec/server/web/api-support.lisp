@@ -35,15 +35,17 @@
                              (make-model "tag" :list (list (make-field :name :text :required t)))
                              (make-model "about" :object (list (make-field :body :richtext))))))
 
-(defun request (method path &key query body headers)
+(defun request (method path &key query body raw (content-type "application/json") headers)
   (let ((env (list :request-method method :script-name "" :path-info path :query-string query
                    :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
                    :request-uri (format nil "~a~@[?~a~]" path query) :url-scheme "http" :remote-addr "127.0.0.1"
                    :headers (alist-hash-table headers :test 'equal)
                    :content-type nil :content-length nil :raw-body nil)))
-    (when body
-      (let ((octets (string-to-octets (to-json body) :encoding :utf-8)))
-        (setf (getf env :content-type) "application/json"
+    (when (or body raw)
+      (let ((octets (cond (body (string-to-octets (to-json body) :encoding :utf-8))
+                          ((stringp raw) (string-to-octets raw :encoding :utf-8))
+                          (t raw))))
+        (setf (getf env :content-type) content-type
               (getf env :content-length) (length octets)
               (getf env :raw-body) (make-in-memory-input-stream octets))))
     (destructuring-bind (status response-headers body) (funcall (app) env)

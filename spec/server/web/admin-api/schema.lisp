@@ -105,9 +105,23 @@
         (ok (= status 400))
         (ok (string= (jget json "error" "code") "invalid_schema")))))
   (testing "malformed JSON is a 400"
-    (multiple-value-bind (status json) (request :put "/admin/api/v1/website/schema" :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*))) :body "not json")
-      (ok (= status 400))
-      (ok (string= (jget json "error" "code") "bad_json")))))
+    (flet ((sent (&rest body)
+             (multiple-value-bind (status json)
+                 (apply #'request :put "/admin/api/v1/website/schema"
+                        :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*))) body)
+               (list status (jget json "error" "code") (jget json "error" "message")))))
+      (let ((broken "{\"koyaSchema\": 1,")
+            (not-utf-8 (coerce #(123 34 255 34 125) '(vector (unsigned-byte 8)))))
+        (ok (equal (sent :raw broken) '(400 "bad_json" "Request body could not be read"))
+            "sent as JSON, a body that is not JSON cannot be read")
+        (ok (equal (sent :raw not-utf-8) '(400 "bad_json" "Request body could not be read"))
+            "nor one that is not UTF-8")
+        (ok (equal (sent :raw broken :content-type "text/plain") '(400 "bad_json" "Request body is not valid JSON"))
+            "sent as anything else, it is read and is not JSON")
+        (ok (equal (sent :raw not-utf-8 :content-type nil) '(400 "bad_json" "Request body is not valid JSON"))
+            "and one that is not UTF-8 is said the same way, not a server error"))
+      (ok (equal (sent :body "not json") '(400 "bad_json" "Request body must be a JSON object"))
+          "while JSON that is not an object is refused as that"))))
 
 (deftest a-message-reads-the-same-on-a-servers-worker
   (let* ((bad (jobject "koyaSchema" 1 "models" (vector (jobject "name" "x" "kind" "list" "fields"

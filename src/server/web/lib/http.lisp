@@ -154,8 +154,8 @@
   (call-next-method app (if (stringp result) result (to-json result))))
 
 (defun read-json-body (&rest keys)
-  (let* ((octets (request-octets))
-         (text (octets-to-string octets :encoding :utf-8))
+  (let* ((text (handler-case (octets-to-string (request-octets) :encoding :utf-8)
+                 (error () (fail-api 400 "bad_json" "Request body is not valid JSON"))))
          (value (if (zerop (length (string-trim '(#\Space #\Newline #\Return #\Tab) text)))
                     (jobject)
                     (handler-case (parse-json text)
