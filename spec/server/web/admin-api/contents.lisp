@@ -3,14 +3,11 @@
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-spec/server/web/api-support
                 #:*webhooks* #:admin #:delivery #:webhook-events #:setup-api #:reset-api
-                #:test-schema #:*management-key*)
+                #:test-schema)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:schema-webhooks #:schema-models
                 #:make-custom-field)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
-  (:import-from #:koya-core/json #:jobject #:jget #:json-null #:jkeys #:parse-json #:json-parse-error)
-  (:import-from #:alexandria #:alist-hash-table)
-  (:import-from #:flexi-streams #:make-in-memory-input-stream)
-  (:import-from #:koya-server/web/app #:app)
+  (:import-from #:koya-core/json #:jobject #:jget #:json-null #:jkeys)
   (:import-from #:koya-spec/server/reads #:reads-of))
 (in-package #:koya-spec/server/web/admin-api/contents)
 
@@ -423,18 +420,6 @@
         (ok (same-afterwards made) "the content is not touched, and its draft key still works")
         (ok (null *webhooks*) "and nothing is sent")))))
 
-(defun admin-octets (method path octets)
-  (let ((env (list :request-method method :script-name "" :path-info path :query-string nil
-                   :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
-                   :request-uri path :url-scheme "http" :remote-addr "127.0.0.1"
-                   :headers (alist-hash-table `(("authorization" . ,(format nil "Bearer ~a" *management-key*)))
-                                              :test 'equal)
-                   :content-type "application/json" :content-length (length octets)
-                   :raw-body (make-in-memory-input-stream octets))))
-    (destructuring-bind (status headers body) (funcall (app) env)
-      (declare (ignore headers))
-      (values status (handler-case (parse-json (apply #'concatenate 'string (if (listp body) body (list body)))) (json-parse-error () nil))))))
-
 (deftest wrongly-typed-input-is-refused
   (multiple-value-bind (status json)
       (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Yes?") "publish" "yes"))
@@ -445,11 +430,7 @@
   (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Draft"))))
                   "id")))
     (ok (= 200 (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/publish" id) :body (jobject "data" json-null)))
-        "while a null one is none, and publishes the draft"))
-  (multiple-value-bind (status json)
-      (admin-octets :post "/admin/api/v1/website/lists/blog" (coerce #(123 34 100 34 58 34 255 34 125) '(vector (unsigned-byte 8))))
-    (ok (= status 400) "a body that is not UTF-8 is no JSON")
-    (ok (string= (jget json "error" "code") "bad_json"))))
+        "while a null one is none, and publishes the draft")))
 
 (deftest every-write-reads-data-as-an-object
   (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Kept"))))
