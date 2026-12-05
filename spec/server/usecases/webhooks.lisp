@@ -271,7 +271,7 @@
 (deftest a-webhook-is-sent-apart-from-the-request
   (exec "DELETE FROM webhook_deliveries")
   (let ((thread (notify-webhooks "website" (find-model "website" "blog") "a1" :publish :async t)))
-    (ok (threadp thread) "the call is made on a thread of its own, as a server does by default")
+    (ok (threadp thread) "asked to, the call is made on a thread of its own, apart from the request")
     (join-thread thread)
     (let ((d (first (list-deliveries "website"))))
       (ok (eq (delivery-ok d) t) "and recorded as any call is")

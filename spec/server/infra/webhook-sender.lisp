@@ -190,4 +190,3 @@
 (deftest a-name-that-does-not-resolve-has-no-address
   (let ((*webhook-sender* nil))
     (ok (null (resolve-host "nowhere.invalid")))))
-
