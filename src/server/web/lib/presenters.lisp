@@ -21,8 +21,7 @@
                 #:webhook-payload)
   (:import-from #:koya-server/usecases/system
                 #:public-url)
-  (:import-from #:cl-ppcre
-                #:regex-replace-all)
+  (:import-from #:koya-server/domain/html #:map-media-urls)
   (:export #:delivered->jobject
            #:media->jobject
            #:media-url
@@ -57,7 +56,7 @@
     (t value)))
 
 (defun absolute-richtext (html base)
-  (regex-replace-all "(src|href)=\"/media/" html (format nil "\\1=\"~a/media/" base)))
+  (map-media-urls html "/media/" (lambda (url) (concatenate 'string base url))))
 
 (defun present-row (field row base)
   (multiple-value-bind (kind id) (row-kind field row)

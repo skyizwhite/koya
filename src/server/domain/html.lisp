@@ -1,9 +1,10 @@
 (defpackage #:koya-server/domain/html
   (:use #:cl)
   (:import-from #:koya-core/data #:array-p)
-  (:import-from #:cl-ppcre #:split)
+  (:import-from #:cl-ppcre #:split #:create-scanner #:regex-replace-all #:do-scans)
   (:export #:html-text
-           #:data-text))
+           #:data-text
+           #:map-media-urls))
 (in-package #:koya-server/domain/html)
 
 (defparameter +block-tags+
@@ -61,3 +62,39 @@
                       ((consp value) (list name (data-text value)))
                       ((and (array-p value) (some #'consp value))
                        (list name (map 'vector (lambda (row) (if (consp row) (data-text row) row)) value))))))
+
+(defparameter +start-tag+
+  (create-scanner "<[A-Za-z][^\\s/>\"']*((?:[^>\"']|\"[^\"]*\"|'[^']*')*)>"))
+
+(defparameter +attribute+
+  (create-scanner "([^\\s\"'>/=]+)(?:\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+)))?"))
+
+(defun url-attribute-p (name)
+  (member name '("src" "href") :test #'string-equal))
+
+(defun prefixed-p (prefix value)
+  (and (>= (length value) (length prefix)) (string= prefix value :end2 (length prefix))))
+
+(defun map-attribute-urls (attributes prefix function)
+  (with-output-to-string (out)
+    (let ((kept 0))
+      (do-scans (start end starts ends +attribute+ attributes)
+        (declare (ignore start end))
+        (let ((group (position-if #'identity starts :start 1)))
+          (when (and group (url-attribute-p (subseq attributes (aref starts 0) (aref ends 0))))
+            (let ((value (subseq attributes (aref starts group) (aref ends group))))
+              (when (prefixed-p prefix value)
+                (write-string attributes out :start kept :end (aref starts group))
+                (write-string (funcall function value) out)
+                (setf kept (aref ends group)))))))
+      (write-string attributes out :start kept))))
+
+(defun map-media-urls (html prefix function)
+  (regex-replace-all +start-tag+ html
+                     (lambda (target start end match-start match-end starts ends)
+                       (declare (ignore start end))
+                       (let ((from (aref starts 0)) (to (aref ends 0)))
+                         (concatenate 'string
+                                      (subseq target match-start from)
+                                      (map-attribute-urls (subseq target from to) prefix function)
+                                      (subseq target to match-end))))))

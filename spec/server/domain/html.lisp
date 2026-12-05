@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/domain/html
   (:use #:cl #:rove)
-  (:import-from #:koya-server/domain/html #:html-text #:data-text)
+  (:import-from #:koya-server/domain/html #:html-text #:data-text #:map-media-urls)
   (:import-from #:access #:access)
   (:import-from #:koya-core/data #:data-equal))
 (in-package #:koya-spec/server/domain/html)
@@ -18,6 +18,22 @@
       "and so is one that names no character text can hold")
   (ok (string= (html-text "日本語の<strong>本文</strong>") "日本語の本文"))
   (ok (string= (html-text "") "")))
+
+(deftest a-media-url-in-rich-text-is-an-attribute
+  (flet ((based (html) (map-media-urls html "/media/" (lambda (url) (concatenate 'string "https://cms" url)))))
+    (ok (string= (based "<img src=\"/media/s/a.png\">") "<img src=\"https://cms/media/s/a.png\">"))
+    (ok (string= (based "<a href=\"/media/s/a.png\">a</a>") "<a href=\"https://cms/media/s/a.png\">a</a>") "an href too")
+    (ok (string= (based "<img src='/media/s/a.png'>") "<img src='https://cms/media/s/a.png'>") "single quotes kept")
+    (ok (string= (based "<img src=/media/s/a.png alt=x>") "<img src=https://cms/media/s/a.png alt=x>") "and none")
+    (ok (string= (based "<IMG SRC=\"/media/s/a.png\">") "<IMG SRC=\"https://cms/media/s/a.png\">") "whatever the case")
+    (ok (string= (based "<img alt=\"a > b\" src = \"/media/s/a.png\">") "<img alt=\"a > b\" src = \"https://cms/media/s/a.png\">")
+        "wherever it sits in its tag")
+    (ok (string= (based "<img src=\"/media/a.png\" src=\"/media/b.png\">")
+                 "<img src=\"https://cms/media/a.png\" src=\"https://cms/media/b.png\">"))
+    (dolist (html '("<p>src=\"/media/s/a.png\"</p>" "<pre>&lt;img src=\"/media/s/a.png\"&gt;</pre>"
+                    "<img data-src=\"/media/s/a.png\">" "<img src=\"/other/a.png\">" "<img alt=\"src=/media/s/a.png\">"
+                    "<p>a < b src=\"/media/s/a.png\"</p>" ""))
+      (ok (string= (based html) html) (format nil "~s is left as it is" html)))))
 
 (deftest the-text-of-a-contents-data
   (let ((text (data-text (list :title "A &amp; B" :body "<p>one</p><p>two</p>" :count 3 :tags #("x") :done t))))
