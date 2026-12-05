@@ -9,6 +9,7 @@ ql clack
 ql dexador
 ql fast-http
 git hsx https://github.com/skyizwhite/hsx.git
+git http-body https://github.com/skyizwhite/http-body.git :branch parse-json-with-jzon
 ql ironclad
 ql jzon
 ql lack

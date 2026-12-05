@@ -32,7 +32,9 @@ info:
     (`2026-09-20T05:04:03.123Z`). Every error is
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. Any route given a request body over 21 MB answers
-    `413 too_large` before reading it. The
+    `413 too_large` before reading it. Any route given a JSON or multipart
+    body it cannot read, such as JSON that is not well formed or nests more
+    than 128 levels deep, answers `400 bad_json`. The
     schema document is specified in schema.md, and what a webhook is sent in
     webhooks.md. koya-ts-sdk (https://github.com/skyizwhite/koya-ts-sdk) wraps them.
   license:
