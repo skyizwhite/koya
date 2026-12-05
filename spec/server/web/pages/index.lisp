@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
                 #:acting #:request #:call-action #:setup-pages #:log-in)
-  (:import-from #:koya-server/web/pages/index #:create-space-action #:delete-space-action #:duplicate-space-action)
+  (:import-from #:koya-server/web/pages/index #:add-space #:delete-space #:copy-space)
   (:import-from #:koya-server/usecases/spaces #:remove-space)
   (:import-from #:koya-server/usecases/ports/spaces #:load-schema)
   (:import-from #:koya-core/schema #:schema-models #:model-name)
@@ -28,9 +28,9 @@
     (ok (search "<ul class=\"tiles tiles-3\">" body) "the spaces in tiles, three to a row on a wide screen")
     (ok (search "commandfor=\"new-space\"" body) "the form is behind a button")
     (ok (search "<dialog id=\"new-space\"" body) "and lives in a dialog on the page")
-    (ok (search (acting "n-on-submit.prevent" (create-space-action) "$post(postUrl, e)") body)))
+    (ok (search (acting "n-on-submit.prevent" (add-space) "$post(action, e)") body)))
   (testing "each space shows how many models and media it holds"
-    (ok (= 200 (call-action :post (create-space-action) :form '(("name" . "counted")))))
+    (ok (= 200 (call-action :post (add-space) :form '(("name" . "counted")))))
     (let ((body (nth-value 1 (request :get "/"))))
       (ok (search "<span class=\"font-semibold\">counted</span><span class=\"flex gap-x-4 text-sm text-muted\"><span>0 models</span>" body)
           "under the name, on a line of their own")
@@ -38,10 +38,10 @@
       (ok (search ">0 media</span>" body)))
     (insert-media "counted" (new-id) :filename "a.png" :mime "image/png" :size 1)
     (ok (search ">1 media</span>" (nth-value 1 (request :get "/"))))
-    (ok (= 200 (call-action :post (delete-space-action)
+    (ok (= 200 (call-action :post (delete-space)
                             :form '(("name" . "counted") ("confirm" . "delete counted"))))))
   (testing "a space is made here, and starts empty"
-    (ok (= 200 (call-action :post (create-space-action) :form '(("name" . "shop")))))
+    (ok (= 200 (call-action :post (add-space) :form '(("name" . "shop")))))
     (ok (find-space "shop"))
     (multiple-value-bind (status body) (request :get "/s/shop")
       (ok (= status 200))
@@ -53,20 +53,20 @@
       (ok (search ">Webhooks</h2>" body) "and so are the webhooks")
       (ok (search "This space has no webhooks" body))))
   (testing "a bad or taken name is refused, and says why"
-    (ok (search "already exists" (nth-value 1 (call-action :post (create-space-action) :form '(("name" . "shop"))))))
+    (ok (search "already exists" (nth-value 1 (call-action :post (add-space) :form '(("name" . "shop"))))))
     (ok (search "lowercase letters"
-                (nth-value 1 (call-action :post (create-space-action) :form '(("name" . "Not A Slug")))))))
+                (nth-value 1 (call-action :post (add-space) :form '(("name" . "Not A Slug")))))))
   (testing "deleting takes the space and its keys with it"
     (create-delivery-key "shop" :label "gone")
     (create-management-key "shop" :label "gone")
-    (ok (= 200 (call-action :post (delete-space-action)
+    (ok (= 200 (call-action :post (delete-space)
                             :form '(("name" . "shop") ("confirm" . "delete shop")))))
     (ng (find-space "shop"))
     (ok (null (list-delivery-keys "shop")))
     (ok (null (list-management-keys "shop")))
     (ok (= 404 (request :get "/s/shop"))))
   (testing "an unknown space cannot be deleted"
-    (ok (= 404 (call-action :post (delete-space-action)
+    (ok (= 404 (call-action :post (delete-space)
                             :form '(("name" . "ghost") ("confirm" . "delete ghost"))))))
   (testing "the page takes no posts: what is done here is an action"
     (ok (= 404 (request :post "/" :form '(("name" . "shop")) :headers '(("origin" . "http://localhost:3000")))))))
@@ -80,7 +80,7 @@
       (ok (search "pattern=\"[a-z][a-z0-9\\-]*\"" body)
           "the hyphen escaped, as a pattern read with the v flag needs")))
   (testing "a space made answers a closed dialog, the list and a toast"
-    (multiple-value-bind (status body) (call-action :post (create-space-action) :form '(("name" . "blog")))
+    (multiple-value-bind (status body) (call-action :post (add-space) :form '(("name" . "blog")))
       (ok (= status 200))
       (ok (search "<dialog id=\"new-space\"" body))
       (ng (search "<dialog id=\"new-space\" open" body))
@@ -88,7 +88,7 @@
       (ok (search "Space blog created." body)))
     (ok (find-space "blog")))
   (testing "a refused name stays in the open dialog"
-    (multiple-value-bind (status body) (call-action :post (create-space-action) :form '(("name" . "blog")))
+    (multiple-value-bind (status body) (call-action :post (add-space) :form '(("name" . "blog")))
       (ok (= status 422))
       (ok (search "<p id=\"new-space-error\"" body) "the dialog's error line, drawn again")
       (ng (search "<dialog" body) "and the dialog left as it is")
@@ -105,10 +105,10 @@
     (let ((body (nth-value 1 (request :get "/"))))
       (ok (search "commandfor=\"delete-space-blog\" command=\"show-modal\"" body))
       (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\"" body))
-      (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\" class=\"koya-dialog max-w-sm\" n-scope=\"koya.phrase(confirmPhrase)\" data-confirm-phrase=\"delete blog\"" body)
+      (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\" class=\"koya-dialog max-w-sm\" n-scope=\"koya.phrase({ phrase })\" data-phrase=\"delete blog\"" body)
           "the dialog holds what is typed")
-      (ok (search (format nil "data-confirm-phrase=\"delete blog\" n-on-close=\"reset()\"><form data-post-url=\"~a\" n-on-submit.prevent=\"$post(postUrl, e)\">"
-                          (delete-space-action))
+      (ok (search (format nil "data-phrase=\"delete blog\" n-on-close=\"reset()\"><form data-action=\"~a\" n-on-submit.prevent=\"$post(action, e)\">"
+                          (delete-space))
                   body)
           "and its form posts the name")
       (ok (search "n-bind-value=\"typed\" n-on-input=\"typed = $el.value\"" body) "what is typed is the field's own value")
@@ -117,29 +117,29 @@
           "its button waits for the phrase")))
   (testing "a missing or wrong phrase deletes nothing"
     (dolist (confirm '(nil "delete" "Delete blog" "delete blog " "delete shop"))
-      (ok (= 422 (call-action :post (delete-space-action)
+      (ok (= 422 (call-action :post (delete-space)
                               :form (list* '("name" . "blog") (and confirm `(("confirm" . ,confirm)))))))
       (ok (find-space "blog"))))
   (testing "and says why in the open dialog, where a toast would be hidden"
     (multiple-value-bind (status body)
-        (call-action :post (delete-space-action) :form '(("name" . "blog") ("confirm" . "delete")))
+        (call-action :post (delete-space) :form '(("name" . "blog") ("confirm" . "delete")))
       (ok (= status 422))
       (ok (search "<p id=\"delete-error-blog\"" body))
       (ng (search "<dialog" body))
       (ok (search "Type &quot;delete blog&quot; to delete this space." body)))
     (multiple-value-bind (status body)
-        (call-action :post (delete-space-action) :form '(("name" . "ghost") ("confirm" . "delete ghost")))
+        (call-action :post (delete-space) :form '(("name" . "ghost") ("confirm" . "delete ghost")))
       (ok (= status 404))
       (ok (search "<p id=\"delete-error-ghost\"" body))
       (ok (search "Space not found." body))))
   (testing "deleting answers the list"
     (multiple-value-bind (status body)
-        (call-action :post (delete-space-action) :form '(("name" . "blog") ("confirm" . "delete blog")))
+        (call-action :post (delete-space) :form '(("name" . "blog") ("confirm" . "delete blog")))
       (ok (= status 200))
       (ok (search "id=\"spaces\"" body))
       (ok (search "Space blog deleted." body)))
     (ng (find-space "blog"))
-    (ok (= 404 (call-action :post (delete-space-action)
+    (ok (= 404 (call-action :post (delete-space)
                             :form '(("name" . "blog") ("confirm" . "delete blog")))))))
 
 (deftest a-space-is-duplicated-under-a-name-given-in-a-dialog
@@ -149,13 +149,13 @@
           "in the space's menu")
       (ok (search "commandfor=\"duplicate-space-website\" command=\"show-modal\"" body))
       (ok (search "<dialog id=\"duplicate-space-website\" closedby=\"any\"" body))
-      (ok (search (acting "n-on-submit.prevent" (duplicate-space-action) "$post(postUrl, e)") body))
+      (ok (search (acting "n-on-submit.prevent" (copy-space) "$post(action, e)") body))
       (ok (search "<input type=\"hidden\" name=\"source\" value=\"website\">" body))
       (ok (search "id=\"duplicate-name-website\" name=\"name\" value=\"website-copy\"" body)
           "named after the space, with -copy")))
   (testing "a copy made answers the list, its dialogs closed, and a toast"
     (multiple-value-bind (status body)
-        (call-action :post (duplicate-space-action) :form '(("source" . "website") ("name" . "website-copy")))
+        (call-action :post (copy-space) :form '(("source" . "website") ("name" . "website-copy")))
       (ok (= status 200))
       (ok (search "<div id=\"spaces\">" body))
       (ok (search ">website-copy</span>" body))
@@ -166,17 +166,17 @@
         "with the space's models"))
   (testing "a taken or bad name stays in the open dialog, and says why"
     (multiple-value-bind (status body)
-        (call-action :post (duplicate-space-action) :form '(("source" . "website") ("name" . "website-copy")))
+        (call-action :post (copy-space) :form '(("source" . "website") ("name" . "website-copy")))
       (ok (= status 422))
       (ok (search "<p id=\"duplicate-error-website\"" body) "the dialog's error line, drawn again")
       (ng (search "<dialog" body))
       (ok (search "already exists" body)))
     (ok (search "lowercase letters"
-                (nth-value 1 (call-action :post (duplicate-space-action)
+                (nth-value 1 (call-action :post (copy-space)
                                           :form '(("source" . "website") ("name" . "Not A Slug")))))))
   (testing "an unknown space is not duplicated"
     (multiple-value-bind (status body)
-        (call-action :post (duplicate-space-action) :form '(("source" . "ghost") ("name" . "ghost-copy")))
+        (call-action :post (copy-space) :form '(("source" . "ghost") ("name" . "ghost-copy")))
       (ok (= status 404))
       (ok (search "<p id=\"duplicate-error-ghost\"" body))
       (ok (search "Space not found." body)))
@@ -193,13 +193,13 @@
 (deftest no-space-takes-another-spaces-ids
   (let ((names '("shop" "shop-error" "shop-phrase" "error-shop" "phrase-shop" "space-shop")))
     (dolist (name names)
-      (call-action :post (create-space-action) :form `(("name" . ,name))))
+      (call-action :post (add-space) :form `(("name" . ,name))))
     (let ((ids (ids-in (nth-value 1 (request :get "/")))))
       (ok (every (lambda (name) (find (format nil "delete-space-~a" name) ids :test #'string=)) names))
       (ok (= (length ids) (length (remove-duplicates ids :test #'string=)))
           "a name ending or starting like another's ids takes none of them"))
     (dolist (name names)
-      (call-action :post (delete-space-action) :form `(("name" . ,name) ("confirm" . ,(format nil "delete ~a" name)))))))
+      (call-action :post (delete-space) :form `(("name" . ,name) ("confirm" . ,(format nil "delete ~a" name)))))))
 
 (deftest no-spaces-says-how-to-start
   (disconnect-db)

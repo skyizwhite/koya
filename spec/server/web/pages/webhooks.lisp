@@ -146,7 +146,7 @@
       (ok (search "1 call matches." body) "the count, out of band")
       (ok (search "id=\"filters-clear\"" body) "and the Clear button")
       (ok (search ">Clear<" body))
-      (ok (cl-ppcre:scan "<button type=\"button\" class=\"btn\" data-get-url=\"[^\"]+\" n-on-click=\"\\$get\\(getUrl\\)\">Clear<" body)
+      (ok (cl-ppcre:scan "<button type=\"button\" class=\"btn\" data-action=\"[^\"]+\" n-on-click=\"\\$get\\(action\\)\">Clear<" body)
           "which gets the log in place")
       (ng (search "id=\"filters\"" body) "the selects stay as they are")
       (ok (string= (replaced-url headers) "/s/website/webhooks?model=about"))))

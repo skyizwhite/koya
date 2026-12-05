@@ -33,9 +33,9 @@
         (label (content-label content model)))
     (hsx
      (li :n-scope t
-       (button :type "button" :data-pick-id id
+       (button :type "button" :data-id id
                :class "flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm ring-accent hover:bg-accent/5 disabled:opacity-50"
-               :n-on-click "pick({ id: pickId, card: $refs.card })" :n-bind-class.ring-2 "has(pickId)" :n-bind-disabled "taken(pickId)" :n-bind-ariapressed "many ? String(has(pickId)) : null"
+               :n-on-click "pick({ id, card: $refs.card })" :n-bind-class.ring-2 "has(id)" :n-bind-disabled "taken(id)" :n-bind-ariapressed "many ? String(has(id)) : null"
          (span :class "min-w-0 flex-1 truncate" label)
          (~status-badge :status (content-status content)))
        (template :n-ref "card"
@@ -47,7 +47,7 @@
    (<> (loop :for content :in items :collect
          (hsx (~pick-item :space space :model model :content content :many many)))
        (when more
-         (hsx (li :id more :class "py-2 text-center text-xs text-muted" :data-get-url more :n-on-init "koya.reveal(e)" :n-on-revealed "$get(getUrl)"
+         (hsx (li :id more :class "py-2 text-center text-xs text-muted" :data-action more :n-on-init "koya.reveal(e)" :n-on-revealed "$get(action)"
                 "Loading…"))))))
 
 (defcomp ~pick-list (&key space model many search)
@@ -107,5 +107,5 @@
         (unknown))))
 
 (defcomp ~reference-picker-dialog (&key space)
-  (hsx (~picker-dialog :id "reference-picker" :class "max-w-xl" :title "Contents" :scope "koya.referencePicker($el, pickerUrl)"
+  (hsx (~picker-dialog :id "reference-picker" :class "max-w-xl" :title "Contents" :scope "koya.referencePicker($el, { action })"
                        :url (reference-picker :space space) :add-label "Add")))

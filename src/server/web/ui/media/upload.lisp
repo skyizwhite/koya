@@ -17,12 +17,12 @@
 
 (defcomp ~upload-form (&key space redraw search hint class)
   (hsx
-   (form :n-scope "koya.uploader(uploadUrl, uploadLimit, uploadLimitMessage, uploadRedraw, uploadSearch)" :n-on-change "upload(e.target)"
-         :data-upload-url (upload-media :space space)
-         :data-upload-limit (princ-to-string +max-upload-bytes+)
-         :data-upload-limit-message (limit-message)
-         :data-upload-redraw redraw
-         :data-upload-search search
+   (form :n-scope "koya.uploader({ action, limit, limitMessage, redraw, search })" :n-on-change "upload(e.target)"
+         :data-action (upload-media :space space)
+         :data-limit (princ-to-string +max-upload-bytes+)
+         :data-limit-message (limit-message)
+         :data-redraw redraw
+         :data-search search
          :class (clsx "flex flex-wrap items-center gap-3 rounded-md border border-dashed border-line p-3 text-sm" class)
      (label :class "btn" (~icon :name :upload) "Upload"
        (input :type "file" :name "file" :accept "image/png,image/jpeg,image/gif,image/webp"

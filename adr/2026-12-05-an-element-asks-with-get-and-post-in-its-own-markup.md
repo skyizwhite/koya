@@ -17,11 +17,11 @@ and no link asks.
 ## Decision
 
 - An element asks with `$get` or `$post` in one of its `n-on-*` attributes,
-  with the action's URL in its own `data-get-url` or `data-post-url`
+  with the action's URL in its own `data-action`
   (`adr/2026-12-05-a-string-the-server-writes-is-a-data-attribute-read-by-name.md`):
   a form on submit, a button on click, a placeholder as it comes into view. A
   search form asks as the typing stops through its scope, `koya.search()`,
-  with the URL in the form's `data-search-url`.
+  with the URL in the form's `data-action`.
 - A link only moves the browser to its `href`.
 - A form sends what the browser would: it is handed to `$post` as the event
   that submits it, or as the form itself.

@@ -3,8 +3,8 @@
   (:import-from #:koya-spec/server/web/pages/support
                 #:request #:call-action #:setup-pages #:log-in #:moved-to #:asked-first #:blog-model)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
-  (:import-from #:koya-server/web/pages/index #:duplicate-space-action)
-  (:import-from #:koya-server/web/pages/s/<space>/index #:sync-space-action)
+  (:import-from #:koya-server/web/pages/index #:copy-space)
+  (:import-from #:koya-server/web/pages/s/<space>/index #:sync)
   (:import-from #:koya-server/usecases/spaces #:remove-space)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
@@ -19,7 +19,7 @@
 (teardown (disconnect-db))
 
 (defun duplicate (name &rest more)
-  (call-action :post (duplicate-space-action)
+  (call-action :post (copy-space)
                :form (list* '("source" . "website") (cons "name" name) more)))
 
 (deftest a-copy-is-made-to-sync-from-the-duplicate-dialog
@@ -36,7 +36,7 @@
       (ok (search "<span class=\"text-sm font-normal text-muted\">fork of <a href=\"/s/website\"" body)
           "beside its name, linking to the origin")
       (ng (search "<section class=\"mb-8 rounded-md" body) "in no section of its own")
-      (ok (asked-first body "sync-space" (sync-space-action :space "dev")))
+      (ok (asked-first body "sync-space" (sync :space "dev")))
       (ok (search "commandfor=\"sync-space\" command=\"show-modal\" class=\"btn\">" body) "a button on")
       (ok (< (search "/s/dev/keys" body) (search "commandfor=\"sync-space\"" body) (search "/s/dev/export" body))
           "between Keys and Export")))
@@ -47,7 +47,7 @@
 (deftest a-copy-is-synced-from-its-page
   (duplicate "dev" '("sync" . "on"))
   (let ((post (content-id (create "website" (find-model "website" "blog") (list :title "From the origin") :publish t))))
-    (multiple-value-bind (status body headers) (call-action :post (sync-space-action :space "dev"))
+    (multiple-value-bind (status body headers) (call-action :post (sync :space "dev"))
       (declare (ignore body))
       (ok (= status 200))
       (ok (string= (moved-to headers) "/s/dev") "it answers the space's page")
@@ -68,11 +68,11 @@
         (ok (search "differ from those of website" title) "and its title says why")
         (ok (search "- tag" title) "naming each difference as a deploy does"))))
   (testing "and the sync is refused in the dialog"
-    (multiple-value-bind (status body) (call-action :post (sync-space-action :space "dev"))
+    (multiple-value-bind (status body) (call-action :post (sync :space "dev"))
       (ok (= status 409))
       (ok (search "<p id=\"sync-error\"" body))
       (ng (search "<dialog" body))
       (ok (search "differ" body))))
   (testing "an unknown space is not synced"
-    (ok (= 404 (call-action :post (sync-space-action :space "ghost")))))
+    (ok (= 404 (call-action :post (sync :space "ghost")))))
   (remove-space "dev"))

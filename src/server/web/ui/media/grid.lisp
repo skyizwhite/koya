@@ -29,11 +29,11 @@
   (hsx
    (li
      (button :type "button" :class "w-full space-y-1 rounded-md p-1 text-left text-xs ring-accent hover:bg-accent/5"
-             :data-pick-id (media-id media)
-             :data-pick-url (media-url media :absolute nil)
-             :data-pick-alt (media-alt media)
-             :data-pick-name (media-filename media)
-             :n-on-click "pick({ id: pickId, url: pickUrl, alt: pickAlt, name: pickName })" :n-bind-class.ring-2 "has(pickId)" :n-bind-ariapressed "many ? String(has(pickId)) : null"
+             :data-id (media-id media)
+             :data-url (media-url media :absolute nil)
+             :data-alt (media-alt media)
+             :data-name (media-filename media)
+             :n-on-click "pick({ id, url, alt, name })" :n-bind-class.ring-2 "has(id)" :n-bind-ariapressed "many ? String(has(id)) : null"
        (~thumb :media media)
        (div :class "truncate" :title (media-filename media) (media-filename media))
        (div :class "text-muted" (dimensions media))))))
@@ -43,7 +43,7 @@
    (<> (loop :for media :in items :collect (hsx (~pick-card :media media)))
        (when more
          (hsx (li :id more :class "col-span-full py-2 text-center text-xs text-muted"
-                  :data-get-url more :n-on-init "koya.reveal(e)" :n-on-revealed "$get(getUrl)"
+                  :data-action more :n-on-init "koya.reveal(e)" :n-on-revealed "$get(action)"
                 "Loading…"))))))
 
 (defcomp ~media-grid (&key items more)

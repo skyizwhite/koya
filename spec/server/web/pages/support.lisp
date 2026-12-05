@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-server/web/app #:app)
-  (:import-from #:koya-server/web/ui/content/editor #:editor-action)
+  (:import-from #:koya-server/web/ui/content/editor #:edit-content)
   (:import-from #:koya-server/infra/db/connection #:connect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
   (:import-from #:koya-server/usecases/spaces #:create-space)
@@ -109,7 +109,7 @@
 (defun edit (path &key form headers)
   (destructuring-bind (s space m model &optional id) (rest (uiop:split-string path :separator "/"))
     (declare (ignore s m))
-    (call-action :post (editor-action :space space :model model :id id
+    (call-action :post (edit-content :space space :model model :id id
                                       :op (or (cdr (assoc "action" form :test #'equal)) "save"))
                  :form (remove "action" form :key #'car :test #'equal)
                  :headers headers)))
@@ -122,18 +122,18 @@
 
 (defun acting (event url code &key confirm)
   (format nil "~a~@[ ~a~] ~a"
-          (bound "data-post-url" url) (and confirm (bound "data-confirm-text" confirm)) (bound event code)))
+          (bound "data-action" url) (and confirm (bound "data-confirm-text" confirm)) (bound event code)))
 
 (defun searching (url &key changes-only)
   (format nil "n-scope=\"koya.search()\" ~a ~a~@[ ~a~] ~a"
-          (bound "data-search-url" url)
-          (bound "n-on-submit.prevent" "ask(searchUrl, $el, true)")
-          (and (not changes-only) (bound "n-on-input.debounce300" "ask(searchUrl, $el)"))
-          (bound "n-on-change" "ask(searchUrl, $el)")))
+          (bound "data-action" url)
+          (bound "n-on-submit.prevent" "ask(action, $el, true)")
+          (and (not changes-only) (bound "n-on-input.debounce300" "ask(action, $el)"))
+          (bound "n-on-change" "ask(action, $el)")))
 
 (defun revealing (url)
-  (format nil "~a n-on-init=\"koya.reveal(e)\" n-on-revealed=\"$get(getUrl)\""
-          (bound "data-get-url" url)))
+  (format nil "~a n-on-init=\"koya.reveal(e)\" n-on-revealed=\"$get(action)\""
+          (bound "data-action" url)))
 
 (defun moved-to (headers)
   (getf headers :n-redirect))
@@ -146,7 +146,7 @@
         :while start :count t))
 
 (defun asked-first (body dialog post)
-  (let* ((post (bound "data-post-url" post))
+  (let* ((post (bound "data-action" post))
          (start (search (format nil "<dialog id=\"~a\"" dialog) body))
          (end (and start (search "</dialog>" body :start2 start)))
          (at (search post body)))

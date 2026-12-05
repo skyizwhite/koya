@@ -34,7 +34,7 @@ hold a string.
 ## Consequences
 
 - No string the server writes is ever run as code, whoever writes the markup.
-- An expression reads the server's strings as names, as `$post(postUrl, e)`,
+- An expression reads the server's strings as names, as `$post(action, e)`,
   the same way in a handler, a binding and the call of a factory.
 - An element holding its own strings sends its requests from the scope around
   it, so they cut off and wait for the others of that scope as before, and its

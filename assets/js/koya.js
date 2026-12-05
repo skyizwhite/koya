@@ -54,13 +54,13 @@
     observer.observe(el);
   };
 
-  koya.uploader = (url, limitBytes, limitMessage, redraw, search) => {
+  koya.uploader = ({ action, limit: limitBytes, limitMessage, redraw, search }) => {
     const limit = Number(limitBytes);
     const send = async (file) => {
       const body = new FormData();
       body.append("file", file);
       try {
-        const response = await fetch(url, { method: "POST", body, headers: { "n-request": "true" } });
+        const response = await fetch(action, { method: "POST", body, headers: { "n-request": "true" } });
         return { status: response.status, reason: textOf(await response.text()) };
       } catch {
         return { status: 0, reason: unreachable() };
@@ -147,7 +147,7 @@
         .replace(ownMedia, '$1="/media/')
         .trim();
 
-    koya.quill = (holder, inputId) => {
+    koya.quill = (holder, { input: inputId }) => {
       const input = document.getElementById(inputId);
       const quill = new Quill(holder, {
         theme: "snow",
@@ -214,7 +214,7 @@
     };
   }
 
-  koya.references = (model, many) => ({
+  koya.references = ({ model }, many) => ({
     choose() {
       const list = this.$refs.list;
       openPicker("reference-picker", {
@@ -247,9 +247,9 @@
     },
   });
 
-  koya.repeater = (url) => ({
+  koya.repeater = ({ action }) => ({
     add(select) {
-      if (select.value) this.$get(url, { kind: select.value });
+      if (select.value) this.$get(action, { kind: select.value });
     },
   });
 
@@ -321,7 +321,7 @@
     });
   };
 
-  const picker = (dialog, url, itemOf) => {
+  const picker = (dialog, action, itemOf) => {
     const items = new Map();
     return {
       onpick: null,
@@ -334,7 +334,7 @@
         this.held = detail.held ?? [];
         this.chosen = [];
         items.clear();
-        this.$get(url, detail.query ?? {});
+        this.$get(action, detail.query ?? {});
         dialog.showModal();
       },
       close() {
@@ -375,10 +375,10 @@
     };
   };
 
-  koya.mediaPicker = (dialog, url) => picker(dialog, url, (item) => item);
+  koya.mediaPicker = (dialog, { action }) => picker(dialog, action, (item) => item);
 
-  koya.referencePicker = (dialog, url) =>
-    picker(dialog, url, ({ card }) => card.content.firstElementChild.cloneNode(true));
+  koya.referencePicker = (dialog, { action }) =>
+    picker(dialog, action, ({ card }) => card.content.firstElementChild.cloneNode(true));
 
   const addMedia = (list, template, item) => {
     if ([...list.querySelectorAll("input")].some((input) => input.value === item.id)) return;
@@ -386,7 +386,7 @@
     list.append(entry);
     nagi.init(entry);
     const { id, url, alt, name } = item;
-    Object.assign(nagi.scope(entry), { id, url, alt, name });
+    nagi.scope(entry).media = { id, url, alt, name };
   };
 
   koya.mediaList = () => ({
@@ -402,11 +402,8 @@
     },
   });
 
-  koya.mediaField = (id, url, alt, name) => ({
-    id,
-    url,
-    alt,
-    name,
+  koya.mediaField = ({ id, url, alt, name }) => ({
+    media: { id, url, alt, name },
     choose() {
       openPicker("media-picker", { onpick: (item) => this.set(item) });
     },
@@ -414,41 +411,42 @@
       this.set(null);
     },
     set(item) {
-      this.id = item ? item.id : "";
-      this.url = item ? item.url : "";
-      this.alt = item ? item.alt : "";
-      this.name = item ? item.name : "No image";
+      this.media = item
+        ? { id: item.id, url: item.url, alt: item.alt, name: item.name }
+        : { id: "", url: "", alt: "", name: "No image" };
       changed(this.$refs.input);
     },
   });
 
-  koya.qr = (el, text) => {
+  koya.qr = (el, { text }) => {
     if (typeof QRCode === "undefined") return;
     new QRCode(el, { text, width: 192, height: 192, correctLevel: QRCode.CorrectLevel.M });
   };
 
-  koya.bulk = (ids) => ({
-    ids,
-    chosen: [],
-    count() {
-      return this.chosen.length;
-    },
-    picked(id) {
-      return this.chosen.includes(id);
-    },
-    pick(id, on) {
-      this.chosen = on ? [...this.chosen, id] : this.chosen.filter((chosen) => chosen !== id);
-    },
-    all() {
-      return this.ids.length > 0 && this.chosen.length === this.ids.length;
-    },
-    partly() {
-      return this.chosen.length > 0 && this.chosen.length < this.ids.length;
-    },
-    pickAll(on) {
-      this.chosen = on ? [...this.ids] : [];
-    },
-  });
+  koya.bulk = ({ ids: json }) => {
+    const ids = JSON.parse(json);
+    return {
+      chosen: [],
+      count() {
+        return this.chosen.length;
+      },
+      picked(id) {
+        return this.chosen.includes(id);
+      },
+      pick(id, on) {
+        this.chosen = on ? [...this.chosen, id] : this.chosen.filter((chosen) => chosen !== id);
+      },
+      all() {
+        return ids.length > 0 && this.chosen.length === ids.length;
+      },
+      partly() {
+        return this.chosen.length > 0 && this.chosen.length < ids.length;
+      },
+      pickAll(on) {
+        this.chosen = on ? [...ids] : [];
+      },
+    };
+  };
 
   const unsavedEdits = new Map();
   const forgetGone = () => unsavedEdits.forEach((_, editor) => editor.isConnected || unsavedEdits.delete(editor));
@@ -489,7 +487,7 @@
     };
   };
 
-  koya.phrase = (phrase) => ({
+  koya.phrase = ({ phrase }) => ({
     typed: "",
     confirmed() {
       return this.typed === phrase;
@@ -513,7 +511,7 @@
     if (frame.contentDocument && frame.contentDocument.readyState === "complete") track();
   };
 
-  koya.importer = (begin, next, finish, piece) => {
+  koya.importer = ({ begin, next, finish, pieceBytes: piece }) => {
     const pieceBytes = Number(piece);
     const post = async (url, body) => {
       const response = await fetch(url, {

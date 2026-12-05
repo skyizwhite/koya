@@ -12,7 +12,7 @@
                 #:media-picker #:media-picker-search #:media-picker-more)
   (:import-from #:koya-server/web/ui/media/upload #:upload-media)
   (:import-from #:koya-server/web/pages/s/<space>/media
-                #:browse-media #:delete-media-action #:delete-selected-media #:preview-media #:save-alt)
+                #:browse-media #:delete-media #:delete-selected-media #:preview-media #:save-alt)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes)
   (:import-from #:koya-server/domain/query #:parse-query)
   (:import-from #:koya-server/usecases/media #:store-upload)
@@ -31,18 +31,18 @@
     (multiple-value-bind (status body) (request :get "/s/website/media")
       (ok (= status 200))
       (ok (search "No media yet" body))
-      (ok (search (format nil "n-scope=\"koya.uploader(uploadUrl, uploadLimit, uploadLimitMessage, uploadRedraw, uploadSearch)\" n-on-change=\"upload(e.target)\" data-upload-url=\"~a\""
+      (ok (search (format nil "n-scope=\"koya.uploader({ action, limit, limitMessage, redraw, search })\" n-on-change=\"upload(e.target)\" data-action=\"~a\""
                           (escaped (upload-media :space "website")))
                   body)
           "the files chosen go one to a request as they are chosen")
-      (ok (search "data-upload-limit=\"20971520\" data-upload-limit-message=\"Images are limited to 20 MB each.\"" body)
+      (ok (search "data-limit=\"20971520\" data-limit-message=\"Images are limited to 20 MB each.\"" body)
           "a file over the limit is not sent")
-      (ok (search (format nil "data-upload-redraw=\"~a\" data-upload-search=\"media-search-form\""
+      (ok (search (format nil "data-redraw=\"~a\" data-search=\"media-search-form\""
                           (escaped (browse-media :space "website")))
                   body)
           "and the library is drawn again, for what the search box says, once they are sent")
       (ok (search "<form id=\"media-search-form\"" body))
-      (ok (< (search "koya.uploader(uploadUrl, uploadLimit, uploadLimitMessage, uploadRedraw, uploadSearch)" body) (search "id=\"library\"" body))
+      (ok (< (search "koya.uploader({ action, limit, limitMessage, redraw, search })" body) (search "id=\"library\"" body))
           "the form is outside the library, so drawing the library again leaves how the sending went")
       (ok (search "<input type=\"file\" name=\"file\" accept=\"image/png,image/jpeg,image/gif,image/webp\" multiple class=\"hidden\" n-bind-disabled=\"busy\">" body)
           "several are chosen at once, and none while some are being sent")
@@ -55,7 +55,7 @@
           "and the files that were not added, and why")
       (ok (search "<template id=\"toast-done\"><div role=\"status\"" body)
           "the page has a toast to say they all were")
-      (ng (search "koya.uploader(uploadUrl, uploadLimit, uploadLimitMessage, uploadRedraw, uploadSearch)" (nth-value 1 (call-action :get (browse-media :space "website" :q "" :page 1))))
+      (ng (search "koya.uploader({ action, limit, limitMessage, redraw, search })" (nth-value 1 (call-action :get (browse-media :space "website" :q "" :page 1))))
           "and the library drawn again has no form of its own"))
     (testing "upload from the library page"
       (multiple-value-bind (status body)
@@ -103,11 +103,11 @@
       (let ((body (nth-value 1 (request :get "/s/website/media"))))
         (ok (search (searching (browse-media :space "website")) body)
             "the box searches as the typing stops")
-        (ok (cl-ppcre:scan (format nil "data-post-url=\"[^\"]*/actions/delete-media-action-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
-                                   (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $post(postUrl, e)")))
+        (ok (cl-ppcre:scan (format nil "data-action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
+                                   (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $post(action, e)")))
                            body)
             "a card deletes its file once it is asked")
-        (ok (cl-ppcre:scan "class=\"block w-full cursor-zoom-in\" data-get-url=\"[^\"]+\" n-on-click=\"\\$get\\(getUrl\\)\"" body)
+        (ok (cl-ppcre:scan "class=\"block w-full cursor-zoom-in\" data-action=\"[^\"]+\" n-on-click=\"\\$get\\(action\\)\"" body)
             "and a file's preview is got in place, whichever way its button is clicked"))
       (multiple-value-bind (status body)
           (call-action :post (upload-media :space "website")
@@ -122,13 +122,13 @@
     (testing "editor offers the picker for a :media field"
       (multiple-value-bind (status body) (request :get "/s/website/m/blog/new")
         (ok (= status 200))
-        (ok (search "n-scope=\"koya.mediaField(mediaId, mediaUrl, mediaAlt, mediaName)\" data-media-id=\"\" data-media-url=\"\" data-media-alt=\"\" data-media-name=\"No image\"" body)
+        (ok (search "n-scope=\"koya.mediaField({ id, url, alt, name })\" data-id=\"\" data-url=\"\" data-alt=\"\" data-name=\"No image\"" body)
             "the field holds the file it shows")
         (ok (search "n-on-click=\"choose()\"" body))
         (ok (search "</svg>Select</button>" body) "its button says what it does, with no ellipsis")
         (ok (search "${chosen.length} selected" body) "the picker counts what is selected")
         (ok (search "<dialog id=\"media-picker\"" body))
-        (ok (search (format nil "n-scope=\"koya.mediaPicker($el, pickerUrl)\" data-picker-url=\"~a\"" (escaped (media-picker :space "website"))) body)
+        (ok (search (format nil "n-scope=\"koya.mediaPicker($el, { action })\" data-action=\"~a\"" (escaped (media-picker :space "website"))) body)
             "and the picker who opened it")
         (ok (search "n-on-click=\"e.target === $el &amp;&amp; close()\" n-on-openpicker=\"open(e.detail)\""
                     body)
@@ -137,18 +137,18 @@
     (testing "picker fragment"
       (multiple-value-bind (status body) (call-action :get (media-picker :space "website"))
         (ok (= status 200))
-        (ok (search "data-pick-id=" body))
+        (ok (search "data-id=" body))
         (ok (search "</svg>Upload<input type=\"file\"" body) "it uploads, with no ellipsis")
-        (ok (search "data-pick-url=\"/media/website/" body))
+        (ok (search "data-url=\"/media/website/" body))
         (ok (not (search "<html" body)) "a fragment, not a page")
-        (ok (search "n-on-click=\"pick({ id: pickId, url: pickUrl, alt: pickAlt, name: pickName })\" n-bind-class.ring-2=\"has(pickId)\" n-bind-ariapressed=\"many ? String(has(pickId)) : null\"" body)
+        (ok (search "n-on-click=\"pick({ id, url, alt, name })\" n-bind-class.ring-2=\"has(id)\" n-bind-ariapressed=\"many ? String(has(id)) : null\"" body)
             "a card hands its file over")
         (ok (search (searching (media-picker-search :space "website")) body) "the box searches as the typing stops")
-        (ok (search (format nil "n-scope=\"koya.uploader(uploadUrl, uploadLimit, uploadLimitMessage, uploadRedraw, uploadSearch)\" n-on-change=\"upload(e.target)\" data-upload-url=\"~a\""
+        (ok (search (format nil "n-scope=\"koya.uploader({ action, limit, limitMessage, redraw, search })\" n-on-change=\"upload(e.target)\" data-action=\"~a\""
                             (escaped (upload-media :space "website")))
                     body)
             "it sends what is chosen to the library's upload")
-        (ok (search (format nil "data-upload-redraw=\"~a\" data-upload-search=\"media-picker-search-form\""
+        (ok (search (format nil "data-redraw=\"~a\" data-search=\"media-picker-search-form\""
                             (escaped (media-picker-search :space "website")))
                     body)
             "and draws its grid again for what the search box says")
@@ -159,7 +159,7 @@
         (ok (= status 200))
         (ok (search "<div id=\"media-picker-grid\"" body) "a search answers the grid")
         (ng (search "Search file names" body) "and not the box being typed in")
-        (ng (search "data-pick-id=" body) "narrowed by what was typed"))
+        (ng (search "data-id=" body) "narrowed by what was typed"))
       (let ((*cookie* nil))
         (multiple-value-bind (status) (call-action :get (media-picker :space "website"))
           (ok (= status 401) "the picker needs the owner session")))
@@ -190,17 +190,17 @@
               "the dialog is drawn for the file, and opens itself")
           (ok (search "4×4" body))
           (ok (search "value=\"\"" body) "with its alt text")
-          (ok (search (acting "n-on-submit.prevent" (save-alt :space "website" :id id) "$post(postUrl, e)") body)
+          (ok (search (acting "n-on-submit.prevent" (save-alt :space "website" :id id) "$post(action, e)") body)
               "which its form posts")
-          (ok (cl-ppcre:scan (format nil "data-post-url=\"[^\"]*/actions/delete-media-action-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
-                                     (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $post(postUrl, e)")))
+          (ok (cl-ppcre:scan (format nil "data-action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
+                                     (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $post(action, e)")))
                              body)
               "and a file is deleted from it once it is asked"))
         (multiple-value-bind (status body) (call-action :post (save-alt :space "website" :id id) :form '(("alt" . "New alt")))
           (ok (= status 200))
           (ok (search "<span id=\"alt-saved\" class=\"shrink-0 text-sm text-ok\">Saved.</span>" body)))
         (ok (search "value=\"New alt\"" (nth-value 1 (call-action :get (preview-media :space "website" :id id)))))
-        (multiple-value-bind (status body) (call-action :post (delete-media-action :space "website" :q "" :page 1)
+        (multiple-value-bind (status body) (call-action :post (delete-media :space "website" :q "" :page 1)
                                                         :form `(("id" . ,id)))
           (ok (= status 200))
           (ok (search "Media deleted." body))
@@ -227,7 +227,7 @@
           (multiple-value-bind (status body) (request :get "/s/website/media")
             (ok (= status 200))
             (ok (search "Select all on this page" body))
-            (let ((ids (nth-value 1 (cl-ppcre:scan-to-strings "<div id=\"library\" n-scope=\"koya\\.bulk\\(JSON\\.parse\\(bulkIds\\)\\)\" data-bulk-ids=\"([^\"]*)\">" body))))
+            (let ((ids (nth-value 1 (cl-ppcre:scan-to-strings "<div id=\"library\" n-scope=\"koya\\.bulk\\(\\{ ids \\}\\)\" data-ids=\"([^\"]*)\">" body))))
               (ok (and ids
                        (search (format nil "&quot;~a&quot;" a) (aref ids 0))
                        (search (format nil "&quot;~a&quot;" b) (aref ids 0)))
@@ -237,7 +237,7 @@
             (ok (search "id=\"media-bulk\"" body))
             (ok (search (format nil "name=\"id\" value=\"~a\" form=\"media-bulk\"" a) body)
                 "the box posts to the form outside the card, because forms do not nest")
-            (ok (search "n-on-submit.prevent=\"confirm(confirmText) &amp;&amp; $post(postUrl, { id: chosen })\"" body)
+            (ok (search "n-on-submit.prevent=\"confirm(confirmText) &amp;&amp; $post(action, { id: chosen })\"" body)
                 "which posts the selection")))
         (testing "deleting a selection deletes each file, and answers the search it was made from"
           (multiple-value-bind (status body headers)
@@ -261,13 +261,13 @@
             (let ((content (first (list-contents "website" "blog" (blog-model) (parse-query nil) :status :all))))
               (edit (format nil "/s/website/m/blog/~a" (content-id content))
                         :form '(("action" . "delete")) :headers origin))
-            (call-action :post (delete-media-action :space "website") :form `(("id" . ,kept)))))
+            (call-action :post (delete-media :space "website") :form `(("id" . ,kept)))))
         (testing "nothing selected is not an action"
           (ok (search "Nothing was selected." (delete-selected))))))))
 
 (deftest a-media-action-on-what-does-not-exist-is-refused
   (testing "a space that is gone"
-    (dolist (call (list (list :post (delete-media-action :space "nope") '(("id" . "abcdefghijkl")))
+    (dolist (call (list (list :post (delete-media :space "nope") '(("id" . "abcdefghijkl")))
                         (list :post (delete-selected-media :space "nope") '(("id" . "abcdefghijkl")))
                         (list :post (save-alt :space "nope" :id "abcdefghijkl") '(("alt" . "x")))
                         (list :get (preview-media :space "nope" :id "abcdefghijkl") nil)))
@@ -277,7 +277,7 @@
   (testing "a file that is gone"
     (let ((before (count-media "website")))
       (multiple-value-bind (status body)
-          (call-action :post (delete-media-action :space "website") :form '(("id" . "abcdefghijkl")))
+          (call-action :post (delete-media :space "website") :form '(("id" . "abcdefghijkl")))
         (ok (= status 404) "deleting it is refused, as deleting a key that is gone is")
         (ok (search "Media not found." body)))
       (multiple-value-bind (status body)
@@ -301,7 +301,7 @@
 (deftest the-picker-scrolls-through-the-library
   (dotimes (i 17)
     (store-upload "website" (png-bytes 1 1) :filename (format nil "paged-~2,'0d.png" i)))
-  (flet ((cards (body) (count-matches "data-pick-id=" body))
+  (flet ((cards (body) (count-matches "data-id=" body))
          (answer (url) (nth-value 1 (call-action :get url))))
     (let* ((total (count-media "website"))
            (pages (ceiling total 12)))
@@ -350,12 +350,12 @@
           (ok (< (search "name=\"alt\"" body) (search "Used by" body)) "under the alt text")
           (ok (search (format nil "href=\"/s/website/m/blog/~a\"" user) body) "each one is a link to its editor")
           (ok (search ">Has a cover<" body) "named by its label"))
-        (call-action :post (delete-media-action :space "website") :form `(("id" . ,id)))
+        (call-action :post (delete-media :space "website") :form `(("id" . ,id)))
         (ok (search "Used by" (nth-value 1 (call-action :get (preview-media :space "website" :id id))))
             "and a refused delete leaves it in use")))))
 
 (deftest clear-is-offered-only-for-a-field-holding-a-file
-  (let ((clear "<button type=\"button\" class=\"btn\" hidden n-on-click=\"clear()\" n-bind-hidden=\"!id\"")
+  (let ((clear "<button type=\"button\" class=\"btn\" hidden n-on-click=\"clear()\" n-bind-hidden=\"!media.id\"")
         (file (media-id (store-upload "website" (png-bytes 1 1) :filename "clearable.png"))))
     (ok (search clear (nth-value 1 (request :get "/s/website/m/blog/new")))
         "a field with no image has no Clear, until one is selected")
@@ -363,9 +363,9 @@
       (dolist (cover (list file "gone"))
         (let* ((id (content-id (create space model (list :title "Cleared" :cover cover))))
                (body (nth-value 1 (request :get (format nil "/s/website/m/blog/~a" id)))))
-          (ok (search "n-on-click=\"clear()\" n-bind-hidden=\"!id\"" body))
+          (ok (search "n-on-click=\"clear()\" n-bind-hidden=\"!media.id\"" body))
           (ng (search clear body) "one holding a file, or one that is missing, can be cleared")
-          (ok (search (format nil "data-media-id=\"~a\" data-media-url=\"~:[\"~;/media/~]" cover (equal cover file)) body)
+          (ok (search (format nil "data-id=\"~a\" data-url=\"~:[\"~;/media/~]" cover (equal cover file)) body)
               "the field holds the file it shows, and where it is when it is there")
-          (ok (search (if (equal cover file) "data-media-name=\"clearable.png\"" "data-media-name=\"gone (missing)\"") body)
+          (ok (search (if (equal cover file) "data-name=\"clearable.png\"" "data-name=\"gone (missing)\"") body)
               "named by its file, or as missing"))))))

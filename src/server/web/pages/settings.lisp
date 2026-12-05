@@ -16,8 +16,8 @@
   (:import-from #:koya-server/web/ui/toast #:~toast)
   (:import-from #:ningle-actions #:defaction)
   (:export #:@get
-           #:save-timezone-action #:begin-two-factor-action #:cancel-two-factor-action
-           #:enable-two-factor-action #:disable-two-factor-action #:end-other-sessions-action))
+           #:set-timezone #:begin-two-factor #:cancel-two-factor
+           #:confirm-two-factor #:remove-two-factor #:log-out-other-sessions))
 (in-package #:koya-server/web/pages/settings)
 
 (defun pending-secret () (gethash "totp_pending" (context :session)))
@@ -37,20 +37,20 @@
 
 (defcomp ~disable-form (&key error)
   (hsx (form :id "two-factor-disable" :class "space-y-3"
-             :data-post-url (disable-two-factor-action) :n-on-submit.prevent "$post(postUrl, e)"
+             :data-action (remove-two-factor) :n-on-submit.prevent "$post(action, e)"
          (~card-error :message error)
          (~code-input :label "Enter a current code to turn it off")
          (button :type "submit" :class "btn btn-danger" (~icon :name :close) "Disable two-factor login"))))
 
 (defcomp ~enable-form (&key error)
   (hsx (form :id "two-factor-enable" :class "space-y-3"
-             :data-post-url (enable-two-factor-action) :n-on-submit.prevent "$post(postUrl, e)"
+             :data-action (confirm-two-factor) :n-on-submit.prevent "$post(action, e)"
          (~card-error :message error)
          (~code-input :label "Code shown by the app")
          (div :class "flex gap-2"
            (button :type "submit" :class "btn btn-primary" (~icon :name :check) "Enable two-factor login")
-           (button :type "button" :class "btn" :data-post-url (cancel-two-factor-action)
-                                               :n-on-click "$post(postUrl)"
+           (button :type "button" :class "btn" :data-action (cancel-two-factor)
+                                               :n-on-click "$post(action)"
              (~icon :name :close) "Cancel")))))
 
 (defcomp ~two-factor (&key pending)
@@ -68,8 +68,8 @@
         (hsx (<>
                (p :class "mb-4 text-sm" "Scan the QR code with your authenticator app, or enter the secret by hand, then type the code it shows to finish.")
                (div :class "mb-4 flex flex-wrap items-start gap-6"
-                 (div :class "rounded-md border border-line bg-white p-2" :data-qr (otpauth-uri pending)
-                      :n-on-init "koya.qr($el, qr)")
+                 (div :class "rounded-md border border-line bg-white p-2" :data-text (otpauth-uri pending)
+                      :n-on-init "koya.qr($el, { text })")
                  (dl :class "space-y-2 text-sm"
                    (dt :class "text-muted" "Secret")
                    (dd (code :class "select-all break-all" pending))
@@ -79,7 +79,7 @@
        (t
         (hsx (<>
                (p :class "mb-4 text-sm" (span :class "badge bg-line text-muted" "Disabled"))
-               (form :data-post-url (begin-two-factor-action) :n-on-submit.prevent "$post(postUrl, e)"
+               (form :data-action (begin-two-factor) :n-on-submit.prevent "$post(action, e)"
                  (button :type "submit" :class "btn btn-primary" (~icon :name :shield) "Set up two-factor login")))))))))
 
 (defcomp ~time-zone ()
@@ -91,7 +91,7 @@
        "Stored values and the delivery API stay UTC.")
      (~card-error :id "time-zone-error")
      (form :class "flex flex-wrap items-end gap-3"
-           :data-post-url (save-timezone-action) :n-on-submit.prevent "$post(postUrl, e)"
+           :data-action (set-timezone) :n-on-submit.prevent "$post(action, e)"
        (div
          (label :for "timezone" :class "label" "IANA name")
          (input :type "text" :id "timezone" :name "timezone" :list "timezones" :required t :autocomplete "off"
@@ -108,7 +108,7 @@
      (p :class "mb-4 text-sm text-muted"
        "End every session but this one, such as a browser you are no longer at. "
        "Turning two-factor login on or off does the same, and a new owner secret ends them all.")
-     (form :data-post-url (end-other-sessions-action) :n-on-submit.prevent "$post(postUrl, e)"
+     (form :data-action (log-out-other-sessions) :n-on-submit.prevent "$post(action, e)"
        (button :type "submit" :class "btn btn-danger" (~icon :name :logout) "Log out other sessions")))))
 
 (defcomp ~settings-page (&key pending)
@@ -150,34 +150,34 @@
   (set-response-status (or status 422))
   part)
 
-(defaction save-timezone-action :post (params)
+(defaction set-timezone :post (params)
   (multiple-value-bind (message error) (save-timezone params)
     (if error
         (refuse (hsx (~card-error :id "time-zone-error" :message error)))
         (answer (hsx (~time-zone)) message))))
 
-(defaction begin-two-factor-action :post (params)
+(defaction begin-two-factor :post (params)
   (declare (ignore params))
   (setf (pending-secret) (generate-totp-secret))
   (hsx (~two-factor :pending (pending-secret))))
 
-(defaction cancel-two-factor-action :post (params)
+(defaction cancel-two-factor :post (params)
   (declare (ignore params))
   (setf (pending-secret) nil)
   (hsx (~two-factor)))
 
-(defaction enable-two-factor-action :post (params)
+(defaction confirm-two-factor :post (params)
   (multiple-value-bind (message error) (enable-two-factor params)
     (if error
         (refuse (hsx (~enable-form :error error)))
         (answer (hsx (~two-factor :pending (pending-secret))) message))))
 
-(defaction end-other-sessions-action :post (params)
+(defaction log-out-other-sessions :post (params)
   (declare (ignore params))
   (end-other-sessions (session-id))
   (hsx (<> (~sessions) (~toast :message "Every other session has ended."))))
 
-(defaction disable-two-factor-action :post (params)
+(defaction remove-two-factor :post (params)
   (multiple-value-bind (message error status) (disable-two-factor params)
     (if error
         (refuse (hsx (~disable-form :error error)) status)
