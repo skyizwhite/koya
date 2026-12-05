@@ -78,10 +78,10 @@
          (and (over-https-p) (list :strict-transport-security "max-age=15552000"))))
 
 (defun delivery-api-app ()
-  (lack:builder *mw-delivery-cors* *mw-trim-trailing-slash* *mw-delivery-auth* *api-app*))
+  (lack:builder *mw-delivery-cors* *mw-delivery-auth* *api-app*))
 
 (defun admin-api-app ()
-  (lack:builder *mw-trim-trailing-slash* *mw-admin-auth* *admin-api-app*))
+  (lack:builder *mw-admin-auth* *admin-api-app*))
 
 (defun actions-app (session)
   (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-actions-auth*

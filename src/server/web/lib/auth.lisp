@@ -1,7 +1,7 @@
 (defpackage #:koya-server/web/lib/auth
   (:use #:cl)
   (:import-from #:koya-server/web/lib/http
-                #:json-response #:error-object #:origin-allowed-p)
+                #:json-response #:error-object #:no-endpoint #:origin-allowed-p)
   (:import-from #:koya-server/usecases/keys
                 #:space-for-delivery-key #:space-for-management-key #:management-key-label)
   (:import-from #:koya-server/usecases/auth
@@ -61,11 +61,16 @@
 (defun path-segments (path)
   (remove "" (uiop:split-string (or path "") :separator "/") :test #'string=))
 
-(defun space-path-p (space path)
-  (let ((segments (rest (path-segments path))))
-    (cond ((equal segments '("me")) t)
-          ((null segments) nil)
-          (t (string= (first segments) space)))))
+(defun named-space (path)
+  (second (path-segments path)))
+
+(defun admin-target (path)
+  (if (equal (rest (path-segments path)) '("me"))
+      :me
+      (named-space path)))
+
+(defun unauthorized (scheme message)
+  (json-response 401 (error-object "unauthorized" message) :www-authenticate scheme))
 
 (defun calling-space ()
   (space-for-management-key (bearer-token (request-env *request*))))
@@ -86,10 +91,13 @@
   (lambda (app)
     (lambda (env)
       (let* ((key (bearer-token env))
-             (space (space-for-management-key key)))
+             (space (space-for-management-key key))
+             (target (admin-target (getf env :path-info))))
         (cond ((null space)
-               (json-response 401 (error-object "unauthorized" "Send a management key as a Bearer token")))
-              ((not (space-path-p space (getf env :path-info)))
+               (unauthorized "Bearer" "Send a management key as a Bearer token"))
+              ((null target)
+               (json-response 404 (no-endpoint)))
+              ((not (or (eq target :me) (string= target space)))
                (json-response 403 (error-object "forbidden"
                                                 (format nil "This management key only reaches space ~a" space))))
               (t (let ((*actor* (let ((label (management-key-label key)))
@@ -172,10 +180,12 @@
                     (and header (string-trim " " header))))
              (key-space (space-for-delivery-key key)))
         (cond ((null key)
-               (json-response 401 (error-object "unauthorized" "X-KOYA-DELIVERY-KEY header is required")))
+               (unauthorized "KoyaDeliveryKey" "X-KOYA-DELIVERY-KEY header is required"))
               ((null key-space)
-               (json-response 401 (error-object "unauthorized" "Invalid delivery key")))
-              ((not (equal key-space (second (path-segments (getf env :path-info)))))
+               (unauthorized "KoyaDeliveryKey" "Invalid delivery key"))
+              ((null (named-space (getf env :path-info)))
+               (json-response 404 (no-endpoint)))
+              ((string/= (named-space (getf env :path-info)) key-space)
                (json-response 403 (error-object "forbidden" "Delivery key does not belong to this space")))
               (t (funcall app env)))))))
 

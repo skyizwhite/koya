@@ -54,10 +54,21 @@
     (ng (allowed "garbage" nil "cms.example.com"))
     (ng (allowed "https://evil.example" "https://cms.example.com/" "cms.example.com") "Origin wins over Referer")))
 
+(defun raw-request (method path headers)
+  (funcall (app) (list :request-method method :script-name "" :path-info path :query-string nil
+                       :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
+                       :request-uri path :url-scheme "http" :remote-addr "127.0.0.1"
+                       :headers (alist-hash-table headers :test 'equal)
+                       :content-type nil :content-length nil :raw-body nil)))
+
 (deftest admin-auth
   (multiple-value-bind (status json) (request :get "/admin/api/v1/me")
     (ok (= status 401))
     (ok (string= (jget json "error" "code") "unauthorized")))
+  (destructuring-bind (status headers body) (raw-request :get "/admin/api/v1/me" '(("authorization" . "Bearer wrong")))
+    (declare (ignore body))
+    (ok (= status 401))
+    (ok (string= (getf headers :www-authenticate) "Bearer") "a 401 says how to authenticate"))
   (multiple-value-bind (status) (request :get "/admin/api/v1/me" :headers '(("authorization" . "Bearer wrong")))
     (ok (= status 401)))
   (multiple-value-bind (status) (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" *secret*))))
@@ -94,6 +105,12 @@
   (multiple-value-bind (status json) (delivery "/api/v1/website/lists/blog" :key nil)
     (ok (= status 401))
     (ok (string= (jget json "error" "code") "unauthorized")))
+  (dolist (headers '(() (("x-koya-delivery-key" . "koya_wrong"))))
+    (destructuring-bind (status response-headers body) (raw-request :get "/api/v1/website/lists/blog" headers)
+      (declare (ignore body))
+      (ok (= status 401))
+      (ok (string= (getf response-headers :www-authenticate) "KoyaDeliveryKey")
+          (format nil "a 401 says how to authenticate, ~:[without a key~;with a wrong one~]" headers))))
   (multiple-value-bind (status) (delivery "/api/v1/website/lists/blog" :key "koya_wrong")
     (ok (= status 401)))
   (multiple-value-bind (status json) (delivery "/api/v1/other/lists/blog")
@@ -105,16 +122,18 @@
   (multiple-value-bind (status json) (request :get "/api/nothing/here")
     (ok (= status 401) "a path that is no route is refused before it is looked for")
     (ok (string= (jget json "error" "code") "unauthorized")))
+  (dolist (path '("/api/foo" "/api" "/api/v1"))
+    (multiple-value-bind (status json) (delivery path)
+      (ok (= status 404) (format nil "~a names no space, so a key reaches no route there" path))
+      (ok (string= (jget json "error" "code") "not_found"))))
+  (dolist (path '("/api/foo" "/api/v1" "/admin/api/v1" "/admin/api/foo"))
+    (ok (= 401 (request :get path)) (format nil "~a without a key is refused before it is looked for" path)))
+  (multiple-value-bind (status json) (request :post "/api/v1/website/lists/blog" :headers `(("x-koya-delivery-key" . ,*api-key*)))
+    (ok (= status 404) "a method the route does not take is no route")
+    (ok (string= (jget json "error" "code") "not_found")))
   (multiple-value-bind (status json) (delivery "/api/v1/website/lists/blog/1/nothing/here")
     (ok (= status 404))
     (ok (string= (jget json "error" "code") "not_found"))))
-
-(defun raw-request (method path headers)
-  (funcall (app) (list :request-method method :script-name "" :path-info path :query-string nil
-                       :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
-                       :request-uri path :url-scheme "http" :remote-addr "127.0.0.1"
-                       :headers (alist-hash-table headers :test 'equal)
-                       :content-type nil :content-length nil :raw-body nil)))
 
 (deftest delivery-cors
   (testing "the preflight is answered without a key"
@@ -160,11 +179,17 @@
     (ok (= status 403))
     (ok (search "only reaches space website" (jget json "error" "message"))
         "its space is checked before its origin"))
-  (ok (= 403 (admin :get "/admin/api/v1")) "the prefix itself names no space"))
+  (multiple-value-bind (status json) (admin :get "/admin/api/v1")
+    (ok (= status 404) "the prefix itself names no space, so there is no route")
+    (ok (string= (jget json "error" "code") "not_found")))
+  (multiple-value-bind (status json) (admin :put "/admin/api/v1/website/lists/blog")
+    (ok (= status 404) "a method the route does not take is no route")
+    (ok (string= (jget json "error" "code") "not_found"))))
 
 (deftest the-admin-api-is-reached-through-its-version
   (ok (= 403 (admin :get "/admin/api/website/schema")) "a path without the version names no space where the space is read")
-  (ok (= 403 (admin :get "/admin/api/me")) "nor does me without it")
+  (ok (= 404 (admin :get "/admin/api/me")) "me without it names no space, and is no route")
+  (ok (= 404 (admin :get "/admin/api/foo")) "nor is any path too short to name one")
   (ok (= 403 (admin :get "/admin/api/v2/other/schema")) "another version still reads the space after it"))
 
 (deftest a-space-takes-any-name
@@ -180,9 +205,11 @@
       (ok (string= (jget json "space") "me") "and the route is still the route"))))
 
 (deftest trailing-slashes-on-the-apis
-  (multiple-value-bind (status json raw) (admin :get "/admin/api/v1/me/")
-    (declare (ignore json raw))
-    (ok (= status 301) "the admin API is sent to its URL"))
+  (multiple-value-bind (status json) (admin :get "/admin/api/v1/me/")
+    (ok (= status 404) "the admin API has one URL for a route, without the slash")
+    (ok (string= (jget json "error" "code") "not_found")))
+  (ok (= 404 (admin :post "/admin/api/v1/website/lists/blog/" :body (jobject "data" (jobject "title" "x"))))
+      "whatever the method")
   (ok (= 401 (request :get "/admin/api/v1/me/")) "but not without a key: nothing is said of what is there")
   (destructuring-bind (status headers body) (funcall (app) (list :request-method :get :script-name "" :path-info "/api/v1/website/lists/blog/"
                                                              :query-string "limit=1" :request-uri "/api/v1/website/lists/blog/?limit=1"
@@ -191,8 +218,9 @@
                                                              :headers (alist-hash-table `(("x-koya-delivery-key" . ,*api-key*)) :test 'equal)
                                                              :content-type nil :content-length nil :raw-body nil))
     (declare (ignore body))
-    (ok (= status 301) "the delivery API is sent to its URL")
-    (ok (string= (getf headers :location) "/api/v1/website/lists/blog?limit=1") "the query is kept"))
+    (ok (= status 404) "nor is the delivery API sent anywhere")
+    (ok (null (getf headers :location)))
+    (ok (string= (getf headers :access-control-allow-origin) "*") "and a page on another origin sees why"))
   (ok (= 401 (delivery "/api/v1/website/lists/blog/" :key nil)) "but not without a key")
   (destructuring-bind (status headers body)
       (funcall (app) (list :request-method :options :script-name "" :path-info "/api/v1/website/lists/blog/"
