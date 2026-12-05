@@ -1,9 +1,10 @@
 (defpackage #:koya-server/domain/html
   (:use #:cl)
   (:import-from #:koya-core/data #:array-p)
-  (:import-from #:cl-ppcre #:split)
+  (:import-from #:cl-ppcre #:split #:create-scanner #:do-scans)
   (:export #:html-text
-           #:data-text))
+           #:data-text
+           #:map-media-urls))
 (in-package #:koya-server/domain/html)
 
 (defparameter +block-tags+
@@ -61,3 +62,60 @@
                       ((consp value) (list name (data-text value)))
                       ((and (array-p value) (some #'consp value))
                        (list name (map 'vector (lambda (row) (if (consp row) (data-text row) row)) value))))))
+
+(defparameter +attribute+
+  (create-scanner "([^\\s\"'>/=]+)(?:\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+)))?"))
+
+(defun url-attribute-p (name)
+  (member name '("src" "href") :test #'string-equal))
+
+(defun prefixed-p (prefix value)
+  (and (>= (length value) (length prefix)) (string= prefix value :end2 (length prefix))))
+
+(defun map-attribute-urls (attributes prefix function)
+  (with-output-to-string (out)
+    (let ((kept 0))
+      (do-scans (start end starts ends +attribute+ attributes)
+        (declare (ignore start end))
+        (let ((group (position-if #'identity starts :start 1)))
+          (when (and group (url-attribute-p (subseq attributes (aref starts 0) (aref ends 0))))
+            (let ((value (subseq attributes (aref starts group) (aref ends group))))
+              (when (prefixed-p prefix value)
+                (write-string attributes out :start kept :end (aref starts group))
+                (write-string (funcall function value) out)
+                (setf kept (aref ends group)))))))
+      (write-string attributes out :start kept))))
+
+(defun ascii-letter-p (char)
+  (or (char<= #\a char #\z) (char<= #\A char #\Z)))
+
+(defun tag-end (html start scanned)
+  (let ((quoted nil))
+    (loop :for i :from start :below (length html)
+          :for char := (char html i)
+          :do (cond (quoted (when (char= char quoted) (setf quoted nil)))
+                    ((= (sbit scanned i) 1) (return nil))
+                    (t (setf (sbit scanned i) 1)
+                       (cond ((member char '(#\" #\')) (setf quoted char))
+                             ((char= char #\>) (return i))))))))
+
+(defun name-end (html start end)
+  (or (position-if (lambda (char) (member char '(#\Space #\Tab #\Newline #\Return #\Page #\/ #\" #\')))
+                   html :start start :end end)
+      end))
+
+(defun map-media-urls (html prefix function)
+  (with-output-to-string (out)
+    (let ((kept 0) (from 0) (scanned (make-array (length html) :element-type 'bit :initial-element 0)))
+      (loop :for bracket := (position #\< html :start from)
+            :while bracket
+            :do (let ((end (and (< (1+ bracket) (length html))
+                                (ascii-letter-p (char html (1+ bracket)))
+                                (tag-end html (1+ bracket) scanned))))
+                  (cond (end
+                         (let ((attributes (name-end html (1+ bracket) end)))
+                           (write-string html out :start kept :end attributes)
+                           (write-string (map-attribute-urls (subseq html attributes end) prefix function) out)
+                           (setf kept end from (1+ end))))
+                        (t (setf from (1+ bracket))))))
+      (write-string html out :start kept))))

@@ -6,7 +6,7 @@
                 #:field-fields #:field-row-kinds #:custom-field-name #:custom-field-fields #:field-value #:row-kind
                 #:map-data-fields)
   (:import-from #:koya-server/domain/media #:media-path-prefix)
-  (:import-from #:cl-ppcre #:create-scanner #:quote-meta-chars #:regex-replace-all)
+  (:import-from #:koya-server/domain/html #:map-media-urls)
   (:import-from #:koya-server/domain/content
                 #:content-model #:content-published #:content-draft #:content-published-p #:content-draft-p
                 #:content-id #:content-label)
@@ -103,17 +103,14 @@
                 (and (string= ma mb) (string-lessp (getf a :label) (getf b :label))))))))
 
 (defun media-mover (from to)
-  (let ((scanner (create-scanner (format nil "(src|href)=\"~a" (quote-meta-chars (media-path-prefix from)))))
-        (prefix (media-path-prefix to)))
+  (let ((old (media-path-prefix from))
+        (new (media-path-prefix to)))
     (lambda (model data)
       (map-data-fields (model-fields model) data
                        (lambda (field value found object outer)
                          (declare (ignore outer))
                          (when (and found (eq (field-type field) :richtext) (stringp value))
                            (setf (field-value object field)
-                                 (regex-replace-all scanner value
-                                                    (lambda (match attribute)
-                                                      (declare (ignore match))
-                                                      (format nil "~a=\"~a" attribute prefix))
-                                                    :simple-calls t)))
+                                 (map-media-urls value old
+                                                 (lambda (url) (concatenate 'string new (subseq url (length old)))))))
                          object)))))

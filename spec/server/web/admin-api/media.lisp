@@ -105,12 +105,15 @@
       (multiple-value-bind (status json)
           (admin :post "/admin/api/v1/website/lists/blog"
                  :body (jobject "data" (jobject "title" "Inline image"
-                                                "body" "<p><img src=\"/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png\"></p>")
+                                                "body" "<p><img src=\"/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png\"><img src='/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png'></p><p>src=\"/media/website/text\"</p>")
                                 "publish" t))
         (ok (= status 201))
         (multiple-value-bind (status json) (delivery (format nil "/api/v1/website/lists/blog/~a" (jget json "id")))
           (ok (= status 200))
-          (ok (search "src=\"http://localhost:3000/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png\"" (jget json "body"))))
+          (ok (search "src=\"http://localhost:3000/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png\"" (jget json "body")))
+          (ok (search "src='http://localhost:3000/media/website/01ARZ3NDEKTSV4RRFFQ69G5FAV.png'" (jget json "body"))
+              "however its attribute is quoted")
+          (ok (search "<p>src=\"/media/website/text\"</p>" (jget json "body")) "while text that is no attribute is kept"))
         (multiple-value-bind (status json) (admin :get (format nil "/admin/api/v1/website/lists/blog/~a" (jget json "id")))
           (ok (= status 200))
           (ok (search "src=\"/media/website/" (jget json "published" "body")) "stored and admin-visible as a path"))))

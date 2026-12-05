@@ -65,7 +65,8 @@
   (alexandria:read-file-into-byte-vector (media-file-path (media-space media) (media-id media) (media-mime media))))
 
 (defun body-with (space media)
-  (format nil "<p><img src=\"/media/~a/~a.png\"></p>" space (media-id media)))
+  (format nil "<p><img src=\"/media/~a/~a.png\"><IMG SRC='/media/~a/~:*~:*~a.png'></p><p>src=\"/media/site/text.png\"</p>"
+          space (media-id media) space))
 
 (deftest a-space-is-duplicated-with-everything-but-its-keys
   (let ((*actor* "owner"))
