@@ -8,18 +8,27 @@ on:
     branches: [master]
 
 jobs:
-  test:
+  # the image the Dockerfile builds on, read from it: Dependabot moves the
+  # Dockerfile, and the suite follows to the image it proposes
+  build-image:
     runs-on: ubuntu-latest
-    # the image the Dockerfile builds on, so the suite runs against the SBCL and
-    # the qlot that production uses
-    container: fukamachi/qlot:1.8.4@sha256:b33c9cfee247a120d4a77ce10d9df80d245a794ec4fc7c9f3db9bfb3c1b3a7cc
+    outputs:
+      image: ${{ steps.read.outputs.image }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: read
+        run: |
+          image=$(sed -n 's/^FROM \(.*\) AS build$/\1/p' Dockerfile)
+          test -n "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
 
-      # Dependabot moves the Dockerfile's base image but not this container: a
-      # build stage this job no longer matches fails here until both are moved
-      - name: Check the container is the Dockerfile's build stage
-        run: grep -qxF "FROM fukamachi/qlot:1.8.4@sha256:b33c9cfee247a120d4a77ce10d9df80d245a794ec4fc7c9f3db9bfb3c1b3a7cc AS build" Dockerfile
+  test:
+    needs: build-image
+    runs-on: ubuntu-latest
+    # so the suite runs against the SBCL and the qlot that production uses
+    container: ${{ needs.build-image.outputs.image }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # what the Lisp dependencies need to compile: sqlite for cl-dbi, libev for
       # woo, a toolchain for both
