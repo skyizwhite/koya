@@ -369,3 +369,24 @@
       (ok (not (search "too_large" (first body)))))
     (ok (= smart-buffer:*default-disk-limit* +max-body-bytes+)
         "Woo holds no more of a body than the app would take")))
+
+(deftest a-body-the-admin-ui-cannot-read-is-a-400
+  (let ((broken-json (string-to-octets "{\"a\":"))
+        (long-boundary (make-string 71 :initial-element #\x)))
+    (dolist (case (list (list "JSON cut off" broken-json "application/json")
+                        (list "multipart with a boundary over 70 characters"
+                              (string-to-octets (format nil "--~a~c~c" long-boundary #\Return #\Newline))
+                              (format nil "multipart/form-data; boundary=~a" long-boundary))))
+      (destructuring-bind (label octets content-type) case
+        (testing label
+          (multiple-value-bind (status body)
+              (call-action :post (koya-server/web/pages/login:log-in) :body octets :content-type content-type)
+            (ok (= status 400) "an action, even one open to anyone, refuses it rather than failing")
+            (ok (search "Request body could not be read" body) "and says so where the page shows it"))
+          (multiple-value-bind (status body) (request :get "/login" :body octets :content-type content-type)
+            (ok (= status 400) "and so does a page")
+            (ok (search "Request body could not be read" body))))))
+    (let ((*cookie* nil))
+      (ok (= 401 (call-action :post (koya-server/web/pages/login:log-in) :body (string-to-octets "secret=wrong")
+                              :content-type "application/x-www-form-urlencoded"))
+          "while a body that can be read goes on to the action"))))
