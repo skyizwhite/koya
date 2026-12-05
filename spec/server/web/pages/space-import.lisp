@@ -126,11 +126,13 @@
          (delivery-key-id (key-id (first (list-delivery-keys "archive"))))
          (management-key (create-management-key "archive" :label "repl"))
          (sent 0)
+         old-draft-key
          octets)
     (update-draft "archive" (find-model "archive" "post") post
                   (list :title "New"
                         :body (format nil "<p><img src=\"/media/archive/~a.png\"></p>" (media-id media)))
                   :replace t)
+    (setf old-draft-key (content-draft-key (stored-content "archive" post)))
     (testing "the space page offers the export"
       (let ((body (nth-value 1 (request :get "/s/archive"))))
         (ok (search "href=\"/s/archive/export\"" body))
@@ -182,7 +184,7 @@
           (ok (string= (access (content-published post-content) :title) "Old"))
           (ok (string= (access (content-draft post-content) :title) "New"))
           (ok (data-equal (access (content-published post-content) :tags) (vector tag)))
-          (ok (content-draft-key post-content) "the preview link still works")
+          (ok (string= (content-draft-key post-content) old-draft-key) "the preview link still works, with the draftKey it had")
           (ok (= (count-revisions "archive" post) 2))
           (ok (equal (mapcar #'revision-event (list-revisions "archive" post)) '("draft" "publish")))))
       (testing "media keep their ids, metadata and files"
