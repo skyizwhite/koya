@@ -465,7 +465,7 @@
         "while every key a create takes is taken")))
 
 (deftest rich-text-is-delivered-as-it-was-sent
-  (let* ((html "<p onclick=\"steal()\">Hi</p><script>alert(1)</script><img src=x onerror=\"alert(2)\"><a href=\"javascript:alert(3)\">x</a>")
+  (let* ((html "<p onclick=\"steal()\">Hi</p><script>alert(1)</script><img src=x onerror=\"alert(2)\"><a href=\"javascript:alert(3)\">x</a><p><b>unclosed")
          (id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog"
                                        :body (jobject "data" (jobject "title" "Raw" "body" html) "publish" t)))
                    "id")))
