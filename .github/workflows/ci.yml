@@ -8,13 +8,27 @@ on:
     branches: [master]
 
 jobs:
-  test:
+  # the image the Dockerfile builds on, read from it: Dependabot moves the
+  # Dockerfile, and the suite follows to the image it proposes
+  build-image:
     runs-on: ubuntu-latest
-    # the image the Dockerfile builds on, so the suite runs against the SBCL and
-    # the qlot that production uses
-    container: fukamachi/qlot
+    outputs:
+      image: ${{ steps.read.outputs.image }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: read
+        run: |
+          image=$(sed -n 's/^FROM \(.*\) AS build$/\1/p' Dockerfile)
+          test -n "$image"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: build-image
+    runs-on: ubuntu-latest
+    # so the suite runs against the SBCL and the qlot that production uses
+    container: ${{ needs.build-image.outputs.image }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # what the Lisp dependencies need to compile: sqlite for cl-dbi, libev for
       # woo, a toolchain for both
@@ -30,7 +44,7 @@ jobs:
         run: echo "version=$(sbcl --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
 
       - name: Cache dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           # the sources qlot fetches live in ~/.cache/qlot; kept with the fasls
           # compiled from them, they keep their times and nothing recompiles
@@ -54,8 +68,8 @@ jobs:
     # read as written is caught here
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
       - run: npx --yes @redocly/cli@2.87.0 lint docs/openapi.yaml
@@ -74,7 +88,7 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       # built, not pushed: a Dockerfile that no longer builds should be caught
       # here rather than after the merge
       - run: docker build .
