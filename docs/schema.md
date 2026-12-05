@@ -285,6 +285,14 @@ boolean is `false`. Otherwise:
 | `custom` | an object of its fields' values, each checked as above; an error names the path, such as `meta.title`, and a key that is not one of its fields is `unknown_field` | |
 | `repeater` | an array of rows, each an object naming its custom field in `fieldId` plus that custom field's fields' values, checked as in a `custom` value; an error names the path, such as `blocks[1].text` | a row that is not an object (`type`), a `fieldId` missing or not in `customFields` (`custom_field`) |
 
+A `richtext` value is HTML, and koya keeps and delivers it as it was sent,
+neither cleaning nor checking it; only its `/media/` URLs are made absolute on
+the way out. Whoever can write content, the owner in the admin UI or anyone
+holding a management key, can put script in it, such as a `<script>` element,
+an `onerror` attribute or a `javascript:` link. A site that renders it as HTML
+sanitises it first, with a library such as DOMPurify, unless it trusts everyone
+who can write.
+
 A `many` field takes an array of such values (`type` when not an array). A wrong
 type is `type`. `unique` is checked by the server against both the draft and the
 published data of the model's other contents (`unique`), and so is a `slug`,

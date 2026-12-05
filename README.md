@@ -173,6 +173,10 @@ Each content is typed by its model — `post.cover?.url`, and
 `post.tags?.[0]?.name` with `include` — and carries the system fields `id`,
 `createdAt`, `updatedAt`, `publishedAt` and `revisedAt`.
 
+A `richtext` field comes back as the HTML that was saved, not sanitised. Before
+rendering it as HTML, pass it through a sanitiser such as DOMPurify (see
+[schema.md](docs/schema.md#content-values)).
+
 A delivery key in the browser is visible to anyone who loads the page. Keep
 draft keys on preview pages.
 
