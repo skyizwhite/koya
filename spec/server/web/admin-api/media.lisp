@@ -144,27 +144,32 @@
         (ok (= status 404) (format nil "~a" method))
         (ok (string= (jget json "error" "code") "not_found"))))))
 
+(defun uploaded (filename &key (alt ""))
+  (jget (aref (jget (nth-value 1 (admin-upload "/admin/api/v1/website/media"
+                                               (list (list "alt" alt) (list "file" filename "image/png" (png-bytes)))))
+                    "media")
+              0)
+        "id"))
+
+(defun delete-media (id)
+  (admin :delete (format nil "/admin/api/v1/website/media/~a" id)))
+
 (deftest the-alt-text-is-a-string
-  (let ((id (jget (aref (jget (nth-value 1 (admin-upload "/admin/api/v1/website/media"
-                                                         (list (list "alt" "Kept")
-                                                               (list "file" "a.png" "image/png" (png-bytes)))))
-                              "media")
-                        0)
-                  "id")))
+  (let ((id (uploaded "a.png" :alt "Kept")))
     (dolist (body (list (jobject "alt" 5) (jobject)))
       (multiple-value-bind (status json) (admin :patch (format nil "/admin/api/v1/website/media/~a" id) :body body)
         (ok (= status 400) (format nil "~a is refused" (to-json body)))
         (ok (string= (jget json "error" "code") "bad_request"))))
     (ok (string= (jget (nth-value 1 (admin :get (format nil "/admin/api/v1/website/media/~a" id))) "alt") "Kept")
-        "and the alt text is as it was")))
+        "and the alt text is as it was")
+    (delete-media id)))
 
 (defun media-count ()
   (jget (nth-value 1 (admin :get "/admin/api/v1/website/media")) "totalCount"))
 
 (deftest the-media-list-is-paged
-  (dotimes (i 3)
-    (admin-upload "/admin/api/v1/website/media" (list (list "file" (format nil "~a.png" i) "image/png" (png-bytes)))))
-  (let ((total (media-count)))
+  (let ((ids (loop :for i :below 3 :collect (uploaded (format nil "~a.png" i))))
+        (total (media-count)))
     (ok (>= total 3))
     (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/media" :query "limit=1&offset=1")
       (ok (= status 200))
@@ -181,7 +186,8 @@
     (dolist (query '("filters=broken" "orders=nothing" "fields=x" "include=y"))
       (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/media" :query query)
         (ok (= status 200) (format nil "~a is not read, as any query the route does not list" query))
-        (ok (= (jget json "totalCount") total))))))
+        (ok (= (jget json "totalCount") total))))
+    (mapc #'delete-media ids)))
 
 (deftest an-upload-over-20-mb-is-refused
   (let ((before (media-count))

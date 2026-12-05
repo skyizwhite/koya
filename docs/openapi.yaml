@@ -868,7 +868,11 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MediaList" }
-        "400": { $ref: "#/components/responses/BadQuery" }
+        "400":
+          description: "`bad_query`: a `limit` or an `offset` that is not an integer or is negative, or an `offset` too large"
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
