@@ -1,10 +1,10 @@
 (defpackage #:koya-server/usecases/delivery
   (:use #:cl)
   (:import-from #:koya-core/schema
-                #:model-name #:model-fields #:field-name #:field-type #:field-option #:field-many-p
+                #:+system-fields+ #:model-field #:model-name #:model-fields #:field-name #:field-type #:field-option #:field-many-p
                 #:field-fields #:field-row-kinds #:custom-field-fields #:map-data-fields #:field-value)
   (:import-from #:koya-server/domain/errors #:fail #:not-found)
-  (:import-from #:koya-server/domain/query #:bad-query #:query-include)
+  (:import-from #:koya-server/domain/query #:bad-query #:query-include #:query-fields)
   (:import-from #:koya-server/domain/content #:content-id #:held-ids #:content-published #:content-published-p
                 #:content-draft-key #:content-data #:slug-value #:only-one)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
@@ -46,6 +46,15 @@
           :for reached :from 1
           :unless field
             :do (bad-query "include: ~s is not a reference field" (format nil "~{~a~^.~}" (subseq path 0 reached))))))
+
+(defun check-fields (model fields)
+  (dolist (name fields)
+    (unless (or (model-field model name) (member name +system-fields+ :test #'string=))
+      (bad-query "fields: ~s is not a field of ~a" name (model-name model)))))
+
+(defun check-query (space model query)
+  (check-include space model (query-include query))
+  (check-fields model (query-fields query)))
 
 (defun include-under (include path)
   (loop :for p :in include
@@ -125,13 +134,13 @@
     (deliver content model space :draft draft :include (query-include query))))
 
 (defun delivered-list (space model query)
-  (check-include space model (query-include query))
+  (check-query space model query)
   (multiple-value-bind (contents total) (list-contents space (model-name model) model query)
     (values (deliver-all contents model space :include (query-include query))
             total)))
 
 (defun delivered-list-content (space model id query &key draft-key)
-  (check-include space model (query-include query))
+  (check-query space model query)
   (let ((content (or (find-content space (model-name model) id)
                      (fail 'not-found "Content does not exist"))))
     (deliver-if-allowed space model content query draft-key)))
@@ -140,14 +149,14 @@
   (equal (slug-value model (content-published content)) slug))
 
 (defun delivered-list-content-by-slug (space model slug query &key draft-key)
-  (check-include space model (query-include query))
+  (check-query space model query)
   (let ((content (only-one (find-contents-by-slug space (model-name model) slug))))
     (unless (and content (or (draft-key-p content draft-key) (published-slug-p model content slug)))
       (fail 'not-found "Content does not exist"))
     (deliver-if-allowed space model content query draft-key)))
 
 (defun delivered-object (space model query &key draft-key)
-  (check-include space model (query-include query))
+  (check-query space model query)
   (let ((content (or (find-object-content space (model-name model))
                      (fail 'not-found "Content does not exist"))))
     (deliver-if-allowed space model content query draft-key)))

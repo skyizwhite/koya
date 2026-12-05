@@ -12,7 +12,7 @@
   (admin-content->jobject (resolve-content space (model-name model) id) model))
 
 (defun save-list-draft (space model id)
-  (admin-content->jobject (update-draft space model id (body-data (read-json-body))) model))
+  (admin-content->jobject (update-draft space model id (body-data (read-json-body "data"))) model))
 
 (defun delete-list-content (space model id)
   (destroy space model id)

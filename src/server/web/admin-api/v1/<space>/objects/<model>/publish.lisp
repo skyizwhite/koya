@@ -9,7 +9,7 @@
 
 (defun @post (params)
   (with-route-model (space model :object) params
-    (let ((body (read-json-body)))
+    (let ((body (read-json-body "data" "publishedAt")))
       (multiple-value-bind (data given) (body-data body :nullable t)
         (admin-content->jobject (apply #'publish-object space model :published-at (body-field body "publishedAt")
                                        (and given (list :data data)))

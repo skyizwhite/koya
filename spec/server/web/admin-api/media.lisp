@@ -62,7 +62,14 @@
         (ok (= (jget json "references") 0)))
       (multiple-value-bind (status json) (admin :patch (format nil "/admin/api/v1/website/media/~a" id) :body (jobject "alt" "New alt"))
         (ok (= status 200))
-        (ok (string= (jget json "alt") "New alt"))))
+        (ok (string= (jget json "alt") "New alt")))
+      (multiple-value-bind (status json)
+          (admin :patch (format nil "/admin/api/v1/website/media/~a" id) :body (jobject "alt" "Other alt" "title" "x"))
+        (ok (= status 400) "a key the alt text is not is refused")
+        (ok (string= (jget json "error" "code") "bad_request"))
+        (ok (search "\"title\"" (jget json "error" "message")) "and named"))
+      (ok (string= (jget (nth-value 1 (admin :get (format nil "/admin/api/v1/website/media/~a" id))) "alt") "New alt")
+          "and the alt text is kept"))
     (testing "a :media field expands in the delivery API"
       (multiple-value-bind (status json)
           (admin :post "/admin/api/v1/website/lists/blog"

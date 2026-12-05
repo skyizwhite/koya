@@ -115,6 +115,23 @@
           "a bad query, not a missing content")
       (ok (refused (lambda () (delivered-object "site" (model "about") (query "include" "body"))))))))
 
+(deftest fields-names-the-models-fields
+  (flet ((refused (thunk)
+           (handler-case (progn (funcall thunk) nil)
+             (query-error (e) (princ-to-string e)))))
+    (let ((message (refused (lambda () (delivered-list "site" (model "post") (query "fields" "title,bogus"))))))
+      (ok message "a field the model does not have is a bad query")
+      (ok (search "bogus" message) "named"))
+    (ok (refused (lambda () (delivered-list "site" (model "post") (query "fields" "author.name"))))
+        "a path, since fields names only the top level")
+    (ok (null (refused (lambda () (delivered-list "site" (model "post") (query "fields" "title,author,id,revisedAt")))))
+        "while the model's fields and the system fields are fine")
+    (testing "before one content is looked for"
+      (ok (refused (lambda () (delivered-list-content "site" (model "post") "nothing-here" (query "fields" "bogus"))))
+          "a bad query, not a missing content")
+      (ok (refused (lambda () (delivered-list-content-by-slug "site" (model "post") "nothing-here" (query "fields" "bogus")))))
+      (ok (refused (lambda () (delivered-object "site" (model "about") (query "fields" "bogus"))))))))
+
 (deftest searching
   (let ((lisp (make "post" (list "title" "Lisp macros" "body" "<p>Write <strong>macros</strong> in Lisp</p>") :publish t))
         (other (make "post" (list "title" "Other" "body" "<p>AT&amp;T and 100%</p>") :publish t)))

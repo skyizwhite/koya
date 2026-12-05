@@ -19,7 +19,7 @@
 
 (defun @post (params)
   (with-route-model (space model :list) params
-    (let* ((body (read-json-body))
+    (let* ((body (read-json-body "data" "publish" "id" "createdAt" "updatedAt" "publishedAt" "revisedAt"))
            (data (body-data body)))
       (unless (member (body-field body "publish") (list t nil json-null))
         (fail-api 400 "bad_request" "\"publish\" must be true or false"))

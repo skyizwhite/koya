@@ -19,7 +19,7 @@
 
 (defun @post (params)
   (let ((space (resolve-space (path-param params :space)))
-        (label (body-field (read-json-body) "label" "")))
+        (label (body-field (read-json-body "label") "label" "")))
     (unless (stringp label) (fail-api 400 "bad_request" "\"label\" must be a string"))
     (multiple-value-bind (key id) (create-delivery-key space :label label)
       (set-response-status 201)
