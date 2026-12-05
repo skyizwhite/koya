@@ -61,16 +61,19 @@
 (defun path-segments (path)
   (remove "" (uiop:split-string (or path "") :separator "/") :test #'string=))
 
-(defun space-path-p (space path)
-  (let ((named (second (path-segments path))))
-    (or (null named) (string= named space))))
+(defun named-space (path)
+  (second (path-segments path)))
 
-(defun admin-path-p (space path)
-  (or (equal (rest (path-segments path)) '("me"))
-      (space-path-p space path)))
+(defun admin-target (path)
+  (if (equal (rest (path-segments path)) '("me"))
+      :me
+      (named-space path)))
 
 (defun unauthorized (scheme message)
   (json-response 401 (error-object "unauthorized" message) :www-authenticate scheme))
+
+(defun no-endpoint ()
+  (json-response 404 (error-object "not_found" "No such endpoint")))
 
 (defun calling-space ()
   (space-for-management-key (bearer-token (request-env *request*))))
@@ -91,10 +94,13 @@
   (lambda (app)
     (lambda (env)
       (let* ((key (bearer-token env))
-             (space (space-for-management-key key)))
+             (space (space-for-management-key key))
+             (target (admin-target (getf env :path-info))))
         (cond ((null space)
                (unauthorized "Bearer" "Send a management key as a Bearer token"))
-              ((not (admin-path-p space (getf env :path-info)))
+              ((null target)
+               (no-endpoint))
+              ((not (or (eq target :me) (string= target space)))
                (json-response 403 (error-object "forbidden"
                                                 (format nil "This management key only reaches space ~a" space))))
               (t (let ((*actor* (let ((label (management-key-label key)))
@@ -180,7 +186,9 @@
                (unauthorized "KoyaDeliveryKey" "X-KOYA-DELIVERY-KEY header is required"))
               ((null key-space)
                (unauthorized "KoyaDeliveryKey" "Invalid delivery key"))
-              ((not (space-path-p key-space (getf env :path-info)))
+              ((null (named-space (getf env :path-info)))
+               (no-endpoint))
+              ((string/= (named-space (getf env :path-info)) key-space)
                (json-response 403 (error-object "forbidden" "Delivery key does not belong to this space")))
               (t (funcall app env)))))))
 
