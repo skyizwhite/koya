@@ -595,8 +595,9 @@ paths:
       tags: [lists]
       summary: The list content's draft key
       description: |
-        For building preview URLs. Generated on first call, kept while the draft
-        is saved, and cleared when the draft is published or discarded.
+        For building preview URLs. Issued when a draft is created or a content
+        unpublished, or by this call when there is none; kept while the draft is
+        saved, and cleared when the draft is published or discarded.
       security: [{ managementKey: [] }]
       parameters:
         - $ref: "#/components/parameters/space"
