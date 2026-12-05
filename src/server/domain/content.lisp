@@ -89,7 +89,7 @@
 
 (defparameter +refusals+
   '(("draft" :unpublish "not_published" "This content is not published")
-    ("draft" :discard "not_published" "Only a published content has a draft to discard; delete it instead")
+    ("draft" :discard "not_published" "Only a published content has a draft to discard" "delete it instead")
     ("published" :discard "no_draft" "This content has no draft to discard")))
 
 (defun find-entry (table status op)
@@ -99,13 +99,13 @@
   (let ((entry (find-entry +transitions+ status op)))
     (values (third entry) (and entry t))))
 
-(defun check-transition (content op)
+(defun check-transition (content op &optional (kind :list))
   (let ((status (content-status content)))
     (multiple-value-bind (next allowed) (next-status status op)
       (if allowed
           next
-          (destructuring-bind (code message) (cddr (find-entry +refusals+ status op))
-            (fail 'conflict message :code code))))))
+          (destructuring-bind (code message &optional list-hint) (cddr (find-entry +refusals+ status op))
+            (fail 'conflict (format nil "~a~@[; ~a~]" message (and (eq kind :list) list-hint)) :code code))))))
 
 (defun new-draft-key ()
   (byte-array-to-hex-string (random-data 16)))
