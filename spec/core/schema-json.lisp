@@ -66,6 +66,11 @@
                  'schema-error)
         "nor is an only of null the model \"null\"")))
 
+(deftest an-only-of-one-name-is-a-list-of-one
+  (ok (equal (schema-webhooks (jobject->schema (parse-json "{\"koyaSchema\": 1, \"webhooks\": [{\"url\": \"https://m\", \"only\": \"m\"}], \"models\": [{\"name\": \"m\", \"kind\": \"list\"}]}") :strict t))
+             '((:label "https://m" :url "https://m" :only ("m"))))
+      "a webhook's only, given one name outside an array, covers that model alone"))
+
 (deftest webhooks-written-by-older-schemas
   (let ((wire (jobject->schema (parse-json "{\"koyaSchema\": 1, \"webhooks\": [{\"label\": \"new\", \"url\": \"https://new\", \"events\": [\"draft\"]}, {\"url\": \"https://m\", \"only\": [\"m\"]}], \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"webhooks\": [{\"url\": \"https://old\"}]}]}"))))
     (ok (equal (first (schema-webhooks wire)) '(:label "new" :url "https://new"))

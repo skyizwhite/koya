@@ -99,7 +99,7 @@
   (let ((entry (find-entry +transitions+ status op)))
     (values (third entry) (and entry t))))
 
-(defun check-transition (content op &optional (kind :list))
+(defun check-transition (content op &optional kind)
   (let ((status (content-status content)))
     (multiple-value-bind (next allowed) (next-status status op)
       (if allowed

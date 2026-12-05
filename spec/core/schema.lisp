@@ -92,7 +92,6 @@
     (testing ":only"
       (ok (null (webhook-only (make-webhook "a" "https://a"))) "absent means every model")
       (ok (equal (webhook-only (make-webhook "a" "https://a" :only 'blog)) '("blog")) "one name is a list of one")
-      (ok (equal (webhook-only (make-webhook "a" "https://a" :only "blog")) '("blog")) "and so is one name given as a string, as a schema document gives it")
       (ok (equal (webhook-only (make-webhook "a" "https://a" :only '(blog about))) '("blog" "about")))
       (ok (webhook-covers-p (make-webhook "a" "https://a") "anything"))
       (ok (webhook-covers-p (make-webhook "a" "https://a" :only '(blog about)) "about"))
