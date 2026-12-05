@@ -202,7 +202,16 @@
       (ok (string/= (jget json "updatedAt") then) "saving a draft moves updatedAt on the delivery API")
       (ok (string= (jget json "revisedAt") then) "but not revisedAt, as the published data is the same"))
     (admin :post (format nil "/admin/api/v1/website/lists/tag/~a/publish" id))
-    (ok (string/= (jget (nth-value 1 (delivery path)) "revisedAt") then) "publishing it moves revisedAt")))
+    (ok (string/= (jget (nth-value 1 (delivery path)) "revisedAt") then) "publishing it moves revisedAt"))
+  (let* ((then "2020-01-01T00:00:00.000Z")
+         (id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/tag"
+                                       :body (jobject "data" (jobject "name" "same") "publish" t
+                                                      "createdAt" then "updatedAt" then "publishedAt" then "revisedAt" then)))
+                   "id")))
+    (admin :post (format nil "/admin/api/v1/website/lists/tag/~a/publish" id))
+    (let ((json (nth-value 1 (delivery (format nil "/api/v1/website/lists/tag/~a" id)))))
+      (ok (string= (jget json "name") "same"))
+      (ok (string/= (jget json "revisedAt") then) "publishing the same data again moves revisedAt too"))))
 
 (deftest object-model
   (multiple-value-bind (status) (delivery "/api/v1/website/objects/about")

@@ -1612,7 +1612,7 @@ components:
           oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }]
         revisedAt:
           oneOf: [{ $ref: "#/components/schemas/Timestamp" }, { type: "null" }]
-          description: When the published data last changed, set on every publish; it tells whether what is delivered changed.
+          description: When the content was last published; every publish sets it, the same data again included, and saving a draft leaves it as it is.
       additionalProperties: true
       example:
         id: k3x9m2qa7t0b
