@@ -209,10 +209,10 @@
 (defaction preview-media :get (params)
   (let* ((space (action-space params))
          (media (and space (find-media space (or (param params "id") "")))))
-    (if media
-        (hsx (~media-preview-dialog :space space :media media :search (param params "q") :page (page-number params)
-                                    :references (media-references space (media-id media))))
-        (action-refusal "Media not found." 404))))
+    (cond ((null space) (action-refusal "Space not found." 404))
+          ((null media) (action-refusal "Media not found." 404))
+          (t (hsx (~media-preview-dialog :space space :media media :search (param params "q") :page (page-number params)
+                                         :references (media-references space (media-id media))))))))
 
 (defaction save-alt :post (params)
   (let* ((space (action-space params))

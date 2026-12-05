@@ -267,11 +267,12 @@
 
 (deftest a-media-action-on-what-does-not-exist-is-refused
   (testing "a space that is gone"
-    (dolist (call (list (list (delete-media-action :space "nope") '(("id" . "abcdefghijkl")))
-                        (list (delete-selected-media :space "nope") '(("id" . "abcdefghijkl")))
-                        (list (save-alt :space "nope" :id "abcdefghijkl") '(("alt" . "x")))))
-      (multiple-value-bind (status body) (call-action :post (first call) :form (second call))
-        (ok (= status 404) (first call))
+    (dolist (call (list (list :post (delete-media-action :space "nope") '(("id" . "abcdefghijkl")))
+                        (list :post (delete-selected-media :space "nope") '(("id" . "abcdefghijkl")))
+                        (list :post (save-alt :space "nope" :id "abcdefghijkl") '(("alt" . "x")))
+                        (list :get (preview-media :space "nope" :id "abcdefghijkl") nil)))
+      (multiple-value-bind (status body) (call-action (first call) (second call) :form (third call))
+        (ok (= status 404) (second call))
         (ok (search "Space not found." body)))))
   (testing "a file that is gone"
     (let ((before (count-media "website")))
@@ -282,6 +283,9 @@
       (multiple-value-bind (status body)
           (call-action :post (save-alt :space "website" :id "abcdefghijkl") :form '(("alt" . "x")))
         (ok (= status 404) "and so is saving its alt text")
+        (ok (search "Media not found." body)))
+      (multiple-value-bind (status body) (call-action :get (preview-media :space "website" :id "abcdefghijkl"))
+        (ok (= status 404) "and opening it")
         (ok (search "Media not found." body)))
       (ok (= (count-media "website") before) "and nothing changes"))))
 
