@@ -6,7 +6,7 @@
 
 A delivery key reads published content only, so it was always meant to be
 safe to put in a front end. But the server sent no CORS headers. Because the key
-travels in `X-KOYA-DELIVERY-KEY`, a browser sends a preflight `OPTIONS` before
+travels in the `Authorization` header, a browser sends a preflight `OPTIONS` before
 the `GET`, and koya did not answer it. So content could be read only from a
 server.
 
@@ -19,7 +19,7 @@ a proxy of their own.
 
 The delivery API (`/api` in full) answers the preflight itself, with `204`,
 `Access-Control-Allow-Origin: *`, `Allow-Methods: GET`,
-`Allow-Headers: X-KOYA-DELIVERY-KEY` and a day's `Max-Age`, without checking a
+`Allow-Headers: Authorization` and a day's `Max-Age`, without checking a
 key. Every answer carries `Access-Control-Allow-Origin: *`, errors included, so a
 page can read why a request failed.
 

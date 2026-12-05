@@ -112,7 +112,7 @@ what comes back is not HTTP. KOYA-UNREACHABLE-CAUSE is the condition underneath.
   (let ((headers (list (cons "Accept" "application/json"))))
     (ecase auth
       (:management (push (cons "Authorization" (format nil "Bearer ~a" (management-key))) headers))
-      (:delivery (push (cons "X-KOYA-DELIVERY-KEY" (delivery-key)) headers))
+      (:delivery (push (cons "Authorization" (format nil "Bearer ~a" (delivery-key))) headers))
       ((nil)))
     (when body (push (cons "Content-Type" "application/json") headers))
     (handler-case

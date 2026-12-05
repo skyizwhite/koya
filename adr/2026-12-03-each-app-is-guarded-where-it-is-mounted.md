@@ -24,8 +24,8 @@ decides whether they can be found.
     and a toast that links to the login page in a new tab, and a write from
     another origin with 403;
   - the admin API by `*mw-admin-auth*`, which takes a management key;
-  - the delivery API by `*mw-delivery-auth*`, inside CORS, which takes an
-    `X-KOYA-DELIVERY-KEY` for the space its path names.
+  - the delivery API by `*mw-delivery-auth*`, inside CORS, which takes a
+    delivery key for the space its path names.
 - **A handler does nothing about who is asking.** It checks only what it is
   about, such as whether the space or content it names exists.
 - **What is open says so where it is defined**, with `public-path`. The list is

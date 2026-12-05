@@ -49,7 +49,7 @@
   (with-args *mw-cors*
     :origin "*"
     :allow-methods '("GET")
-    :allow-headers '("X-KOYA-DELIVERY-KEY")
+    :allow-headers '("Authorization")
     :max-age 86400))
 
 (defparameter +max-body-bytes+ (+ +max-upload-bytes+ (* 1024 1024)))
