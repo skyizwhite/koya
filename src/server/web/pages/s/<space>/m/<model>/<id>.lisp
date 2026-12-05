@@ -4,7 +4,7 @@
   (:import-from #:koya-server/usecases/contents #:find-content)
   (:import-from #:koya-server/web/lib/http #:path-param #:set-response-status)
   (:import-from #:koya-server/domain/errors #:not-found)
-  (:import-from #:koya-server/web/ui/layout #:~layout)
+  (:import-from #:koya-server/web/ui/layout #:~layout #:~missing-model)
   (:import-from #:koya-server/web/ui/content/editor #:new-p #:show-editor)
   (:import-from #:koya-server/usecases/schema #:resolve-model)
   (:export #:@get))
@@ -25,8 +25,7 @@
                     (hsx (~layout :space (path-param ,params :space) (h1 :class "text-xl font-bold" "Content not found"))))
              (progn ,@body)))
      (not-found ()
-       (set-response-status 404)
-       (hsx (~layout (h1 :class "text-xl font-bold" "Model not found"))))))
+       (hsx (~missing-model :space (path-param ,params :space))))))
 
 (defun @get (params)
   (with-editor (space model content) params

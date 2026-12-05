@@ -191,6 +191,22 @@
           (ok (= status 200))
           (ok (string= (moved-to headers) "/") next))))))
 
+(deftest the-login-page-sends-the-owner-on
+  (let ((*cookie* nil))
+    (post-login :form `(("secret" . ,*secret*)))
+    (multiple-value-bind (status body headers) (request :get "/login")
+      (declare (ignore body))
+      (ok (= status 302) "an owner already logged in is not asked again")
+      (ok (string= (location headers) "/") "and is sent home"))
+    (multiple-value-bind (status body headers) (request :get "/login" :query "next=%2Fs%2Fwebsite%2Fkeys")
+      (declare (ignore body))
+      (ok (= status 302))
+      (ok (string= (location headers) "/s/website/keys") "or to the page it names"))
+    (multiple-value-bind (status body headers) (request :get "/login" :query "next=%2F%2Fevil.test%2F")
+      (declare (ignore body))
+      (ok (= status 302))
+      (ok (string= (location headers) "/") "but never off the server"))))
+
 (deftest login-is-the-one-open-action
   (let ((*cookie* nil))
     (testing "it needs no session, but still the admin UI and this origin"

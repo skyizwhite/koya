@@ -81,7 +81,12 @@
       (ok (= status 404))
       (ok (eql 0 (search "<div id=\"toast\"" body)) "the toast alone")
       (ok (= 1 (count-ids body)) "and nothing else to put in the page"))
-    (ok (= 404 (call-action :post (create-key :space "website" :kind "admin")))))
+    (ok (= 404 (call-action :post (create-key :space "website" :kind "admin"))))
+    (dolist (url (list (delete-key :space "nope" :kind "delivery") (rotate-secret :space "nope")))
+      (multiple-value-bind (status body) (call-action :post url :form '(("id" . "01ARZ3NDEKTSV4RRFFQ69G5FAV")))
+        (ok (= status 404) "deleting a key or rotating the secret of a space that is gone too")
+        (ok (eql 0 (search "<div id=\"toast\"" body)))
+        (ok (= 1 (count-ids body))))))
   (testing "only the admin UI reaches an action"
     (ok (= 400 (request-url :post (create-key :space "website" :kind "delivery")
                             :headers '(("origin" . "http://localhost:3000")))))

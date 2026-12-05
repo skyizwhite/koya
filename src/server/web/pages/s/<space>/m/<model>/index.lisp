@@ -15,7 +15,7 @@
   (:import-from #:koya-server/web/lib/paging #:+page-size+ #:page-number)
   (:import-from #:koya-server/web/lib/urls #:content-url #:model-url #:webhook-log-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
-  (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
+  (:import-from #:koya-server/web/ui/layout #:~layout #:~missing-model)
   (:import-from #:koya-server/web/ui/elements #:~status-badge #:~empty-state #:~pager #:~confirm-dialog #:~search-form)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
@@ -292,7 +292,7 @@
   (let* ((space (path-param params :space))
          (model-name (path-param params :model))
          (model (and (find-space space) (find-model space model-name))))
-    (cond ((null model) (hsx (~missing :what "Model" :space (find-space space))))
+    (cond ((null model) (hsx (~missing-model :space space)))
           ((eq (model-kind model) :object)
            (show-editor params space model (find-object-content space model-name)))
           (t

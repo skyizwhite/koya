@@ -265,6 +265,35 @@
         (testing "nothing selected is not an action"
           (ok (search "Nothing was selected." (delete-selected))))))))
 
+(deftest a-media-action-on-what-does-not-exist-is-refused
+  (testing "a space that is gone"
+    (dolist (call (list (list (delete-media-action :space "nope") '(("id" . "abcdefghijkl")))
+                        (list (delete-selected-media :space "nope") '(("id" . "abcdefghijkl")))
+                        (list (save-alt :space "nope" :id "abcdefghijkl") '(("alt" . "x")))))
+      (multiple-value-bind (status body) (call-action :post (first call) :form (second call))
+        (ok (= status 404) (first call))
+        (ok (search "Space not found." body)))))
+  (testing "a file that is gone"
+    (let ((before (count-media "website")))
+      (multiple-value-bind (status body)
+          (call-action :post (delete-media-action :space "website") :form '(("id" . "abcdefghijkl")))
+        (ok (= status 404) "deleting it is refused, as deleting a key that is gone is")
+        (ok (search "Media not found." body)))
+      (multiple-value-bind (status body)
+          (call-action :post (save-alt :space "website" :id "abcdefghijkl") :form '(("alt" . "x")))
+        (ok (= status 404) "and so is saving its alt text")
+        (ok (search "Media not found." body)))
+      (ok (= (count-media "website") before) "and nothing changes"))))
+
+(deftest an-upload-over-20-mb-is-refused-in-the-admin-ui
+  (let ((before (count-media "website"))
+        (over (make-array (1+ (* 20 1024 1024)) :element-type '(unsigned-byte 8) :initial-element 0)))
+    (multiple-value-bind (status body)
+        (call-action :post (upload-media :space "website") :multipart (list (list "file" "big.png" "image/png" over)))
+      (ok (= status 413) "a file over 20 MB, in a body under 21 MB")
+      (ok (search "limited to 20 MB" body) "says the limit"))
+    (ok (= (count-media "website") before) "and nothing is stored")))
+
 (deftest the-picker-scrolls-through-the-library
   (dotimes (i 17)
     (store-upload "website" (png-bytes 1 1) :filename (format nil "paged-~2,'0d.png" i)))

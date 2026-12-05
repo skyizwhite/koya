@@ -9,12 +9,15 @@
                 #:asset-url)
   (:import-from #:koya-server/web/lib/urls
                 #:space-url)
+  (:import-from #:koya-server/usecases/spaces
+                #:find-space)
   (:import-from #:koya-server/web/ui/icon
                 #:~icon)
   (:import-from #:koya-server/web/ui/toast
                 #:~toast #:~toast-message #:take-toast)
   (:export #:~layout
            #:~missing
+           #:~missing-model
            #:~footer
            #:logout))
 (in-package #:koya-server/web/ui/layout)
@@ -77,3 +80,8 @@
 (defcomp ~missing (&key what space)
   (set-response-status 404)
   (hsx (~layout :space space (h1 :class "text-xl font-bold" (format nil "~a not found" what)))))
+
+(defcomp ~missing-model (&key space)
+  (if (find-space space)
+      (hsx (~missing :what "Model" :space space))
+      (hsx (~missing :what "Space"))))

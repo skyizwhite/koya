@@ -31,6 +31,7 @@
                 #:expand-url-template #:content-url #:model-url #:history-url #:webhook-log-url #:editor-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout)
+  (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/web/ui/elements #:~status-badge #:~errors #:~confirm-dialog #:~referrers)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast
@@ -392,7 +393,7 @@
          (content (cond (object-p (find-object-content space (model-name model)))
                         ((and model id (not (new-p id))) (target-content params model)))))
     (cond
-      ((null model) (action-refusal "Model not found." 404))
+      ((null model) (action-refusal (if (and space (find-space space)) "Model not found." "Space not found.") 404))
       ((not (member op '("save" "publish" "unpublish" "discard" "delete") :test #'string=))
        (action-refusal "Unknown action." 404))
       ((and (null content)
