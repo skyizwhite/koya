@@ -56,30 +56,31 @@
 
 (defparameter +max-body-bytes+ (+ +max-upload-bytes+ (* 1024 1024)))
 
+(defun refusal (env status message content-type body)
+  (flet ((answer (content-type body)
+           (list status (list :content-type content-type :cache-control "no-store") (list body))))
+    (if (equal (gethash "n-request" (getf env :headers)) "true")
+        (answer "text/html; charset=utf-8" (format nil "<p class=\"text-sm text-danger\">~a</p>" message))
+        (answer content-type body))))
+
 (defun too-large-response (env)
   (let ((message (format nil "Request body is limited to ~a MB"
                          (floor +max-body-bytes+ (* 1024 1024)))))
-    (if (equal (gethash "n-request" (getf env :headers)) "true")
-        (list 413 (list :content-type "text/html; charset=utf-8" :cache-control "no-store")
-              (list (format nil "<p class=\"text-sm text-danger\">~a</p>" message)))
-        (list 413 (list :content-type "application/json; charset=utf-8" :cache-control "no-store")
-              (list (format nil "{\"error\":{\"code\":\"too_large\",\"message\":\"~a\"}}" message))))))
+    (refusal env 413 message "application/json; charset=utf-8"
+             (format nil "{\"error\":{\"code\":\"too_large\",\"message\":\"~a\"}}" message))))
 
 (defparameter *mw-max-body*
   (with-args *mw-body-limit* :max-size +max-body-bytes+ :on-error #'too-large-response))
 
 (defun unreadable-body-response (env)
   (let ((message "Request body could not be read"))
-    (if (equal (gethash "n-request" (getf env :headers)) "true")
-        (list 400 (list :content-type "text/html; charset=utf-8")
-              (list (format nil "<p class=\"text-sm text-danger\">~a</p>" message)))
-        (list 400 (list :content-type "text/plain; charset=utf-8") (list message)))))
+    (refusal env 400 message "text/plain; charset=utf-8" message)))
 
 (defparameter *mw-readable-body*
   (lambda (app)
     (lambda (env)
       (if (handler-case (progn (make-request env) t)
-            (error () nil))
+            (serious-condition () nil))
           (funcall app env)
           (unreadable-body-response env)))))
 
