@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/web/admin-api/media
   (:use #:cl #:rove)
-  (:import-from #:koya-spec/server/web/api-support #:request #:admin #:admin-upload #:delivery #:setup-api #:reset-api)
+  (:import-from #:koya-spec/server/web/api-support #:*management-key* #:request #:admin #:admin-upload #:delivery #:setup-api #:reset-api)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/media #:write-media-file #:insert-media)
   (:import-from #:koya-server/usecases/media #:remove-media)
@@ -163,6 +163,16 @@
     (ok (string= (jget (nth-value 1 (admin :get (format nil "/admin/api/v1/website/media/~a" id))) "alt") "Kept")
         "and the alt text is as it was")
     (delete-media id)))
+
+(deftest a-multipart-body-cut-off-is-a-400
+  (let ((cut-off (format nil "--x~c~cbroken" #\Return #\Newline)))
+    (multiple-value-bind (status json)
+        (handler-case (request :post "/admin/api/v1/website/media" :raw cut-off
+                                                                   :content-type "multipart/form-data; boundary=x"
+                                                                   :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*))))
+          (condition (c) (values (type-of c) nil)))
+      (ok (eql status 400) "a body that ends inside a part's headers is answered, not lost as a condition that is not an error")
+      (ok (string= (jget json "error" "code") "bad_request")))))
 
 (defun media-count ()
   (jget (nth-value 1 (admin :get "/admin/api/v1/website/media")) "totalCount"))
