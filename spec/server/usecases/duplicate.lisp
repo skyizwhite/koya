@@ -18,7 +18,7 @@
   (:import-from #:koya-server/usecases/ports/media
                 #:list-media #:media-file-path #:delete-media-file #:copy-media-file)
   (:import-from #:koya-server/usecases/ports/deploys #:list-deploys)
-  (:import-from #:koya-server/domain/deploy #:deploy-by)
+  (:import-from #:koya-server/domain/deploy #:deploy-by #:deploy-via)
   (:import-from #:koya-server/domain/content
                 #:content-id #:content-status #:content-published #:content-draft #:content-draft-key
                 #:content-created-at #:content-space)
@@ -143,7 +143,9 @@
           (ok (string= (access (revision-data (first history)) :body) (body-with "site-copy" cover-copy)))))
       (testing "the copy is in its deploy log, named for whoever made it"
         (ok (equal (mapcar (lambda (d) (deploy-by d)) (list-deploys "site-copy"))
-                   '("owner"))))
+                   '("owner")))
+        (ok (equal (mapcar #'deploy-via (list-deploys "site-copy")) '("duplicate:site"))
+            "and for the space it was copied from"))
       (remove-space "site-copy")
       (remove-space "site"))))
 

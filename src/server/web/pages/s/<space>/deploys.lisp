@@ -6,7 +6,7 @@
   (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/domain/deploy
                 #:deploy-changes #:deploy-change-count #:deploy-destructive #:deploy-by
-                #:deploy-created-at #:change-op #:change-destructive #:change-description)
+                #:deploy-created-at #:deploy-imported-p #:deploy-duplicated-from #:change-op #:change-destructive #:change-description)
   (:import-from #:koya-server/web/lib/http #:path-param #:param #:replace-url)
   (:import-from #:koya-server/web/lib/paging #:+page-size+ #:page-number #:last-page #:page-offset)
   (:import-from #:koya-server/web/lib/display #:short-time #:caller-name)
@@ -19,7 +19,12 @@
   (:export #:@get #:browse-deploys))
 (in-package #:koya-server/web/pages/s/<space>/deploys)
 
-(defun deployed-by (deploy) (caller-name (deploy-by deploy)))
+(defun deployed-by (deploy)
+  (let ((name (caller-name (deploy-by deploy)))
+        (source (deploy-duplicated-from deploy)))
+    (cond ((deploy-imported-p deploy) (format nil "~a (imported)" name))
+          (source (format nil "~a (duplicated from ~a)" name source))
+          (t name))))
 
 (defun line-class (change)
   (let ((op (or (change-op change) "")))

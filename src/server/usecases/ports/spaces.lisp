@@ -24,7 +24,7 @@
 
 (defgeneric load-schema (space-name))
 
-(defgeneric save-schema (space-name schema changes &key by))
+(defgeneric save-schema (space-name schema changes &key by via))
 
 (defgeneric find-model (space-name model-name))
 

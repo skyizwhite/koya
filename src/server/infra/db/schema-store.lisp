@@ -200,12 +200,12 @@
        (when (dropped-history-p change) (drop-model-history space-name (getf change :model))))
       (:change-kind (drop-model-contents space-name (getf change :model))))))
 
-(defmethod save-schema (space-name schema changes &key (by ""))
+(defmethod save-schema (space-name schema changes &key (by "") (via ""))
   (with-db-transaction
     (progn
       (forget-schema space-name)
       (apply-changes space-name changes)
-      (record-deploy space-name changes :by by)
+      (record-deploy space-name changes :by by :via via)
       (exec "UPDATE spaces SET webhooks = ?, custom_fields = ? WHERE name = ?"
             (to-json (map 'vector #'webhook->jobject (schema-webhooks schema)))
             (to-json (map 'vector #'custom-field->jobject (schema-custom-fields schema)))

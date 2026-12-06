@@ -2,14 +2,30 @@
   (:use #:cl)
   (:export #:deploy #:make-deploy
            #:deploy-id #:deploy-space #:deploy-changes #:deploy-change-count
-           #:deploy-destructive #:deploy-by #:deploy-created-at
+           #:deploy-destructive #:deploy-by #:deploy-via #:deploy-created-at
+           #:+imported+ #:duplicated-from #:deploy-imported-p #:deploy-duplicated-from
            #:change #:make-change
            #:change-op #:change-destructive #:change-description
            #:changes-by-served-model))
 (in-package #:koya-server/domain/deploy)
 
 (defstruct deploy
-  id space changes change-count destructive by created-at)
+  id space changes change-count destructive by (via "") created-at)
+
+(defparameter +imported+ "import")
+
+(defparameter +duplicate-prefix+ "duplicate:")
+
+(defun duplicated-from (source)
+  (format nil "~a~a" +duplicate-prefix+ source))
+
+(defun deploy-imported-p (deploy)
+  (string= (deploy-via deploy) +imported+))
+
+(defun deploy-duplicated-from (deploy)
+  (let ((via (deploy-via deploy)))
+    (when (eql 0 (search +duplicate-prefix+ via))
+      (subseq via (length +duplicate-prefix+)))))
 
 (defstruct change
   op destructive description)

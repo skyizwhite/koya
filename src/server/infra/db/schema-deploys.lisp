@@ -30,18 +30,20 @@
                :change-count (col row "change_count")
                :destructive (plusp (or (col row "destructive") 0))
                :by (col row "deployed_by")
+               :via (col row "deployed_via")
                :created-at (col row "created_at")))
 
-(defun record-deploy (space changes &key (by ""))
+(defun record-deploy (space changes &key (by "") (via ""))
   (when changes
     (let ((id (make-ulid)))
-      (exec "INSERT INTO schema_deploys (id, space, changes, change_count, destructive, deployed_by, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?)"
+      (exec "INSERT INTO schema_deploys (id, space, changes, change_count, destructive, deployed_by, deployed_via, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
             id space
             (to-json (map 'vector #'change->jobject changes))
             (length changes)
             (if (some #'destructive-change-p changes) 1 0)
             (or by "")
+            (or via "")
             (now-iso))
       (exec "DELETE FROM schema_deploys
               WHERE space = ?
