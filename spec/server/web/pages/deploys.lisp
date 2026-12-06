@@ -3,7 +3,7 @@
   (:import-from #:koya-server/usecases/ports/deploys #:list-deploys)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-spec/server/web/pages/support
-                #:replaced-url #:post-login #:*secret* #:*cookie* #:request #:call-action #:setup-pages #:log-in)
+                #:replaced-url #:count-matches #:post-login #:*secret* #:*cookie* #:request #:call-action #:setup-pages #:log-in)
   (:import-from #:koya-server/web/pages/s/<space>/deploys #:browse-deploys)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/spaces #:delete-space)
@@ -16,6 +16,11 @@
 (in-package #:koya-spec/server/web/pages/deploys)
 
 (setup (setup-pages) (log-in))
+
+(defun summary-of (body opened)
+  (let* ((at (search opened body))
+         (start (search "<summary" body :from-end t :end2 at)))
+    (subseq body start (search "</summary>" body :start2 start))))
 
 (teardown (disconnect-db))
 
@@ -42,11 +47,18 @@
                  "a change that takes stored content away is red")
              (ok (search "<div class=\"text-muted\">~ post.title options tightened (required none -&gt; true)" body)
                  "and a tightened option, which the server checks against what is stored, says which option moved"))
-           (testing "and each deploy says how much it changed, by whom, and whether it was destructive"
-             (ok (search "3 changes" body))
-             (ok (search "2 changes" body))
-             (ok (search "(management key: ci)" body) "a stored key:ci is read out in words")
-             (ok (search "destructive" body))))
+           (testing "each deploy is a row that opens on its changes"
+             (ok (= 2 (count-matches "<details" body)) "one row a deploy, closed")
+             (ng (search "<details open" body))
+             (ok (search "text-danger\">destructive</span>" (summary-of body ">2 changes</span></p>"))
+                 "the row of a destructive deploy says so before it is opened")
+             (ng (search "destructive" (summary-of body ">3 changes</span>")) "and a row that took nothing away does not"))
+           (testing "and an opened row says how much it changed and by whom"
+             (ok (search ">2 changes</span></p>" body) "a deploy that named nobody says only how much")
+             (ok (search ">3 changes</span><span>by key (ci)</span></p>" body)
+                 "how much and by whom are apart, so a narrow row breaks between them, and a stored key:ci is read out in words")
+             (ng (search "management" (subseq body (search "id=\"deploys\"" body)))
+                 "a key needs no more name than that: only a management key deploys")))
          (testing "a deploy with no key behind it was the owner's"
            (replace-schema "deployed"
                         (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required t)
@@ -54,9 +66,7 @@
                         :by "owner")
            (multiple-value-bind (status body) (request :get "/s/deployed/deploys")
              (ok (= status 200))
-             (ok (search "· owner" body) "and is named as such, with nothing around it")
-             (ok (search "text-danger\">destructive</span></span>" body)
-                 "while a deploy that named nobody ends after the badge, with no separator left hanging")))
+             (ok (search ">1 change</span><span>by owner</span></p>" body) "and is named as such")))
          (multiple-value-bind (status body) (request :get "/s/deployed")
            (ok (= status 200))
            (ok (search "/s/deployed/deploys" body) "the space page links to it")

@@ -14,6 +14,7 @@
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager)
+  (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:action-refusal)
   (:export #:@get #:browse-deploys))
 (in-package #:koya-server/web/pages/s/<space>/deploys)
@@ -35,16 +36,20 @@
 
 (defcomp ~deploy (&key deploy)
   (hsx
-   (li :class "px-4 py-3"
-     (div :class "mb-2 flex flex-wrap items-center justify-between gap-2 text-sm"
-       (span :class "flex items-center gap-2"
-         (span :class "font-medium" (format nil "~a change~:p" (deploy-change-count deploy)))
-         (when (deploy-destructive deploy)
-           (hsx (span :class "badge bg-danger/10 text-danger" "destructive")))
-         (unless (blank-p (deployed-by deploy))
-           (hsx (span :class "text-muted" (format nil "· ~a" (deployed-by deploy))))))
-       (span :class "shrink-0 whitespace-nowrap text-muted" (short-time (deploy-created-at deploy))))
-     (~diff :changes (deploy-changes deploy)))))
+   (li
+     (details :class "group"
+       (summary :class "row-toggle flex cursor-pointer items-center gap-2 px-4 py-3 text-sm hover:bg-base"
+         (span :class "shrink-0 text-muted transition-transform group-open:rotate-90" (~icon :name :next))
+         (span :class "min-w-0 flex-1 *:my-0.5 *:mr-2 *:inline-block *:align-middle"
+           (span :class "whitespace-nowrap text-muted" (short-time (deploy-created-at deploy)))
+           (when (deploy-destructive deploy)
+             (hsx (span :class "badge bg-danger/10 text-danger" "destructive")))))
+       (div :class "border-t border-line px-4 py-3"
+         (p :class "mb-2 text-sm font-medium *:mr-1 *:inline-block"
+           (span (format nil "~a change~:p" (deploy-change-count deploy)))
+           (unless (blank-p (deployed-by deploy))
+             (hsx (span (format nil "by ~a" (deployed-by deploy))))))
+         (~diff :changes (deploy-changes deploy)))))))
 
 (defcomp ~deploys (&key space page)
   (let* ((pages (last-page (count-deploys space)))
