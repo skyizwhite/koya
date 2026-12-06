@@ -67,6 +67,17 @@
            (multiple-value-bind (status body) (request :get "/s/deployed/deploys")
              (ok (= status 200))
              (ok (search ">1 change</span><span>by owner</span></p>" body) "and is named as such")))
+         (testing "a deploy that came with an import or a copy says so beside who made it"
+           (replace-schema "deployed"
+                           (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required t)))))
+                           :by "owner" :via "import")
+           (replace-schema "deployed"
+                           (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required t)
+                                                                                     (make-field :lede :text)))))
+                           :by "owner" :via "duplicate:website")
+           (let ((body (nth-value 1 (request :get "/s/deployed/deploys"))))
+             (ok (search ">by owner (imported)</span>" body))
+             (ok (search ">by owner (duplicated from website)</span>" body))))
          (multiple-value-bind (status body) (request :get "/s/deployed")
            (ok (= status 200))
            (ok (search "/s/deployed/deploys" body) "the space page links to it")

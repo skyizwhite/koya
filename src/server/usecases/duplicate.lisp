@@ -2,6 +2,7 @@
   (:use #:cl)
   (:import-from #:koya-server/domain/errors #:fail #:conflict)
   (:import-from #:koya-server/domain/key #:new-webhook-secret)
+  (:import-from #:koya-server/domain/deploy #:duplicated-from)
   (:import-from #:koya-server/domain/content
                 #:make-content #:content-id #:content-model #:content-status
                 #:content-published #:content-draft #:content-draft-key
@@ -102,7 +103,7 @@
          (check-free space)
          (let ((schema (load-schema source)))
            (insert-space space (new-webhook-secret))
-           (replace-schema space schema)
+           (replace-schema space schema :via (duplicated-from source))
            (when sync (set-space-origin space source))
            (copy-contents source space schema moves)))))
     (log-info :koya.spaces "space ~a duplicated as ~a~:[~; to sync from it~]" source space sync)

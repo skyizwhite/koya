@@ -31,6 +31,7 @@
                 #:media-id #:media-space #:media-filename #:media-mime #:media-size #:media-width
                 #:media-height #:media-alt #:media-created-at #:media-id-p #:+max-upload-bytes+)
   (:import-from #:koya-server/domain/image #:sniff-image #:image-extension)
+  (:import-from #:koya-server/domain/deploy #:+imported+)
   (:import-from #:koya-server/domain/key
                 #:key-id #:key-hash #:key-label #:key-created-at #:new-webhook-secret)
   (:import-from #:koya-core/schema
@@ -289,7 +290,7 @@
            (with-transaction
              (check-target space)
              (unless (find-space space) (insert-space space (new-webhook-secret)))
-             (replace-schema space schema :by by)
+             (replace-schema space schema :by by :via +imported+)
              (when secret (set-webhook-secret space secret))
              (unless (and (every (lambda (k) (apply #'insert-delivery-key space k)) delivery-keys)
                           (every (lambda (k) (apply #'insert-management-key space k)) management-keys))

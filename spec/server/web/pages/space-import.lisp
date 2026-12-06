@@ -28,7 +28,7 @@
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:make-custom-field #:model-field #:model-fields #:field-type #:field-option #:model-history-p)
   (:import-from #:org.shirakumo.zippy #:zip-file #:zip-entry #:compress-zip)
   (:import-from #:koya-core/ulid #:make-ulid)
-  (:import-from #:koya-server/domain/deploy #:deploy-by)
+  (:import-from #:koya-server/domain/deploy #:deploy-by #:deploy-via)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-revisions #:count-revisions #:insert-content #:record-revision)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
@@ -194,7 +194,8 @@
           (ok (string= (media-alt copy) "A cover"))
           (ok (equalp (alexandria:read-file-into-byte-vector (media-file-path (media-space copy) (media-id copy) (media-mime copy))) (png-bytes 4 5)))))
       (testing "the import is in the deploy log, named for whoever made it"
-        (ok (equal (mapcar #'deploy-by (list-deploys "archive")) '("owner"))))
+        (ok (equal (mapcar #'deploy-by (list-deploys "archive")) '("owner")))
+        (ok (equal (mapcar #'deploy-via (list-deploys "archive")) '("import")) "and as an import"))
       (testing "a space that has models is not imported into"
         (multiple-value-bind (status location) (import-archive octets)
           (ok (= status 200))

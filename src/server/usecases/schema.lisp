@@ -203,9 +203,9 @@
     (:remove-field (eq (getf change :from) :slug))
     (:change-field-type (or (eq (getf change :from) :slug) (eq (getf change :to) :slug)))))
 
-(defun store-schema (space schema changes by)
+(defun store-schema (space schema changes by &optional (via ""))
   (with-transaction
-    (save-schema space schema changes :by by)
+    (save-schema space schema changes :by by :via via)
     (let ((models (remove-duplicates (mapcar (lambda (change) (getf change :model))
                                              (remove-if-not #'slug-change-p changes))
                                      :test #'equal)))
@@ -217,9 +217,9 @@
                 (dolist (content (model-contents space name))
                   (apply #'update-content content (content-slugs model content)))))))))))
 
-(defun replace-schema (space schema &key (by *actor*))
+(defun replace-schema (space schema &key (by *actor*) (via ""))
   (let ((changes (changes-of space schema)))
-    (store-schema space schema changes by)
+    (store-schema space schema changes by via)
     changes))
 
 (defun notify-deploy (space before changes)

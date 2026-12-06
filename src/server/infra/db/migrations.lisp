@@ -255,7 +255,9 @@
      "INSERT INTO media_by_space (id, space, filename, mime, size, width, height, alt, created_at)
         SELECT id, space, filename, mime, size, width, height, alt, created_at FROM media"
      "DROP TABLE media"
-     "ALTER TABLE media_by_space RENAME TO media")))
+     "ALTER TABLE media_by_space RENAME TO media")
+    (22
+     "ALTER TABLE schema_deploys ADD COLUMN deployed_via TEXT NOT NULL DEFAULT ''")))
 
 (defun drop-slug-options ()
   (dolist (row (fetch "SELECT space, name, definition FROM models"))

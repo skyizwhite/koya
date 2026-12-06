@@ -62,7 +62,7 @@ CREATE TABLE schema_deploys (
   change_count INTEGER NOT NULL,
   destructive INTEGER NOT NULL,
   deployed_by TEXT NOT NULL DEFAULT '',
-  created_at TEXT NOT NULL);
+  created_at TEXT NOT NULL, deployed_via TEXT NOT NULL DEFAULT '');
 CREATE INDEX schema_deploys_by_space ON schema_deploys (space, id DESC);
 CREATE TABLE schema_version (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL);
 CREATE TABLE sessions (
