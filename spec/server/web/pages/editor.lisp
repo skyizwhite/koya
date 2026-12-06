@@ -24,6 +24,7 @@
   (:import-from #:access #:access #:accesses)
   (:import-from #:koya-server/usecases/ports/media #:insert-media #:delete-media)
   (:import-from #:koya-server/usecases/contents #:create #:update-draft)
+  (:import-from #:koya-server/usecases/actor #:*actor*)
   (:import-from #:koya-server/domain/content #:content-updated-at)
   (:import-from #:koya-spec/server/reads #:reads-of)
   (:import-from #:koya-core/data #:data-equal)
@@ -568,6 +569,18 @@
         (ng (search "Draft saved" body) "the published versions alone")
         (ok (string= (replaced-url headers) (format nil "~a?view=published" path)))))
     (ok (= 404 (call-action :get (browse-history :space "website" :model "blog" :id "nope"))))))
+
+(deftest a-history-names-who-wrote-each-version
+  (exec "DELETE FROM contents")
+  (let ((id (new-blog '(("action" . "save") ("f-title" . "Once"))))
+        (model (nth-value 1 (resolve-model "website" "blog"))))
+    (let ((*actor* "key:ci")) (update-draft "website" model id (list :title "Twice")))
+    (let ((*actor* "key:")) (update-draft "website" model id (list :title "Thrice")))
+    (let ((body (nth-value 1 (request :get (format nil "/s/website/m/blog/~a/history" id)))))
+      (ok (search ">· owner</span>" body) "the owner is named as such")
+      (ok (search ">· key (ci)</span>" body) "a key by its label, as a key: only a management key writes")
+      (ok (search ">· key</span>" body) "and a key with no label as a key alone")
+      (ng (search "management" body)))))
 
 (deftest a-history-is-cleared-in-place
   (exec "DELETE FROM contents")

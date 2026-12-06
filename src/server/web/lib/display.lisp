@@ -15,5 +15,5 @@
   (let ((by (or by "")))
     (multiple-value-bind (label keyp) (actor-key-label by)
       (cond ((not keyp) by)
-            ((blank-p label) "(management key)")
-            (t (format nil "(management key: ~a)" label))))))
+            ((blank-p label) "key")
+            (t (format nil "key (~a)" label))))))
