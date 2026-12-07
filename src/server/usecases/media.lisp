@@ -13,6 +13,7 @@
   (:import-from #:koya-server/domain/references #:media-fields #:mentioned-ids #:referrers)
   (:import-from #:koya-server/usecases/ports/spaces #:load-schema)
   (:import-from #:koya-server/usecases/ports/contents #:contents-mentioning #:space-contents)
+  (:import-from #:koya-server/usecases/ports/store #:with-transaction)
   (:import-from #:koya-server/domain/id #:new-id)
   (:export #:store-upload
            #:store-uploads
@@ -57,7 +58,7 @@
     (unless mime (fail 'rejected "Only PNG, JPEG, GIF and WebP images are accepted" :code "unsupported_type"))
     (let ((bytes (strip-metadata bytes mime)))
       (loop :for id := (new-id)
-            :when (write-media-file space id mime bytes :new t)
+            :when (write-media-file space id mime bytes)
               :do (let ((media nil))
                     (unwind-protect
                          (setf media (insert-media space id :filename (safe-filename filename) :mime mime
@@ -80,28 +81,30 @@
   (delete-media-file (media-space media) (media-id media) (media-mime media)))
 
 (defun remove-media (media)
-  (remove-unused media (length (media-references (media-space media) (media-id media)))))
+  (with-transaction
+    (remove-unused media (length (media-references (media-space media) (media-id media))))))
 
 (defun remove-each (space ids)
   (handler-case
-      (let* ((found (find-media-by-ids space ids))
-             (counts (media-reference-counts space (loop :for id :being :the :hash-keys :of found :collect id)))
-             (done 0) (failed 0) (message nil))
-        (dolist (id ids (values done failed message))
-          (handler-case
-              (let ((media (gethash id found)))
-                (cond ((null media)
-                       (incf failed)
-                       (unless message (setf message "one was gone already")))
-                      (t (remhash id found)
-                         (remove-unused media (gethash id counts))
-                         (incf done))))
-            (koya-error (e)
-              (incf failed)
-              (unless message (setf message (koya-error-message e))))
-            (error (e)
-              (incf failed)
-              (unless message (setf message (princ-to-string e)))))))
+      (with-transaction
+        (let* ((found (find-media-by-ids space ids))
+               (counts (media-reference-counts space (loop :for id :being :the :hash-keys :of found :collect id)))
+               (done 0) (failed 0) (message nil))
+          (dolist (id ids (values done failed message))
+            (handler-case
+                (let ((media (gethash id found)))
+                  (cond ((null media)
+                         (incf failed)
+                         (unless message (setf message "one was gone already")))
+                        (t (remhash id found)
+                           (with-transaction (remove-unused media (gethash id counts)))
+                           (incf done))))
+              (koya-error (e)
+                (incf failed)
+                (unless message (setf message (koya-error-message e))))
+              (error (e)
+                (incf failed)
+                (unless message (setf message (princ-to-string e))))))))
     (error (e) (values 0 (length ids) (princ-to-string e)))))
 
 (defun remove-space-media (space)

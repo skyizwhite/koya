@@ -10,8 +10,8 @@
   (:import-from #:koya-server/domain/content #:content-id)
   (:import-from #:koya-server/usecases/ports/media
                 #:find-media #:list-media #:count-media #:update-media #:media-file-path
-                #:insert-media #:write-media-file #:delete-media-file #:find-media-by-ids)
-  (:import-from #:koya-server/usecases/ports/contents #:space-contents)
+                #:insert-media #:write-media-file #:delete-media #:delete-media-file #:find-media-by-ids)
+  (:import-from #:koya-server/usecases/ports/contents #:space-contents #:contents-mentioning)
   (:import-from #:koya-server/domain/image #:sniff-image)
   (:import-from #:koya-spec/server/domain/image #:jpeg #:octets)
   (:import-from #:koya-server/usecases/media
@@ -314,8 +314,21 @@
            (ok (= failed 1))
            (ok (= done 1) "the one after it still goes")
            (ok (stringp message))
+           (ok (find-media "website" (media-id stuck)) "the one whose file would not go keeps its row")
            (ok (null (find-media "website" (media-id free)))))
       (uiop:delete-directory-tree (uiop:ensure-directory-pathname path) :validate t))))
+
+(deftest removing-a-media-whose-file-will-not-go-keeps-it
+  (let* ((stuck (store-upload "website" (png-bytes) :filename "stuck.png"))
+         (path (media-path stuck)))
+    (delete-file path)
+    (ensure-directories-exist (merge-pathnames "inside/" (uiop:ensure-directory-pathname path)))
+    (unwind-protect
+         (progn
+           (ok (handler-case (progn (remove-media stuck) nil) (error () t)) "the removal fails")
+           (ok (find-media "website" (media-id stuck)) "and the media keeps its row"))
+      (uiop:delete-directory-tree (uiop:ensure-directory-pathname path) :validate t)
+      (delete-media "website" (media-id stuck)))))
 
 (deftest removing-a-space-takes-its-rows-and-files
   (create-space "gone")
@@ -336,3 +349,43 @@
            (ok (= (gethash (media-id a) (media-reference-counts "website" (list (media-id a)))) 1) "and the library counts it")
            (ok (equal "in_use" (handler-case (progn (remove-media b) nil) (conflict (e) (koya-error-code e))))))
       (exec "DELETE FROM contents"))))
+
+(defun saved-while-counting (media remove)
+  (let* ((saved nil)
+         (thread nil)
+         (seen :unread)
+         (save (lambda ()
+                 (unless thread
+                   (setf thread (bt2:make-thread
+                                 (lambda ()
+                                   (create "website" (find-model "website" "blog")
+                                           (list :title "late" :cover (media-id media)))
+                                   (setf saved t))))
+                   (loop :repeat 100 :until saved :do (sleep 0.01))
+                   (setf seen saved))))
+         (mentioning (defmethod contents-mentioning :around (space needle &key exclude-id)
+                       (declare (ignore space needle exclude-id))
+                       (funcall save)
+                       (call-next-method)))
+         (listing (defmethod space-contents :around ((space string))
+                    (declare (ignore space))
+                    (funcall save)
+                    (call-next-method))))
+    (unwind-protect (funcall remove)
+      (remove-method #'contents-mentioning mentioning)
+      (remove-method #'space-contents listing)
+      (when thread (bt2:join-thread thread)))
+    seen))
+
+(deftest a-save-waits-while-a-removal-counts-the-uses
+  (unwind-protect
+       (progn
+         (let ((media (store-upload "website" (png-bytes) :filename "alone.png")))
+           (ok (null (saved-while-counting media (lambda () (remove-media media))))
+               "a save that comes while a media's uses are counted is made after it is removed, not between")
+           (ok (null (find-media "website" (media-id media)))))
+         (let ((media (store-upload "website" (png-bytes) :filename "selected.png")))
+           (ok (null (saved-while-counting media (lambda () (remove-each "website" (list (media-id media))))))
+               "and so while a selection's uses are counted")
+           (ok (null (find-media "website" (media-id media))))))
+    (exec "DELETE FROM contents")))
