@@ -257,7 +257,10 @@
      "DROP TABLE media"
      "ALTER TABLE media_by_space RENAME TO media")
     (22
-     "ALTER TABLE schema_deploys ADD COLUMN deployed_via TEXT NOT NULL DEFAULT ''")))
+     "ALTER TABLE schema_deploys ADD COLUMN deployed_via TEXT NOT NULL DEFAULT ''")
+    (23
+     "DELETE FROM sessions"
+     "ALTER TABLE sessions ADD COLUMN ends_at TEXT NOT NULL DEFAULT ''")))
 
 (defun drop-slug-options ()
   (dolist (row (fetch "SELECT space, name, definition FROM models"))
