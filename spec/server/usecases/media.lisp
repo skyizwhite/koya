@@ -10,7 +10,7 @@
   (:import-from #:koya-server/domain/content #:content-id)
   (:import-from #:koya-server/usecases/ports/media
                 #:find-media #:list-media #:count-media #:update-media #:media-file-path
-                #:insert-media #:write-media-file #:delete-media-file #:find-media-by-ids)
+                #:insert-media #:write-media-file #:delete-media #:delete-media-file #:find-media-by-ids)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents #:contents-mentioning)
   (:import-from #:koya-server/domain/image #:sniff-image)
   (:import-from #:koya-spec/server/domain/image #:jpeg #:octets)
@@ -317,6 +317,18 @@
            (ok (find-media "website" (media-id stuck)) "the one whose file would not go keeps its row")
            (ok (null (find-media "website" (media-id free)))))
       (uiop:delete-directory-tree (uiop:ensure-directory-pathname path) :validate t))))
+
+(deftest removing-a-media-whose-file-will-not-go-keeps-it
+  (let* ((stuck (store-upload "website" (png-bytes) :filename "stuck.png"))
+         (path (media-path stuck)))
+    (delete-file path)
+    (ensure-directories-exist (merge-pathnames "inside/" (uiop:ensure-directory-pathname path)))
+    (unwind-protect
+         (progn
+           (ok (handler-case (progn (remove-media stuck) nil) (error () t)) "the removal fails")
+           (ok (find-media "website" (media-id stuck)) "and the media keeps its row"))
+      (uiop:delete-directory-tree (uiop:ensure-directory-pathname path) :validate t)
+      (delete-media "website" (media-id stuck)))))
 
 (deftest removing-a-space-takes-its-rows-and-files
   (create-space "gone")
