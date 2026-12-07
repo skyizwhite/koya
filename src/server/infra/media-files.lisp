@@ -8,7 +8,6 @@
                 #:random-data #:byte-array-to-hex-string)
   (:import-from #:alexandria
                 #:read-file-into-byte-vector)
-  (:import-from #:sb-posix)
   (:import-from #:koya-server/usecases/ports/media
                 #:media-file-path #:media-file-exists-p #:write-media-file #:copy-media-file #:delete-media-file
                 #:delete-space-media-files))
@@ -23,15 +22,28 @@
 (defmethod media-file-exists-p (space id mime)
   (and (probe-file (media-file-path space id mime)) t))
 
+(defun fail-call (call path errno)
+  (error "could not ~a ~a: ~a" call path (sb-int:strerror errno)))
+
+(defun fsync (fd path)
+  (unless (zerop (sb-alien:alien-funcall (sb-alien:extern-alien "fsync" (function sb-alien:int sb-alien:int)) fd))
+    (fail-call "sync" path (sb-alien:get-errno))))
+
 (defun sync-directory (directory)
-  (let ((fd (sb-posix:open (uiop:native-namestring directory) sb-posix:o-rdonly)))
-    (unwind-protect (sb-posix:fsync fd)
-      (sb-posix:close fd))))
+  (let ((path (uiop:native-namestring directory)))
+    (multiple-value-bind (fd errno) (sb-unix:unix-open path sb-unix:o_rdonly 0)
+      (unless fd (fail-call "open" path errno))
+      (unwind-protect (fsync fd path)
+        (sb-unix:unix-close fd)))))
 
 (defun place (from to)
-  (handler-case (progn (sb-posix:link (uiop:native-namestring from) (uiop:native-namestring to)) t)
-    (sb-posix:syscall-error (e)
-      (if (= (sb-posix:syscall-errno e) sb-posix:eexist) nil (error e)))))
+  (let ((from (uiop:native-namestring from))
+        (to (uiop:native-namestring to)))
+    (or (zerop (sb-alien:alien-funcall
+                (sb-alien:extern-alien "link" (function sb-alien:int sb-alien:c-string sb-alien:c-string))
+                from to))
+        (let ((errno (sb-alien:get-errno)))
+          (if (= errno sb-unix:eexist) nil (fail-call "link" to errno))))))
 
 (defmethod write-media-file (space id mime bytes)
   (let* ((path (media-file-path space id mime))
@@ -43,7 +55,7 @@
            (with-open-file (out temporary :direction :output :element-type '(unsigned-byte 8) :if-exists :error)
              (write-sequence bytes out)
              (finish-output out)
-             (sb-posix:fsync out))
+             (fsync (sb-sys:fd-stream-fd out) (uiop:native-namestring temporary)))
            (when (place temporary path)
              (sync-directory (uiop:pathname-directory-pathname path))
              t))
