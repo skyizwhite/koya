@@ -118,7 +118,7 @@
   (migrated-to 22)
   (exec "INSERT INTO sessions (id, data, expires_at) VALUES ('kept', '{}', ?)" (iso-from-now 3600))
   (ok (equal (migrate) '(23)))
-  (ok (zerop (session-count)) "the owner logs in again, and the session that makes ends in thirty days")
+  (ok (zerop (session-count)) "every session is ended, so the owner logs in again")
   (migrated-fully))
 
 (deftest a-media-id-becomes-its-space-s-own
