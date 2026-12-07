@@ -259,8 +259,8 @@
     (22
      "ALTER TABLE schema_deploys ADD COLUMN deployed_via TEXT NOT NULL DEFAULT ''")
     (23
-     "ALTER TABLE sessions ADD COLUMN ends_at TEXT NOT NULL DEFAULT ''"
-     "UPDATE sessions SET ends_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '+30 days')")))
+     "DELETE FROM sessions"
+     "ALTER TABLE sessions ADD COLUMN ends_at TEXT NOT NULL DEFAULT ''")))
 
 (defun drop-slug-options ()
   (dolist (row (fetch "SELECT space, name, definition FROM models"))

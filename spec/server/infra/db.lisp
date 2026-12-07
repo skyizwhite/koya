@@ -114,15 +114,11 @@
   (ok (= (current-version) 99) "and nothing is written to it")
   (migrated-fully))
 
-(deftest a-session-kept-before-sessions-ended-gets-thirty-days
+(deftest a-session-kept-before-sessions-ended-is-ended
   (migrated-to 22)
-  (let ((expires (iso-from-now 3600)))
-    (exec "INSERT INTO sessions (id, data, expires_at) VALUES ('kept', '{}', ?)" expires)
-    (ok (equal (migrate) '(23)))
-    (let ((row (fetch-one "SELECT expires_at, ends_at FROM sessions WHERE id = 'kept'")))
-      (ok (string= (col row "expires_at") expires) "it stays open as it was")
-    (ok (string> (col row "ends_at") (iso-from-now (- (* 30 24 3600) 60))) "and ends thirty days after the upgrade")
-      (ok (string< (col row "ends_at") (iso-from-now (+ (* 30 24 3600) 60))))))
+  (exec "INSERT INTO sessions (id, data, expires_at) VALUES ('kept', '{}', ?)" (iso-from-now 3600))
+  (ok (equal (migrate) '(23)))
+  (ok (zerop (session-count)) "the owner logs in again, and the session that makes ends in thirty days")
   (migrated-fully))
 
 (deftest a-media-id-becomes-its-space-s-own
