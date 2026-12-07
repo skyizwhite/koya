@@ -220,8 +220,7 @@
 
 (defun write-media-files (space archive media written)
   (dolist (m media)
-    (unless (write-media-file space (getf m :id) (getf m :mime) (archive-entry-bytes archive (getf m :entry) +max-upload-bytes+)
-                              :new t)
+    (unless (write-media-file space (getf m :id) (getf m :mime) (archive-entry-bytes archive (getf m :entry) +max-upload-bytes+))
       (fail "The file of media ~a is already in the media library" (getf m :id)))
     (push m (car written))))
 

@@ -36,7 +36,7 @@
 
 (defgeneric media-file-exists-p (space id mime))
 
-(defgeneric write-media-file (space id mime bytes &key new))
+(defgeneric write-media-file (space id mime bytes))
 
 (defgeneric copy-media-file (space id mime to-space to-id))
 
