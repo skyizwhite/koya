@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/domain/key #:key-id)
   (:import-from #:koya-spec/server/web/pages/support
-                #:acting #:request #:request-url #:call-action #:setup-pages #:log-in #:count-ids)
+                #:submitting #:request #:request-url #:call-action #:setup-pages #:log-in #:count-ids)
   (:import-from #:koya-server/web/pages/s/<space>/keys #:create-key #:delete-key #:rotate-secret)
   (:import-from #:koya-server/usecases/keys #:list-delivery-keys #:list-management-keys
                 #:create-delivery-key #:create-management-key)
@@ -42,8 +42,8 @@
   (testing "the page's forms call the actions"
     (multiple-value-bind (status body) (request :get "/s/website/keys")
       (ok (= status 200))
-      (ok (search (acting "n-on-submit.prevent" (create-key :space "website" :kind "delivery") "$post(action, e)") body))
-      (ok (search (acting "n-on-submit.prevent" (rotate-secret :space "website") "confirm(confirmText) && $post(action, e)"
+      (ok (search (submitting (create-key :space "website" :kind "delivery") "$submit(e)") body))
+      (ok (search (submitting (rotate-secret :space "website") "confirm(confirmText) && $submit(e)"
                           :confirm "Rotate the webhook secret? Receivers checking the old one start refusing.")
                   body)
           "rotating asks first, and so does deleting a key")))
@@ -58,8 +58,8 @@
     (ok (= (length (list-delivery-keys "website")) 1)))
   (testing "deleting answers the section and a toast out of band"
     (let ((id (key-id (first (list-delivery-keys "website")))))
-      (ok (search (acting "n-on-submit.prevent" (delete-key :space "website" :kind "delivery")
-                          "confirm(confirmText) && $post(action, e)"
+      (ok (search (submitting (delete-key :space "website" :kind "delivery")
+                          "confirm(confirmText) && $submit(e)"
                           :confirm "Delete this key? Whatever uses it stops working.")
                   (nth-value 1 (request :get "/s/website/keys")))
           "a key's form asks before it posts")

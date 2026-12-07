@@ -37,14 +37,14 @@
 
 (defcomp ~disable-form (&key error)
   (hsx (form :id "two-factor-disable" :class "space-y-3"
-             :data-action (remove-two-factor) :n-on-submit.prevent "$post(action, e)"
+             :method "post" :action (remove-two-factor) :n-on-submit.prevent "$submit(e)"
          (~card-error :message error)
          (~code-input :label "Enter a current code to turn it off")
          (button :type "submit" :class "btn btn-danger" (~icon :name :close) "Disable two-factor login"))))
 
 (defcomp ~enable-form (&key error)
   (hsx (form :id "two-factor-enable" :class "space-y-3"
-             :data-action (confirm-two-factor) :n-on-submit.prevent "$post(action, e)"
+             :method "post" :action (confirm-two-factor) :n-on-submit.prevent "$submit(e)"
          (~card-error :message error)
          (~code-input :label "Code shown by the app")
          (div :class "flex gap-2"
@@ -79,7 +79,7 @@
        (t
         (hsx (<>
                (p :class "mb-4 text-sm" (span :class "badge bg-line text-muted" "Disabled"))
-               (form :data-action (begin-two-factor) :n-on-submit.prevent "$post(action, e)"
+               (form :method "post" :action (begin-two-factor) :n-on-submit.prevent "$submit(e)"
                  (button :type "submit" :class "btn btn-primary" (~icon :name :shield) "Set up two-factor login")))))))))
 
 (defcomp ~time-zone ()
@@ -91,7 +91,7 @@
        "Stored values and the delivery API stay UTC.")
      (~card-error :id "time-zone-error")
      (form :class "flex flex-wrap items-end gap-3"
-           :data-action (set-timezone) :n-on-submit.prevent "$post(action, e)"
+           :method "post" :action (set-timezone) :n-on-submit.prevent "$submit(e)"
        (div
          (label :for "timezone" :class "label" "IANA name")
          (input :type "text" :id "timezone" :name "timezone" :list "timezones" :required t :autocomplete "off"
@@ -108,7 +108,7 @@
      (p :class "mb-4 text-sm text-muted"
        "End every session but this one, such as a browser you are no longer at. "
        "Turning two-factor login on or off does the same, and a new owner secret ends them all.")
-     (form :data-action (log-out-other-sessions) :n-on-submit.prevent "$post(action, e)"
+     (form :method "post" :action (log-out-other-sessions) :n-on-submit.prevent "$submit(e)"
        (button :type "submit" :class "btn btn-danger" (~icon :name :logout) "Log out other sessions")))))
 
 (defcomp ~settings-page (&key pending)

@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/web/pages/media
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:acting #:bound #:replaced-url #:searching #:revealing #:escaped #:count-matches #:post-login #:edit #:*secret* #:*cookie* #:blog-model #:request
+                #:submitting #:bound #:replaced-url #:searching #:revealing #:escaped #:count-matches #:post-login #:edit #:*secret* #:*cookie* #:blog-model #:request
                 #:request-url #:call-action #:setup-pages #:log-in)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/contents #:list-contents)
@@ -103,8 +103,8 @@
       (let ((body (nth-value 1 (request :get "/s/website/media"))))
         (ok (search (searching (browse-media :space "website")) body)
             "the box searches as the typing stops")
-        (ok (cl-ppcre:scan (format nil "data-action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
-                                   (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $post(action, e)")))
+        (ok (cl-ppcre:scan (format nil "method=\"post\" action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
+                                   (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $submit(e)")))
                            body)
             "a card deletes its file once it is asked")
         (ok (cl-ppcre:scan "class=\"block w-full cursor-zoom-in\" data-action=\"[^\"]+\" n-on-click=\"\\$get\\(action\\)\"" body)
@@ -190,10 +190,10 @@
               "the dialog is drawn for the file, and opens itself")
           (ok (search "4×4" body))
           (ok (search "value=\"\"" body) "with its alt text")
-          (ok (search (acting "n-on-submit.prevent" (save-alt :space "website" :id id) "$post(action, e)") body)
+          (ok (search (submitting (save-alt :space "website" :id id) "$submit(e)") body)
               "which its form posts")
-          (ok (cl-ppcre:scan (format nil "data-action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
-                                     (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $post(action, e)")))
+          (ok (cl-ppcre:scan (format nil "method=\"post\" action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
+                                     (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $submit(e)")))
                              body)
               "and a file is deleted from it once it is asked"))
         (multiple-value-bind (status body) (call-action :post (save-alt :space "website" :id id) :form '(("alt" . "New alt")))
@@ -237,7 +237,7 @@
             (ok (search "id=\"media-bulk\"" body))
             (ok (search (format nil "name=\"id\" value=\"~a\" form=\"media-bulk\"" a) body)
                 "the box posts to the form outside the card, because forms do not nest")
-            (ok (search "n-on-submit.prevent=\"confirm(confirmText) &amp;&amp; $post(action, { id: chosen })\"" body)
+            (ok (search "n-on-submit.prevent=\"confirm(confirmText) &amp;&amp; $submit(e)\"" body)
                 "which posts the selection")))
         (testing "deleting a selection deletes each file, and answers the search it was made from"
           (multiple-value-bind (status body headers)

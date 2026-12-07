@@ -27,7 +27,7 @@
 (defcomp ~sync-dialog (&key space origin)
   (hsx
    (dialog :id "sync-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :data-action (sync :space space) :n-on-submit.prevent "$post(action, e)"
+     (form :method "post" :action (sync :space space) :n-on-submit.prevent "$submit(e)"
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "Sync space")
          (button :type "button" :commandfor "sync-space" :command "close" :class "btn btn-icon" :aria-label "Close"

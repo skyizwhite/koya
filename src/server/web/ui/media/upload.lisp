@@ -17,7 +17,7 @@
 
 (defcomp ~upload-form (&key space redraw search hint class)
   (hsx
-   (form :n-scope "koya.uploader({ action, limit, limitMessage, redraw, search })" :n-on-change "upload(e.target)"
+   (form :method "post" :n-scope "koya.uploader({ action, limit, limitMessage, redraw, search })" :n-on-change "upload(e.target)"
          :data-action (upload-media :space space)
          :data-limit (princ-to-string +max-upload-bytes+)
          :data-limit-message (limit-message)

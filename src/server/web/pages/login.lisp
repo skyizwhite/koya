@@ -25,7 +25,7 @@
 (defcomp ~login-fields (&key error next)
   (hsx
    (form :id "login" :class "space-y-4"
-         :data-action (log-in) :n-on-submit.prevent "$post(action, e)"
+         :method "post" :action (log-in) :n-on-submit.prevent "$submit(e)"
      (when next (hsx (input :type "hidden" :name "next" :value next)))
      (div
        (label :for "username" :class "label" "Account")

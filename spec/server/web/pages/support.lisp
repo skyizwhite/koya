@@ -15,7 +15,7 @@
   (:import-from #:flexi-streams #:make-in-memory-input-stream)
   (:import-from #:quri #:url-encode-params)
   (:export #:*secret* #:*cookie* #:*set-cookie* #:blog-model #:request #:location #:request-url #:call-action #:edit #:moved-to #:post-login #:setup-pages #:log-in
-           #:asked-first #:count-ids #:replaced-url #:bound #:acting #:searching #:revealing #:escaped #:count-matches))
+           #:asked-first #:count-ids #:replaced-url #:bound #:acting #:submitting #:searching #:revealing #:escaped #:count-matches))
 (in-package #:koya-spec/server/web/pages/support)
 
 (defparameter *secret* "ui-secret-long-enough-to-log-in-with-it")
@@ -124,6 +124,10 @@
   (format nil "~a~@[ ~a~] ~a"
           (bound "data-action" url) (and confirm (bound "data-confirm-text" confirm)) (bound event code)))
 
+(defun submitting (url code &key confirm)
+  (format nil "method=\"post\" ~a~@[ ~a~] ~a"
+          (bound "action" url) (and confirm (bound "data-confirm-text" confirm)) (bound "n-on-submit.prevent" code)))
+
 (defun searching (url &key changes-only)
   (format nil "n-scope=\"koya.search()\" ~a ~a~@[ ~a~] ~a"
           (bound "data-action" url)
@@ -146,7 +150,7 @@
         :while start :count t))
 
 (defun asked-first (body dialog post)
-  (let* ((post (bound "data-action" post))
+  (let* ((post (bound "action" post))
          (start (search (format nil "<dialog id=\"~a\"" dialog) body))
          (end (and start (search "</dialog>" body :start2 start)))
          (at (search post body)))

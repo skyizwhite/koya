@@ -225,7 +225,7 @@
            (hsx (~empty-state (cond ((not (blank-p search-text)) "Nothing matches this search.")
                                     ((not (blank-p status)) "No contents with this status.")
                                     (t "No contents yet."))))
-           (hsx (form :n-scope "koya.bulk({ ids })" :data-ids (to-json (map 'vector #'content-id contents))
+           (hsx (form :method "post" :n-scope "koya.bulk({ ids })" :data-ids (to-json (map 'vector #'content-id contents))
                   (div :class "overflow-x-auto rounded-md border border-line bg-panel"
                     (table :class "w-full text-sm"
                       (thead (tr :class "border-b border-line text-left text-muted"
