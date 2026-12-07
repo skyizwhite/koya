@@ -92,9 +92,12 @@ the app rather than by calling handlers.
   or a flag as an argument of its own, as `koya.quill($el, { input })`. A
   scope whose state starts from its attributes keeps it under a name of its
   own, as the media field's `media`, since Nagi refuses a name that both give
-  the scope. An element's action URL is in `data-action`; another URL it
-  asks, or each of several with none above the others, is named by its role,
-  as the uploader's `redraw` and the importer's `begin`, `next` and `finish`.
+  the scope. Every form says its `method`. A form that sends its fields posts
+  to its `action` and is sent by `$submit(e)`, so that a browser without
+  JavaScript sends it to the same place and puts nothing typed in a URL.
+  Another element's action URL is in `data-action`; another URL it asks, or
+  each of several with none above the others, is named by its role, as the
+  uploader's `redraw` and the importer's `begin`, `next` and `finish`.
 - **A `defaction` is named by what it does**, as `delete-key`, without
   `-action`, and by another verb where that name is a use case its page
   imports, as `add-space` beside `create-space`.

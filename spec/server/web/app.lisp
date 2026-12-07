@@ -2,8 +2,9 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/web/ui/content/editor #:edit-content)
   (:import-from #:koya-server/web/ui/media/picker #:media-picker)
+  (:import-from #:koya-server/web/ui/content/reference-picker #:reference-picker)
   (:import-from #:koya-spec/server/web/pages/support
-                #:acting #:edit #:*cookie* #:request #:request-url #:call-action #:location #:setup-pages #:log-in
+                #:submitting #:edit #:*cookie* #:request #:request-url #:call-action #:location #:setup-pages #:log-in
                 #:count-matches)
   (:import-from #:koya-server/web/app #:app #:*app* #:*page-app* #:*api-app*)
   (:import-from #:koya-spec/server/main #:with-env)
@@ -56,8 +57,8 @@
     (ok (search "<div class=\"flex flex-1 flex-col gap-2 sm:flex-initial sm:flex-row sm:flex-wrap sm:items-center\"></div><div class=\"flex flex-1 flex-col gap-2 sm:flex-initial sm:flex-row sm:flex-wrap sm:items-center\">" body)
         "on a phone in two columns of one width, the links down the left and the actions down the right, each button as wide as its column")
     (ok (search (format nil "<form id=\"editor-form\" class=\"space-y-6\" n-ref=\"form\" ~a n-on-input=\"track()\" n-on-change=\"track()\""
-                        (acting "n-on-submit.prevent" (edit-content :space "website" :model "blog" :id "new" :op "save")
-                                "$post(action, e)"))
+                        (submitting (edit-content :space "website" :model "blog" :id "new" :op "save")
+                                "$submit(e)"))
                 body)
         "the form is an action"))
   (multiple-value-bind (status) (request :get "/s/nope")
@@ -93,7 +94,25 @@
           (ng (search "n-scope" (subseq body 0 (search "<body" body))) "the page itself is no scope")
           (ok (search "<body class=" body))
           (ng (search "id=\"location\"" body) "an answer moves the browser with its headers, not with an element")
-          (ng (search "onfetcherr" body) "a refusal is drawn as any answer is, with nothing on the element"))))))
+          (ng (search "onfetcherr" body) "a refusal is drawn as any answer is, with nothing on the element")
+          (ok (search "<noscript><p class=\"border-b border-danger bg-panel px-4 py-3 text-center text-sm text-danger\">koya needs JavaScript." body)
+              "and says that it needs JavaScript, for nothing on it works without"))))))
+
+(deftest every-form-says-how-it-is-sent
+  (dolist (path (list "/" "/settings" "/s/website" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
+                      "/s/website/keys" "/s/website/media" "/s/website/webhooks" "/s/website/deploys" "/login"
+                      (media-picker :space "website")
+                      (reference-picker :space "website" :model "blog" :many "false")))
+    (let ((*cookie* (if (string= path "/login") nil *cookie*)))
+      (let ((forms (cl-ppcre:all-matches-as-strings
+                    "<form[^>]*>"
+                    (nth-value 1 (if (search "/actions/" path) (call-action :get path) (request :get path))))))
+        (testing path
+          (ok forms)
+          (ok (every (lambda (form) (cl-ppcre:scan "^<form[^>]* method=\"(get|post)\"" form)) forms)
+              "each form says its method, so what is typed in it goes into no URL by a browser's default")
+          (ok (every (lambda (form) (or (not (search "$submit" form)) (search "method=\"post\" action=\"/" form))) forms)
+              "a form that $submit sends posts to its action, where a browser without JavaScript sends it too"))))))
 
 (deftest every-page-offers-the-source
   (let ((version (asdf:component-version (asdf:find-system "koya-server"))))

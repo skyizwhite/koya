@@ -287,8 +287,8 @@
                                         :revision (getf restoring :revision) :notes (getf restoring :notes))))
        (when original (hsx (~duplicating :space space-name :model model :original original)))
        (form :id "editor-form" :class "space-y-6" :n-ref "form"
-             :data-action (edit-content :space space-name :model model-name :id id :op "save")
-             :n-on-submit.prevent "$post(action, e)"
+             :method "post" :action (edit-content :space space-name :model model-name :id id :op "save")
+             :n-on-submit.prevent "$submit(e)"
              :n-on-input "track()" :n-on-change "track()"
          (when content
            (hsx (input :type "hidden" :name "updated-at" :value (content-updated-at content))))

@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/web/pages/index
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:acting #:request #:call-action #:setup-pages #:log-in)
+                #:submitting #:request #:call-action #:setup-pages #:log-in)
   (:import-from #:koya-server/web/pages/index #:add-space #:delete-space #:copy-space)
   (:import-from #:koya-server/usecases/spaces #:remove-space)
   (:import-from #:koya-server/usecases/ports/spaces #:load-schema)
@@ -28,7 +28,7 @@
     (ok (search "<ul class=\"tiles tiles-3\">" body) "the spaces in tiles, three to a row on a wide screen")
     (ok (search "commandfor=\"new-space\"" body) "the form is behind a button")
     (ok (search "<dialog id=\"new-space\"" body) "and lives in a dialog on the page")
-    (ok (search (acting "n-on-submit.prevent" (add-space) "$post(action, e)") body)))
+    (ok (search (submitting (add-space) "$submit(e)") body)))
   (testing "each space shows how many models and media it holds"
     (ok (= 200 (call-action :post (add-space) :form '(("name" . "counted")))))
     (let ((body (nth-value 1 (request :get "/"))))
@@ -107,7 +107,7 @@
       (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\"" body))
       (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\" class=\"koya-dialog max-w-sm\" n-scope=\"koya.phrase({ phrase })\" data-phrase=\"delete blog\"" body)
           "the dialog holds what is typed")
-      (ok (search (format nil "data-phrase=\"delete blog\" n-on-close=\"reset()\"><form data-action=\"~a\" n-on-submit.prevent=\"$post(action, e)\">"
+      (ok (search (format nil "data-phrase=\"delete blog\" n-on-close=\"reset()\"><form method=\"post\" action=\"~a\" n-on-submit.prevent=\"$submit(e)\">"
                           (delete-space))
                   body)
           "and its form posts the name")
@@ -149,7 +149,7 @@
           "in the space's menu")
       (ok (search "commandfor=\"duplicate-space-website\" command=\"show-modal\"" body))
       (ok (search "<dialog id=\"duplicate-space-website\" closedby=\"any\"" body))
-      (ok (search (acting "n-on-submit.prevent" (copy-space) "$post(action, e)") body))
+      (ok (search (submitting (copy-space) "$submit(e)") body))
       (ok (search "<input type=\"hidden\" name=\"source\" value=\"website\">" body))
       (ok (search "id=\"duplicate-name-website\" name=\"name\" value=\"website-copy\"" body)
           "named after the space, with -copy")))

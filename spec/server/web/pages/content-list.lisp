@@ -362,7 +362,7 @@
         (testing "the list offers a box per row and one for the page"
           (multiple-value-bind (status body) (request :get "/s/website/m/blog")
             (ok (= status 200))
-            (let ((ids (nth-value 1 (cl-ppcre:scan-to-strings "<form n-scope=\"koya\\.bulk\\(\\{ ids \\}\\)\" data-ids=\"([^\"]*)\">" body))))
+            (let ((ids (nth-value 1 (cl-ppcre:scan-to-strings "<form method=\"post\" n-scope=\"koya\\.bulk\\(\\{ ids \\}\\)\" data-ids=\"([^\"]*)\">" body))))
               (ok (and ids (every (lambda (id) (search (format nil "&quot;~a&quot;" id) (aref ids 0))) (list one two three)))
                   "the selection is the form's, out of the contents on the page"))
             (ok (search "n-bind-checked=\"all()\" n-bind-indeterminate=\"partly()\" n-on-change=\"pickAll($el.checked)\"" body)

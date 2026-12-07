@@ -38,7 +38,7 @@
     (hsx
      (dialog :id id :closedby "any" :class "koya-dialog max-w-sm" :n-scope "koya.phrase({ phrase })" :data-phrase phrase
              :n-on-close "reset()"
-       (form :data-action (delete-space) :n-on-submit.prevent "$post(action, e)"
+       (form :method "post" :action (delete-space) :n-on-submit.prevent "$submit(e)"
          (input :type "hidden" :name "name" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
            (h2 :class "font-semibold" "Delete space")
@@ -72,7 +72,7 @@
         (input (duplicate-name-id name)))
     (hsx
      (dialog :id id :closedby "any" :class "koya-dialog max-w-sm"
-       (form :data-action (copy-space) :n-on-submit.prevent "$post(action, e)"
+       (form :method "post" :action (copy-space) :n-on-submit.prevent "$submit(e)"
          (input :type "hidden" :name "source" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
            (h2 :class "font-semibold" "Duplicate space")
@@ -140,7 +140,7 @@
 (defcomp ~new-space-dialog ()
   (hsx
    (dialog :id "new-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :data-action (add-space) :n-on-submit.prevent "$post(action, e)"
+     (form :method "post" :action (add-space) :n-on-submit.prevent "$submit(e)"
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "New space")
          (button :type "button" :commandfor "new-space" :command "close" :class "btn btn-icon" :aria-label "Close"
@@ -162,7 +162,7 @@
 (defcomp ~import-space-dialog ()
   (hsx
    (dialog :id "import-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :n-scope "koya.importer({ begin, next, finish, pieceBytes })" :n-on-submit.prevent "start()"
+     (form :method "post" :n-scope "koya.importer({ begin, next, finish, pieceBytes })" :n-on-submit.prevent "start()"
            :data-begin (start-import)
            :data-next (send-import-piece)
            :data-finish (end-import)

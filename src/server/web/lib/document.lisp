@@ -25,4 +25,7 @@
        (script :src (asset-url "js/qrcode.min.js") :defer t)
        (script :src (asset-url "js/koya.js") :defer t))
      (body :class "flex min-h-screen flex-col bg-base text-fg antialiased"
+       (noscript
+         (p :class "border-b border-danger bg-panel px-4 py-3 text-center text-sm text-danger"
+           "koya needs JavaScript. Turn it on in your browser, then reload this page."))
        children))))

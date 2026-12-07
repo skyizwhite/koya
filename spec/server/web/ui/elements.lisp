@@ -16,7 +16,7 @@
 (deftest a-search-form
   (let ((form (render-to-string (hsx (~search-form :url "/list" :id "filters" :class "flex" (input :name "q"))))))
     (ok (search (concatenate 'string
-                             "<form id=\"filters\" class=\"flex\" n-scope=\"koya.search()\" data-action=\"/list\""
+                             "<form id=\"filters\" class=\"flex\" method=\"get\" n-scope=\"koya.search()\" data-action=\"/list\""
                              " n-on-submit.prevent=\"ask(action, $el, true)\""
                              " n-on-input.debounce300=\"ask(action, $el)\""
                              " n-on-change=\"ask(action, $el)\""

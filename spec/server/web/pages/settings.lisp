@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/web/pages/settings
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:acting #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
+                #:acting #:submitting #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
                 #:call-action #:setup-pages #:log-in)
   (:import-from #:koya-server/web/pages/settings
                 #:set-timezone #:begin-two-factor #:cancel-two-factor
@@ -45,14 +45,14 @@
     (ok (= status 200))
     (ok (search "Disabled" body))
     (ok (search "Set up two-factor login" body))
-    (ok (search (acting "n-on-submit.prevent" (begin-two-factor) "$post(action, e)") body)
+    (ok (search (submitting (begin-two-factor) "$submit(e)") body)
         "set up by a form that posts"))
   (ok (= 200 (call-action :post (begin-two-factor))))
   (let ((secret nil))
     (multiple-value-bind (status body) (request :get "/settings")
       (ok (= status 200))
       (ok (search "data-text=\"otpauth://totp/koya:owner?secret=" body) "QR code carries the otpauth URI")
-      (ok (search (acting "n-on-submit.prevent" (confirm-two-factor) "$post(action, e)") body)
+      (ok (search (submitting (confirm-two-factor) "$submit(e)") body)
           "and the code that turns it on is posted with its form")
       (multiple-value-bind (match groups) (scan-to-strings "secret=([A-Z2-7]+)&amp;" body)
         (ok match)
@@ -70,7 +70,7 @@
     (multiple-value-bind (status body) (request :get "/settings")
       (ok (= status 200))
       (ok (search "Disable two-factor login" body))
-      (ok (search (acting "n-on-submit.prevent" (remove-two-factor) "$post(action, e)") body)
+      (ok (search (submitting (remove-two-factor) "$submit(e)") body)
           "as is the code that turns it off"))
     (testing "logging in now needs the code"
       (let ((*cookie* nil))
@@ -136,7 +136,7 @@
       (ok (search "Time zone" body))
       (ok (search "value=\"UTC\"" body) "UTC until the owner picks a zone")
       (ok (search "<option value=\"UTC\">" body) "the datalist offers the zones")
-      (ok (search (acting "n-on-submit.prevent" (set-timezone) "$post(action, e)") body)
+      (ok (search (submitting (set-timezone) "$submit(e)") body)
           "the zone is posted with its form"))
     (multiple-value-bind (status body) (call-action :post (set-timezone) :form '(("timezone" . "Mars/Olympus_Mons")))
       (ok (= status 422))
@@ -251,7 +251,7 @@
   (let ((other (another-session)))
     (let ((body (nth-value 1 (request :get "/settings"))))
       (ok (search "Log out other sessions" body))
-      (ok (search (acting "n-on-submit.prevent" (log-out-other-sessions) "$post(action, e)") body)))
+      (ok (search (submitting (log-out-other-sessions) "$submit(e)") body)))
     (multiple-value-bind (status body) (call-action :post (log-out-other-sessions))
       (ok (= status 200))
       (ok (search "Every other session has ended." body)))

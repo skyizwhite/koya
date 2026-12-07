@@ -127,7 +127,7 @@
 (defcomp ~filters (&key space model state)
   (let ((status (getf state :status)))
     (hsx
-     (~search-form :id "filters" :method "get" :action (model-url space model)
+     (~search-form :id "filters" :action (model-url space model)
            :url (browse-contents :space space :model model)
            :class "mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line bg-panel px-4 py-3"
        (~sort-input :sort-key (getf state :sort-key))
@@ -225,7 +225,7 @@
            (hsx (~empty-state (cond ((not (blank-p search-text)) "Nothing matches this search.")
                                     ((not (blank-p status)) "No contents with this status.")
                                     (t "No contents yet."))))
-           (hsx (form :n-scope "koya.bulk({ ids })" :data-ids (to-json (map 'vector #'content-id contents))
+           (hsx (form :method "post" :n-scope "koya.bulk({ ids })" :data-ids (to-json (map 'vector #'content-id contents))
                   (div :class "overflow-x-auto rounded-md border border-line bg-panel"
                     (table :class "w-full text-sm"
                       (thead (tr :class "border-b border-line text-left text-muted"

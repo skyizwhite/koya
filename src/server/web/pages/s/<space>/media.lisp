@@ -60,9 +60,9 @@
                :aria-label (format nil "Preview ~a" (media-filename media))
          (~thumb :media media))
        (form :class "absolute right-1 top-1"
-             :data-action (delete-media :space space :q (or search "") :page page)
+             :method "post" :action (delete-media :space space :q (or search "") :page page)
              :data-confirm-text (delete-confirmation media references)
-             :n-on-submit.prevent "confirm(confirmText) && $post(action, e)"
+             :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
          (input :type "hidden" :name "id" :value id)
          (button :type "submit" :class "btn btn-danger btn-icon"
                  :disabled in-use
@@ -89,9 +89,9 @@
                          :n-bind-checked "all()" :n-bind-indeterminate "partly()" :n-on-change "pickAll($el.checked)")
                   "Select all on this page")
                 (form :id +bulk-form+
-                      :data-action (delete-selected-media :space space :q q :page page)
+                      :method "post" :action (delete-selected-media :space space :q q :page page)
                       :data-confirm-text "Delete the selected files? This cannot be undone."
-                      :n-on-submit.prevent "confirm(confirmText) && $post(action, { id: chosen })"
+                      :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
                   (div :hidden t :n-bind-hidden "!count()" :class "flex flex-wrap items-center gap-2 text-sm"
                     (span :class "mr-1 text-muted" :n-bind-textcontent "`${count()} selected`" "0 selected")
                     (button :type "submit" :class "btn btn-danger" (~icon :name :delete) "Delete"))))
@@ -110,7 +110,7 @@
   (hsx
    (div :class "mb-6 flex flex-wrap items-center justify-between gap-4"
      (h1 :class "text-2xl font-bold" "Media" (~media-count :space space :search search))
-     (~search-form :id "media-search-form" :method "get" :action (media-page-url space) :class "flex gap-2"
+     (~search-form :id "media-search-form" :action (media-page-url space) :class "flex gap-2"
            :url (browse-media :space space)
        (input :type "search" :name "q" :value (or search "") :placeholder "Search file names"
               :aria-label "Search" :class "input")))))
@@ -135,9 +135,9 @@
                   (format nil "~a · ~a · ~a" (dimensions media) (human-size (media-size media))
                           (short-time (media-created-at media)))))
               (div :class "flex shrink-0 items-center gap-2"
-                (form :data-action (delete-media :space space :q (or search "") :page page)
+                (form :method "post" :action (delete-media :space space :q (or search "") :page page)
                       :data-confirm-text (delete-confirmation media count)
-                      :n-on-submit.prevent "confirm(confirmText) && $post(action, e)"
+                      :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
                   (input :type "hidden" :name "id" :value (media-id media))
                   (button :type "submit" :class "btn btn-danger btn-icon" :aria-label "Delete"
                           :disabled in-use :title (and in-use (delete-confirmation media count))
@@ -147,8 +147,8 @@
             (div :class "flex max-h-[65vh] items-center justify-center bg-fg/5 p-4"
               (img :src (media-url media :absolute nil) :alt (media-alt media)
                    :class "max-h-[60vh] max-w-full object-contain"))
-            (form :data-action (save-alt :space space :id (media-id media))
-                  :n-on-submit.prevent "$post(action, e)"
+            (form :method "post" :action (save-alt :space space :id (media-id media))
+                  :n-on-submit.prevent "$submit(e)"
                   :class "flex items-center gap-2 border-t border-line px-4 py-3"
               (input :type "text" :name "alt" :value (media-alt media) :placeholder "alt text"
                      :class "input" :aria-label "alt text")
