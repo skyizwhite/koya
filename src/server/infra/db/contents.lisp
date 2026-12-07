@@ -19,7 +19,7 @@
   (:import-from #:koya-server/domain/html #:data-text)
   (:import-from #:koya-server/usecases/ports/contents
                 #:insert-content #:update-content #:delete-content #:find-content
-                #:find-contents-by-ids #:find-contents-by-slug #:find-content-ids-by-slug #:list-contents #:count-contents
+                #:find-contents-by-ids #:find-contents-by-slug #:list-contents #:count-contents
                 #:find-object-content #:find-object-content-id #:unique-value-taken-p #:slug-taken-p #:space-contents #:model-contents
                 #:contents-mentioning)
   (:export #:json-column #:text-column))
@@ -105,19 +105,14 @@
                                            (and exclude-id (sql "id <> ?" exclude-id))
                                            (sql "(published LIKE ? ESCAPE '\\' OR draft LIKE ? ESCAPE '\\')" like like))))))))
 
-(defun by-slug (columns space model slug)
-  (fetch (fragment "SELECT ~a FROM contents WHERE space = ~a AND model = ~a AND (published_slug = ~a OR draft_slug = ~a)"
-                   columns (bound space) (bound model) (bound slug) (bound slug))))
-
 (defun object-row (columns space model)
   (fetch-one (fragment "SELECT ~a FROM contents WHERE space = ~a AND model = ~a ORDER BY created_at LIMIT 1"
                        columns (bound space) (bound model))))
 
 (defmethod find-contents-by-slug (space model slug)
-  (mapcar #'row->content (by-slug +columns+ space model slug)))
-
-(defmethod find-content-ids-by-slug (space model slug)
-  (mapcar (lambda (row) (col row "id")) (by-slug (sql "id") space model slug)))
+  (mapcar #'row->content
+          (fetch (fragment "SELECT ~a FROM contents WHERE space = ~a AND model = ~a AND (published_slug = ~a OR draft_slug = ~a)"
+                           +columns+ (bound space) (bound model) (bound slug) (bound slug)))))
 
 (defmethod find-object-content-id (space model)
   (let ((row (object-row (sql "id") space model)))

@@ -15,7 +15,7 @@
   (:import-from #:koya-server/usecases/ports/contents
                 #:insert-content #:update-content #:delete-content #:record-revision
                 #:find-object-content #:find-object-content-id #:unique-value-taken-p #:slug-taken-p #:find-content
-                #:find-contents-by-slug #:find-content-ids-by-slug #:contents-mentioning)
+                #:find-contents-by-slug #:contents-mentioning)
   (:import-from #:koya-server/domain/content
                 #:content-id #:content-space #:content-updated-at #:content-published #:content-draft #:content-draft-key #:content-data
                 #:content-published-p
@@ -43,7 +43,6 @@
            #:publish-object
            #:resolve-content
            #:content-by-slug
-           #:content-id-by-slug
            #:value-taken-p
            #:find-content
            #:bulk-action-p
@@ -301,16 +300,9 @@
   (or (find-content space-name model-name id)
       (fail 'not-found (format nil "Content ~a does not exist" id))))
 
-(defun no-slug-content (slug)
-  (fail 'not-found (format nil "No content has the slug ~a" slug)))
-
 (defun content-by-slug (space-name model-name slug)
   (or (only-one (find-contents-by-slug space-name model-name slug))
-      (no-slug-content slug)))
-
-(defun content-id-by-slug (space-name model-name slug)
-  (or (only-one (find-content-ids-by-slug space-name model-name slug))
-      (no-slug-content slug)))
+      (fail 'not-found (format nil "No content has the slug ~a" slug))))
 
 (defun done-p (content op)
   (let ((status (content-status content)))
