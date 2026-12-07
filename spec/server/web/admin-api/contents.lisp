@@ -509,28 +509,32 @@
     (unwind-protect (funcall thunk)
       (exec "DELETE FROM contents"))))
 
-(deftest a-list-content-is-reached-by-its-slug
+(deftest a-list-content-is-read-by-its-slug
   (with-pages
     (lambda ()
       (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/page"
                                           :body (jobject "data" (jobject "title" "Live" "slug" "live") "publish" t)))
                       "id")))
-        (testing "the admin API reads, saves and deletes it at its slug"
+        (testing "the admin API reads it at its slug"
           (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/lists/page/slugs/live")
             (ok (= status 200))
             (ok (string= (jget json "id") id)))
-          (multiple-value-bind (status json) (admin :patch "/admin/api/v1/website/lists/page/slugs/live"
-                                                    :body (jobject "data" (jobject "slug" "live-next")))
-            (ok (= status 200))
-            (ok (string= (jget json "draft" "slug") "live-next")))
+          (admin :patch (format nil "/admin/api/v1/website/lists/page/~a" id)
+                 :body (jobject "data" (jobject "slug" "live-next")))
           (ok (string= (jget (nth-value 1 (admin :get "/admin/api/v1/website/lists/page/slugs/live-next")) "id") id)
               "by its draft's slug too")
-          (ok (= (admin :get "/admin/api/v1/website/lists/page/slugs/nope") 404))
+          (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/lists/page/slugs/nope")
+            (ok (= status 404))
+            (ok (string= (jget json "error" "message") "No content has the slug nope"))))
+        (testing "and changes it only at its id"
           (dolist (method '(:patch :delete))
-            (multiple-value-bind (status json) (admin method "/admin/api/v1/website/lists/page/slugs/nope"
-                                                      :body (and (eq method :patch) (jobject "data" (jobject "title" "X"))))
-              (ok (= status 404) (format nil "nor is one changed at a slug no content has, by ~a" method))
-              (ok (string= (jget json "error" "message") "No content has the slug nope")))))
+            (ok (= (admin method "/admin/api/v1/website/lists/page/slugs/live-next"
+                          :body (and (eq method :patch) (jobject "data" (jobject "title" "X"))))
+                   404)
+                (format nil "~a at its slug is no route" method)))
+          (ok (string= (jget (nth-value 1 (admin :get (format nil "/admin/api/v1/website/lists/page/~a" id))) "draft" "title")
+                       "Live")
+              "and leaves it as it was"))
         (testing "the delivery API reads it at its published slug"
           (multiple-value-bind (status json) (delivery "/api/v1/website/lists/page/slugs/live")
             (ok (= status 200))
@@ -553,10 +557,7 @@
           (ok (= (delivery "/api/v1/website/lists/blog/slugs/live") 404)))
         (testing "nor does an object model have the address"
           (ok (= (admin :get "/admin/api/v1/website/lists/about/slugs/live") 404)))
-        (multiple-value-bind (status json) (admin :delete "/admin/api/v1/website/lists/page/slugs/live-next")
-          (ok (= status 200))
-          (ok (eq (jget json "deleted") t)))
-        (ok (= (admin :get (format nil "/admin/api/v1/website/lists/page/~a" id)) 404) "it is gone")))))
+        (ok (= (admin :get (format nil "/admin/api/v1/website/lists/page/~a" id)) 200) "it is there still")))))
 
 (deftest a-route-reads-the-content-it-acts-on-once
   (with-pages
@@ -567,9 +568,6 @@
                          :of '(:find-content :find-contents-by-slug :find-object-content))))
         (ok (equal (reads :get "/admin/api/v1/website/lists/page/slugs/one") '("FIND-CONTENTS-BY-SLUG"))
             "a content read at its slug is read once")
-        (ok (equal (reads :patch "/admin/api/v1/website/lists/page/slugs/one" (jobject "data" (jobject "title" "Two")))
-                   '("FIND-CONTENT"))
-            "and one changed at its slug is read once, where it is changed")
         (dolist (action '("draft-key" "discard-draft" "unpublish"))
           (multiple-value-bind (status json) (admin :post (format nil "/admin/api/v1/website/objects/about/~a" action))
             (ok (= status 404) (format nil "~a needs the object's content to be there" action))
@@ -583,9 +581,7 @@
                          (:post "/admin/api/v1/website/objects/about/unpublish" nil)))
           (destructuring-bind (method path body) route
             (ok (equal (reads method path (and body (jobject "data" (jobject "body" "edited")))) '("FIND-CONTENT"))
-                (format nil "~a is read once, where it is changed" path))))
-        (ok (equal (reads :delete "/admin/api/v1/website/lists/page/slugs/one") '("FIND-CONTENT"))
-            "and so is a content deleted at its slug")))))
+                (format nil "~a is read once, where it is changed" path))))))))
 
 (defun with-notes ()
   (let ((schema (test-schema)))

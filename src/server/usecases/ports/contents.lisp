@@ -3,7 +3,6 @@
   (:export #:find-content
            #:find-contents-by-ids
            #:find-contents-by-slug
-           #:find-content-ids-by-slug
            #:find-object-content
            #:find-object-content-id
            #:list-contents
@@ -29,8 +28,6 @@
 (defgeneric find-contents-by-ids (space model ids))
 
 (defgeneric find-contents-by-slug (space model slug))
-
-(defgeneric find-content-ids-by-slug (space model slug))
 
 (defgeneric find-object-content (space model))
 
