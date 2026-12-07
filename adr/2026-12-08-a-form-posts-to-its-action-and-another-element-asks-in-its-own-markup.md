@@ -19,7 +19,8 @@ written once, in the form's own attributes.
 
 - A form that sends its fields says `method="post"` and its `action`, and is
   sent by `$submit(e)` on submit. Every other form says its method too: a
-  search form, which is read without JavaScript as a page, says `get`.
+  search form says `get`, so that one on a page is read without JavaScript as
+  that page.
 - Any other element asks with `$get` or `$post` in one of its `n-on-*`
   attributes, with the action's URL in its own `data-action`: a button on
   click, a placeholder as it comes into view. A search form asks as the typing

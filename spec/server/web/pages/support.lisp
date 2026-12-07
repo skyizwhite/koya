@@ -129,7 +129,7 @@
           (bound "action" url) (and confirm (bound "data-confirm-text" confirm)) (bound "n-on-submit.prevent" code)))
 
 (defun searching (url &key changes-only)
-  (format nil "n-scope=\"koya.search()\" ~a ~a~@[ ~a~] ~a"
+  (format nil "method=\"get\" n-scope=\"koya.search()\" ~a ~a~@[ ~a~] ~a"
           (bound "data-action" url)
           (bound "n-on-submit.prevent" "ask(action, $el, true)")
           (and (not changes-only) (bound "n-on-input.debounce300" "ask(action, $el)"))

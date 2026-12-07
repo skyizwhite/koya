@@ -2,6 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/web/ui/content/editor #:edit-content)
   (:import-from #:koya-server/web/ui/media/picker #:media-picker)
+  (:import-from #:koya-server/web/ui/content/reference-picker #:reference-picker)
   (:import-from #:koya-spec/server/web/pages/support
                 #:submitting #:edit #:*cookie* #:request #:request-url #:call-action #:location #:setup-pages #:log-in
                 #:count-matches)
@@ -98,10 +99,14 @@
               "and says that it needs JavaScript, for nothing on it works without"))))))
 
 (deftest every-form-says-how-it-is-sent
-  (dolist (path '("/" "/settings" "/s/website" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
-                  "/s/website/keys" "/s/website/media" "/s/website/webhooks" "/s/website/deploys" "/login"))
+  (dolist (path (list "/" "/settings" "/s/website" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
+                      "/s/website/keys" "/s/website/media" "/s/website/webhooks" "/s/website/deploys" "/login"
+                      (media-picker :space "website")
+                      (reference-picker :space "website" :model "blog" :many "false")))
     (let ((*cookie* (if (string= path "/login") nil *cookie*)))
-      (let ((forms (cl-ppcre:all-matches-as-strings "<form[^>]*>" (nth-value 1 (request :get path)))))
+      (let ((forms (cl-ppcre:all-matches-as-strings
+                    "<form[^>]*>"
+                    (nth-value 1 (if (search "/actions/" path) (call-action :get path) (request :get path))))))
         (testing path
           (ok forms)
           (ok (every (lambda (form) (cl-ppcre:scan "^<form[^>]* method=\"(get|post)\"" form)) forms)

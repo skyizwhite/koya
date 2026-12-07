@@ -80,7 +80,7 @@
            (testing "the filters can be set from the page itself"
              (multiple-value-bind (status body) (request :get "/s/website/webhooks")
                (ok (= status 200))
-               (ok (search "<form id=\"filters\" method=\"get\" action=\"/s/website/webhooks\"" body)
+               (ok (cl-ppcre:scan "<form id=\"filters\" action=\"/s/website/webhooks\" [^>]*method=\"get\"" body)
                    "an unfiltered page still offers the form")
                (ok (search "name=\"label\"" body))
                (ok (search "name=\"model\"" body))

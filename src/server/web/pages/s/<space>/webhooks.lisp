@@ -74,7 +74,7 @@
     (hsx
      (<> (unless (and (null labels) (null models))
            (hsx
-            (~search-form :id "filters" :method "get" :action (format nil "~a/webhooks" (space-url space))
+            (~search-form :id "filters" :action (format nil "~a/webhooks" (space-url space))
                   :url (browse-deliveries :space space) :changes-only t
                   :class "mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-line bg-panel px-4 py-3"
               (~filter-select :name "label" :label "Webhook" :all "All webhooks"

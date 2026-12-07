@@ -110,7 +110,7 @@
   (hsx
    (div :class "mb-6 flex flex-wrap items-center justify-between gap-4"
      (h1 :class "text-2xl font-bold" "Media" (~media-count :space space :search search))
-     (~search-form :id "media-search-form" :method "get" :action (media-page-url space) :class "flex gap-2"
+     (~search-form :id "media-search-form" :action (media-page-url space) :class "flex gap-2"
            :url (browse-media :space space)
        (input :type "search" :name "q" :value (or search "") :placeholder "Search file names"
               :aria-label "Search" :class "input")))))

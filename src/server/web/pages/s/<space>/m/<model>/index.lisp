@@ -127,7 +127,7 @@
 (defcomp ~filters (&key space model state)
   (let ((status (getf state :status)))
     (hsx
-     (~search-form :id "filters" :method "get" :action (model-url space model)
+     (~search-form :id "filters" :action (model-url space model)
            :url (browse-contents :space space :model model)
            :class "mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line bg-panel px-4 py-3"
        (~sort-input :sort-key (getf state :sort-key))

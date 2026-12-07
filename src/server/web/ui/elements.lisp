@@ -60,7 +60,7 @@
 (defcomp ~search-form (&key url changes-only children rest)
   (hsx
    (form (append rest
-                 (list :n-scope "koya.search()" :data-action url
+                 (list :method "get" :n-scope "koya.search()" :data-action url
                        :n-on-submit.prevent "ask(action, $el, true)"
                        :n-on-input.debounce300 (and (not changes-only) "ask(action, $el)")
                        :n-on-change "ask(action, $el)"))
