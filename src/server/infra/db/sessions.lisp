@@ -6,7 +6,7 @@
   (:import-from #:lack/middleware/session/store
                 #:store #:fetch-session #:store-session #:remove-session)
   (:import-from #:koya-server/usecases/ports/sessions
-                #:+session-seconds+ #:make-session-store #:delete-sessions)
+                #:+session-seconds+ #:+session-lifetime-seconds+ #:make-session-store #:delete-sessions)
   (:import-from #:koya-server/usecases/ports/config #:owner-secret)
   (:import-from #:ironclad
                 #:make-hmac #:update-hmac #:hmac-digest #:byte-array-to-hex-string)
@@ -37,11 +37,11 @@
 
 (defmethod store-session ((store session-store) sid session)
   (if (equal (gethash session *fetched*) sid)
-      (exec "UPDATE sessions SET data = ?, expires_at = ? WHERE id = ?"
+      (exec "UPDATE sessions SET data = ?, expires_at = MIN(?, ends_at) WHERE id = ?"
             (to-json session) (iso-from-now +session-seconds+) (row-id sid))
-      (exec "INSERT INTO sessions (id, data, expires_at) VALUES (?, ?, ?)
-             ON CONFLICT (id) DO UPDATE SET data = excluded.data, expires_at = excluded.expires_at"
-            (row-id sid) (to-json session) (iso-from-now +session-seconds+))))
+      (exec "INSERT INTO sessions (id, data, expires_at, ends_at) VALUES (?, ?, ?, ?)
+             ON CONFLICT (id) DO UPDATE SET data = excluded.data, expires_at = excluded.expires_at, ends_at = excluded.ends_at"
+            (row-id sid) (to-json session) (iso-from-now +session-seconds+) (iso-from-now +session-lifetime-seconds+))))
 
 (defmethod remove-session ((store session-store) sid)
   (exec "DELETE FROM sessions WHERE id = ?" (row-id sid)))

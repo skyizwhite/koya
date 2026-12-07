@@ -68,7 +68,7 @@ CREATE TABLE schema_version (version INTEGER PRIMARY KEY, applied_at TEXT NOT NU
 CREATE TABLE sessions (
   id TEXT PRIMARY KEY,
   data TEXT NOT NULL,
-  expires_at TEXT NOT NULL);
+  expires_at TEXT NOT NULL, ends_at TEXT NOT NULL DEFAULT '');
 CREATE TABLE settings (
   key TEXT PRIMARY KEY,
   value TEXT NOT NULL,
