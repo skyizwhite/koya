@@ -568,6 +568,11 @@
                          :of '(:find-content :find-contents-by-slug :find-object-content))))
         (ok (equal (reads :get "/admin/api/v1/website/lists/page/slugs/one") '("FIND-CONTENTS-BY-SLUG"))
             "a content read at its slug is read once")
+        (let ((page (format nil "/admin/api/v1/website/lists/page/~a"
+                            (jget (nth-value 1 (admin :get "/admin/api/v1/website/lists/page/slugs/one")) "id"))))
+          (ok (equal (reads :patch page (jobject "data" (jobject "title" "Two"))) '("FIND-CONTENT"))
+              "and one changed at its id is read once, where it is changed")
+          (ok (equal (reads :delete page) '("FIND-CONTENT")) "and so is one deleted at its id"))
         (dolist (action '("draft-key" "discard-draft" "unpublish"))
           (multiple-value-bind (status json) (admin :post (format nil "/admin/api/v1/website/objects/about/~a" action))
             (ok (= status 404) (format nil "~a needs the object's content to be there" action))
