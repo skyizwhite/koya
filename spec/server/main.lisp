@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/main
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/places #:free-port #:fresh-directory)
   (:import-from #:koya-server #:start #:stop #:run-command)
   (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-server/infra/env #:setting-error #:server-workers #:archive-dir)
@@ -51,28 +52,30 @@
     (ok (equal (archive-dir) #p"/srv/koya/archives/") "on the database's volume, which has the room a space has")))
 
 (deftest the-server-logs-its-start-and-stop
-  (with-env (("KOYA_BASE_URL" "http://localhost:39117") ("KOYA_PORT" "39117") ("KOYA_SECRET" "short-secret"))
-    (let ((log (logged (lambda () (start :db ":memory:") (stop)))))
-      (ok (search "[INFO ] <KOYA.DB>: applied migrations 1, 2," log) "the migrations a new database takes")
-      (ok (search (format nil "[INFO ] <KOYA.SERVER>: koya ~a starting on 127.0.0.1:39117"
-                          (asdf:component-version (asdf:find-system "koya-server")))
-                  log)
-          "with the version it runs")
-      (ok (search "[WARN ] <KOYA.SERVER>: KOYA_SECRET is shorter than 32 characters: logging in is off until it is replaced" log))
-      (ng (search "short-secret" log) "which is never logged")
-      (ok (search "[INFO ] <KOYA.SERVER>: server stopped" log)))))
+  (let ((port (free-port)))
+    (with-env (("KOYA_BASE_URL" (format nil "http://localhost:~a" port)) ("KOYA_PORT" (princ-to-string port))
+               ("KOYA_SECRET" "short-secret"))
+      (let ((log (logged (lambda () (start :db ":memory:") (stop)))))
+        (ok (search "[INFO ] <KOYA.DB>: applied migrations 1, 2," log) "the migrations a new database takes")
+        (ok (search (format nil "[INFO ] <KOYA.SERVER>: koya ~a starting on 127.0.0.1:~a"
+                            (asdf:component-version (asdf:find-system "koya-server")) port)
+                    log)
+            "with the version it runs")
+        (ok (search "[WARN ] <KOYA.SERVER>: KOYA_SECRET is shorter than 32 characters: logging in is off until it is replaced" log))
+        (ng (search "short-secret" log) "which is never logged")
+        (ok (search "[INFO ] <KOYA.SERVER>: server stopped" log))))))
 
 (deftest the-executable-logs-its-version-as-it-starts
-  (let ((root (uiop:ensure-directory-pathname
-               (format nil "~a/koya-command-spec-~a-~a/" (or (uiop:getenv "TMPDIR") "/tmp")
-                       (get-universal-time) (random 1000000))))
-        (taken (usocket:socket-listen "0.0.0.0" 39118)))
+  (let ((root (fresh-directory "command-spec"))
+        (taken (usocket:socket-listen "0.0.0.0" 0)))
     (unwind-protect
          (with-env (("KOYA_DB_PATH" (namestring (merge-pathnames "koya.db" root)))
                     ("KOYA_MEDIA_DIR" (namestring (merge-pathnames "media/" root)))
-                    ("KOYA_BASE_URL" "https://cms.example.com") ("KOYA_PORT" "39118") ("KOYA_WORKERS" "1"))
-           (ok (search (format nil "[INFO ] <KOYA.SERVER>: koya ~a starting on 0.0.0.0:39118 with 1 workers"
-                               (asdf:component-version (asdf:find-system "koya-server")))
+                    ("KOYA_BASE_URL" "https://cms.example.com")
+                    ("KOYA_PORT" (princ-to-string (usocket:get-local-port taken))) ("KOYA_WORKERS" "1"))
+           (ok (search (format nil "[INFO ] <KOYA.SERVER>: koya ~a starting on 0.0.0.0:~a with 1 workers"
+                               (asdf:component-version (asdf:find-system "koya-server"))
+                               (usocket:get-local-port taken))
                        (logged (lambda ()
                                  (sb-thread:join-thread
                                   (sb-thread:make-thread
@@ -88,11 +91,12 @@
 (deftest the-server-loads-the-time-zone-database-when-it-starts
   (clrhash local-time::*location-name->timezone*)
   (unwind-protect
-       (with-env (("KOYA_BASE_URL" "http://localhost:39117") ("KOYA_PORT" "39117"))
-         (ng (find-timezone "Asia/Tokyo") "nothing is loaded before")
-         (start :db ":memory:")
-         (stop)
-         (ok (find-timezone "Asia/Tokyo")))
+       (let ((port (free-port)))
+         (with-env (("KOYA_BASE_URL" (format nil "http://localhost:~a" port)) ("KOYA_PORT" (princ-to-string port)))
+           (ng (find-timezone "Asia/Tokyo") "nothing is loaded before")
+           (start :db ":memory:")
+           (stop)
+           (ok (find-timezone "Asia/Tokyo"))))
     (load-timezones)))
 
 (deftest the-log-thread-is-gone-once-logging-stops
@@ -109,9 +113,7 @@
     (bt2:join-thread held)))
 
 (deftest the-executable-serves-or-hands-a-command-on
-  (let ((root (uiop:ensure-directory-pathname
-               (format nil "~a/koya-command-spec-~a-~a/" (or (uiop:getenv "TMPDIR") "/tmp")
-                       (get-universal-time) (random 1000000)))))
+  (let ((root (fresh-directory "command-spec")))
     (unwind-protect
          (with-env (("KOYA_DB_PATH" (namestring (merge-pathnames "data/koya.db" root)))
                     ("KOYA_MEDIA_DIR" (namestring (merge-pathnames "data/media/" root)))

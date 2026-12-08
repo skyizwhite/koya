@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/infra/media-files
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/places #:fresh-directory)
   (:import-from #:koya-server/infra/media-files)
   (:import-from #:koya-server/usecases/ports/media
                 #:media-file-path #:write-media-file #:copy-media-file)
@@ -8,8 +9,7 @@
 (in-package #:koya-spec/server/infra/media-files)
 
 (defvar *root*
-  (uiop:ensure-directory-pathname
-   (format nil "~a/koya-media-files-spec-~a-~a/" (or (uiop:getenv "TMPDIR") "/tmp") (get-universal-time) (random 1000000))))
+  (fresh-directory "media-files-spec"))
 
 (defmacro with-media-dir (&body body)
   `(with-env (("KOYA_MEDIA_DIR" (namestring *root*)))

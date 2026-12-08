@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/usecases/media
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/places #:fresh-directory)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db #:exec)
@@ -35,9 +36,7 @@
      (remove-space-media ,space)
      (when (find-space ,space) (delete-space ,space))))
 
-(defvar *media-root*
-  (uiop:ensure-directory-pathname
-   (format nil "~a/koya-test-media-~a/" (or (uiop:getenv "TMPDIR") "/tmp") (get-universal-time))))
+(defvar *media-root* (fresh-directory "test-media"))
 
 (defun media-path (media)
   (media-file-path (media-space media) (media-id media) (media-mime media)))

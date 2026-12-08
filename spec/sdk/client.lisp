@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/sdk/client
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/places #:free-port)
   (:import-from #:koya-server #:start #:stop)
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key)
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
@@ -25,7 +26,7 @@
   (:import-from #:bordeaux-threads-2 #:make-thread #:join-thread))
 (in-package #:koya-spec/sdk/client)
 
-(defparameter *port* 3987)
+(defparameter *port* (free-port))
 (defparameter *secret* "client-test-secret-long-enough-to-log-in")
 
 (defun wait-for-server (port)
