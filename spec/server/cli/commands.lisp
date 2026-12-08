@@ -23,6 +23,7 @@
                (ok (eql 1 (run-operator-command (list "restore" (namestring (merge-pathnames "nowhere/" root)))))))
              (testing "a command it does not know, or one without its one directory, exits with 2"
                (ok (eql 2 (run-operator-command '("nope"))))
+               (ok (eql 2 (run-operator-command '("--version" "more"))))
                (ok (eql 2 (run-operator-command '("backup"))))
                (ok (eql 2 (run-operator-command (list "restore" backup "more")))))))
       (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))

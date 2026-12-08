@@ -13,6 +13,7 @@
                 #:find-space)
   (:import-from #:koya-server/web/ui/icon
                 #:~icon)
+  (:import-from #:koya-server/version #:+version+)
   (:import-from #:koya-server/web/ui/toast
                 #:~toast #:~toast-message #:take-toast)
   (:export #:~layout
@@ -22,14 +23,13 @@
            #:logout))
 (in-package #:koya-server/web/ui/layout)
 
-(defparameter *version* (asdf:component-version (asdf:find-system "koya-server")))
 (defparameter *repository* (asdf:system-homepage (asdf:find-system "koya-server")))
 
 (defcomp ~footer ()
   (hsx
    (footer :class "mx-auto w-full max-w-5xl border-t border-line px-4 py-6 text-xs text-muted"
      (p :class "flex flex-wrap items-center gap-x-3 gap-y-1"
-       (span (format nil "koya ~a" *version*))
+       (span (format nil "koya ~a" +version+))
        (a :href *repository* :class "hover:text-fg hover:underline" "Source code")
        (span "Licensed under the "
              (a :href "https://www.gnu.org/licenses/agpl-3.0.html" :class "hover:text-fg hover:underline"

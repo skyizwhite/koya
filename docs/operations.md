@@ -77,8 +77,10 @@ export on its way out or an import on its way in, and a backup leaves it out.
 
 ## Upgrading
 
-First read the notes of every
-[release](https://github.com/skyizwhite/koya/releases) since the one you run:
+The server logs its version when it starts, and `koya --version` prints it,
+as `docker exec koya koya --version` does for a running one. First read the
+notes of every [release](https://github.com/skyizwhite/koya/releases) since
+the one you run:
 each says what upgrading to it asks, such as a change to a site or to
 koya-ts-sdk, and [compatibility.md](compatibility.md) says what a release
 keeps. Then pull the new tag and start it on the same volume. Migrations
