@@ -53,6 +53,15 @@
       (setf (gethash "only" obj) (coerce (webhook-only webhook) 'vector)))
     obj))
 
+(defun json-literal-p (value)
+  (or (eq value t) (null value) (json-null-p value)))
+
+(defun refuse-literal-names (value what)
+  (if (array-p value)
+      (let ((at (position-if #'json-literal-p value)))
+        (when at (fail "~a holds ~a" what (shown (aref value at)))))
+      (when (json-literal-p value) (fail "~a is ~a" what (shown value)))))
+
 (defun refuse-unknown-keys (strict obj known what)
   (dolist (key (and strict (jkeys obj)))
     (unless (member key known :test #'string=)
@@ -66,8 +75,7 @@
         (if labelled (fail "webhook ~a: url is missing" (shown label)) (fail "a webhook's url is missing")))
       (unless (or labelled (and (stringp url) (plusp (length url))))
         (fail "a webhook's url must be a non-empty string, got ~a" (shown url)))
-      (when (json-null-p only) (fail "webhook ~a: only is null" (shown name)))
-      (when (and (null only) (nth-value 1 (jget obj "only"))) (fail "webhook ~a: only is false" (shown name)))
+      (when (nth-value 1 (jget obj "only")) (refuse-literal-names only (format nil "webhook ~a: only" (shown name))))
       (refuse-unknown-keys strict obj '("label" "url" "only") (format nil "webhook ~a" (shown name)))
       (make-webhook name url :only (if (array-p only) (coerce only 'list) only)))))
 
@@ -118,9 +126,10 @@
           (when (and strict (not k)) (fail "field ~a has unknown option ~a" (shown name) (shown key)))
           (when k
             (when (json-null-p value) (fail "field ~a: option ~a is null" (shown name) key))
-            (when (and (eq k :was) (null value)) (fail "field ~a: option was is false" (shown name)))
             (when (and (member k '(:options :custom-fields)) (member k (field-type-options type)) (not (array-p value)))
               (fail "field ~a: option ~a must be an array, got ~a" (shown name) key (shown value)))
+            (when (and (member k '(:model :custom-field :custom-fields :options :was)) (member k (field-type-options type)))
+              (refuse-literal-names value (format nil "field ~a: option ~a" (shown name) key)))
             (setf options (append options (list k (jvalue->option k value))))))))
     (apply #'make-field name type options)))
 
@@ -147,8 +156,8 @@
 (defun model-value (obj name key)
   (multiple-value-bind (value given) (jget obj key)
     (when (json-null-p value) (fail "model ~a: ~a is null" (shown name) key))
-    (when (and given (null value) (member key '("label" "was") :test #'string=))
-      (fail "model ~a: ~a is false" (shown name) key))
+    (when (and given (member key '("label" "was") :test #'string=))
+      (refuse-literal-names value (format nil "model ~a: ~a" (shown name) key)))
     value))
 
 (defun jobject->model (obj &key strict)

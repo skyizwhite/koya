@@ -30,6 +30,15 @@
                              :preview-url "https://x/about?draft-key={DRAFT_KEY}"
                              :public-url "https://x/about"))))
 
+(deftest the-symbols-t-nil-and-null-name-what-a-lisp-schema-names
+  (ok (equal (field-option (make-field :a :reference :model 'null) :model) "null"))
+  (ok (equal (field-option (make-field :a :reference :model t) :model) "t"))
+  (ok (equal (field-option (make-field :a :select :options '(draft t nil null)) :options) '("draft" "t" "nil" "null")))
+  (ok (equal (field-was (make-field :a :text :was 'null)) "null"))
+  (ok (equal (model-was (make-model "x" :list nil :was 'null)) "null"))
+  (ok (equal (webhook-only (make-webhook "h" "https://e.x/" :only 'null)) '("null")))
+  (ok (equal (webhook-only (make-webhook "h" "https://e.x/" :only '(t null))) '("t" "null"))))
+
 (deftest url-templates-are-web-addresses
   (dolist (url '("javascript:alert(1)" " https://x" "data:text/html,x" "//x/about" "/about" "http://" "https:x"))
     (ok (signals (make-model "about" :object '() :preview-url url) 'schema-error) (format nil "preview ~s" url))

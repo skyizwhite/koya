@@ -151,9 +151,6 @@
 (defun key-name (key)
   (if (stringp key) key (camel-key key)))
 
-(defun name-symbol-p (value)
-  (and (symbolp value) (not (member value '(t nil null)))))
-
 (defun camel-name (given)
   (if (symbolp given)
       (handler-case (camel-key given)
@@ -161,15 +158,15 @@
       given))
 
 (defun normalize-option (key value)
-  (flet ((name-string (v) (if (name-symbol-p v) (string-downcase (symbol-name v)) v)))
+  (flet ((name-string (v) (if (symbolp v) (string-downcase (symbol-name v)) v)))
     (case key
       (:model (name-string value))
-      ((:was :custom-field) (if (name-symbol-p value) (camel-name value) value))
+      ((:was :custom-field) (if (and value (symbolp value)) (camel-name value) value))
       (:options (if (listp value)
                     (mapcar #'name-string value)
                     value))
       (:custom-fields (if (listp value)
-                          (mapcar (lambda (v) (if (name-symbol-p v) (camel-name v) v)) value)
+                          (mapcar (lambda (v) (if (and v (symbolp v)) (camel-name v) v)) value)
                           value))
       (t value))))
 
@@ -346,7 +343,7 @@
                      ((listp only) only)
                      (t (fail "webhook ~a: only must be a model name or a list of them, got ~a" (shown label) (shown only))))))
     (let ((names (mapcar (lambda (n)
-                           (let ((n (if (name-symbol-p n) (string-downcase (symbol-name n)) n)))
+                           (let ((n (if (symbolp n) (string-downcase (symbol-name n)) n)))
                              (unless (slug-name-p n)
                                (fail "webhook ~a: only must name models, got ~a" (shown label) (shown n)))
                              n))
@@ -397,13 +394,13 @@
 
 (defun name-designator (value)
   (cond ((stringp value) (string-downcase value))
-        ((name-symbol-p value) (string-downcase (symbol-name value)))
+        ((and value (symbolp value)) (string-downcase (symbol-name value)))
         (t value)))
 
 (defun make-model (name kind fields &key preview-url public-url label was history)
   (let ((name (string-downcase (string name)))
         (was (name-designator was))
-        (label (if (name-symbol-p label) (camel-name label) label)))
+        (label (if (and label (symbolp label)) (camel-name label) label)))
     (dolist (url (list preview-url public-url))
       (unless (or (null url) (stringp url))
         (fail "model ~a: URL templates must be strings" (shown name)))
