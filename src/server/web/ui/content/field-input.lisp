@@ -167,60 +167,76 @@
              (~icon :name :plus) "Add row")))
        (~field-error :field field :error error)))))
 
+(defcomp ~field-heading (&key field)
+  (hsx
+   (<> (field-name field)
+       (span :class "ml-2 text-xs font-normal text-muted" (string-downcase (symbol-name (field-type field))))
+       (when (field-required-p field) (hsx (span :class "ml-1 text-danger" "*"))))))
+
+(defun group-p (type) (member type '(:select :reference :media)))
+
+(defun one-control-p (type) (not (or (group-p type) (eq type :richtext))))
+
+(defcomp ~group (&key label children)
+  (if label
+      (hsx (div :role "group" :aria-labelledby label children))
+      (hsx (<> children))))
+
 (defcomp ~field-input (&key field parent value error references media)
   (let* ((name (field-param-name field parent))
          (id name)
+         (label-id (format nil "~a-label" name))
          (type (field-type field))
          (string (value->string field value)))
     (hsx
      (div :class "space-y-1.5"
-       (label :for id :class "label"
-         (field-name field)
-         (span :class "ml-2 text-xs font-normal text-muted" (string-downcase (symbol-name type)))
-         (when (field-required-p field) (hsx (span :class "ml-1 text-danger" "*"))))
+       (if (one-control-p type)
+           (hsx (label :for id :class "label" (~field-heading :field field)))
+           (hsx (div :id label-id :class "label" (~field-heading :field field))))
        (when (field-option field :help)
          (hsx (p :id (format nil "~a-help" name) :class "text-xs text-muted" (field-option field :help))))
-       (case type
-         ((:text :slug)
-          (hsx (input :type "text" :id id :name name :value string :class "input")))
-         (:textarea
-          (hsx (textarea :id id :name name :rows 5 :class "input" string)))
-         (:richtext
-          (hsx
-           (div :class "richtext"
-             (input :type "hidden" :id id :name name :value string)
-             (div :class "quill-editor" :data-input id
-                  :n-on-init "koya.quill($el, { input })"))))
-         (:number
-          (hsx (input :type "number" :id id :name name :value string :step "any" :class "input")))
-         (:boolean
-          (hsx (label :class "inline-flex items-center gap-2 text-sm"
-                 (input :type "checkbox" :id id :name name :checked (eq value t))
-                 "true")))
-         (:date
-          (hsx (input :type "date" :id id :name name :value string :class "input")))
-         (:datetime
-          (hsx (<> (input :type "datetime-local" :id id :name name :value string :class "input")
-                   (p :class "text-xs text-muted" (display-timezone-name)))))
-         (:select
-          (let ((many (field-many-p field)))
-            (hsx (div :class "flex flex-wrap gap-3"
-                   (unless (or many (field-required-p field))
-                     (hsx (label :class "inline-flex items-center gap-1.5 text-sm"
-                            (input :type "radio" :name name :value "" :checked (not (present-p value)))
-                            "None")))
-                   (loop :for option :in (field-option field :options) :collect
-                     (hsx (label :class "inline-flex items-center gap-1.5 text-sm"
-                            (input :type (if many "checkbox" "radio") :name name :value option
-                                   :checked (selected-p value option))
-                            option)))))))
-         (:reference
-          (hsx (~reference-control :field field :name name :references references)))
-         (:media
-          (if (field-many-p field)
-              (hsx (~media-list-control :name name
-                                        :entries (and (present-p value) (array-p value)
-                                                      (map 'list (lambda (id) (cons id (cdr (assoc id media :test #'equal)))) value))))
-              (hsx (~media-control :name name :value (and (present-p value) (stringp value) value) :media media))))
-         (t (hsx (input :type "text" :id id :name name :value string :class "input"))))
+       (~group :label (and (group-p type) label-id)
+         (case type
+           ((:text :slug)
+            (hsx (input :type "text" :id id :name name :value string :class "input")))
+           (:textarea
+            (hsx (textarea :id id :name name :rows 5 :class "input" string)))
+           (:richtext
+            (hsx
+             (div :class "richtext"
+               (input :type "hidden" :id id :name name :value string)
+               (div :class "quill-editor" :data-input id :data-label label-id
+                    :n-on-init "koya.quill($el, { input, label })"))))
+           (:number
+            (hsx (input :type "number" :id id :name name :value string :step "any" :class "input")))
+           (:boolean
+            (hsx (label :class "inline-flex items-center gap-2 text-sm"
+                   (input :type "checkbox" :id id :name name :checked (eq value t))
+                   "true")))
+           (:date
+            (hsx (input :type "date" :id id :name name :value string :class "input")))
+           (:datetime
+            (hsx (<> (input :type "datetime-local" :id id :name name :value string :class "input")
+                     (p :class "text-xs text-muted" (display-timezone-name)))))
+           (:select
+            (let ((many (field-many-p field)))
+              (hsx (div :class "flex flex-wrap gap-3"
+                     (unless (or many (field-required-p field))
+                       (hsx (label :class "inline-flex items-center gap-1.5 text-sm"
+                              (input :type "radio" :name name :value "" :checked (not (present-p value)))
+                              "None")))
+                     (loop :for option :in (field-option field :options) :collect
+                       (hsx (label :class "inline-flex items-center gap-1.5 text-sm"
+                              (input :type (if many "checkbox" "radio") :name name :value option
+                                     :checked (selected-p value option))
+                              option)))))))
+           (:reference
+            (hsx (~reference-control :field field :name name :references references)))
+           (:media
+            (if (field-many-p field)
+                (hsx (~media-list-control :name name
+                                          :entries (and (present-p value) (array-p value)
+                                                        (map 'list (lambda (id) (cons id (cdr (assoc id media :test #'equal)))) value))))
+                (hsx (~media-control :name name :value (and (present-p value) (stringp value) value) :media media))))
+           (t (hsx (input :type "text" :id id :name name :value string :class "input")))))
        (~field-error :field field :parent parent :error error)))))

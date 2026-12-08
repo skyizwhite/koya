@@ -147,7 +147,7 @@
         .replace(ownMedia, '$1="/media/')
         .trim();
 
-    koya.quill = (holder, { input: inputId }) => {
+    koya.quill = (holder, { input: inputId, label }) => {
       const input = document.getElementById(inputId);
       const quill = new Quill(holder, {
         theme: "snow",
@@ -174,6 +174,7 @@
           },
         },
       });
+      quill.root.setAttribute("aria-labelledby", label);
       const settle = () => {
         let index = 0;
         for (const op of quill.getContents().ops) {
