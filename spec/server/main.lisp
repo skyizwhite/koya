@@ -6,6 +6,7 @@
   (:import-from #:koya-server/infra/timezones #:load-timezones)
   (:import-from #:koya-server/usecases/lib/timezone #:find-timezone)
   (:import-from #:koya-spec/server/logs #:logged)
+  (:import-from #:usocket)
   (:export #:with-env))
 (in-package #:koya-spec/server/main)
 
@@ -60,6 +61,29 @@
       (ok (search "[WARN ] <KOYA.SERVER>: KOYA_SECRET is shorter than 32 characters: logging in is off until it is replaced" log))
       (ng (search "short-secret" log) "which is never logged")
       (ok (search "[INFO ] <KOYA.SERVER>: server stopped" log)))))
+
+(deftest the-executable-logs-its-version-as-it-starts
+  (let ((root (uiop:ensure-directory-pathname
+               (format nil "~a/koya-command-spec-~a-~a/" (or (uiop:getenv "TMPDIR") "/tmp")
+                       (get-universal-time) (random 1000000))))
+        (taken (usocket:socket-listen "0.0.0.0" 39118)))
+    (unwind-protect
+         (with-env (("KOYA_DB_PATH" (namestring (merge-pathnames "koya.db" root)))
+                    ("KOYA_MEDIA_DIR" (namestring (merge-pathnames "media/" root)))
+                    ("KOYA_BASE_URL" "https://cms.example.com") ("KOYA_PORT" "39118") ("KOYA_WORKERS" "1"))
+           (ok (search (format nil "[INFO ] <KOYA.SERVER>: koya ~a starting on 0.0.0.0:39118 with 1 workers"
+                               (asdf:component-version (asdf:find-system "koya-server")))
+                       (logged (lambda ()
+                                 (sb-thread:join-thread
+                                  (sb-thread:make-thread
+                                   (lambda ()
+                                     (let ((*standard-output* (make-broadcast-stream)))
+                                       (handler-case (run-command '()) (error () nil)))))
+                                  :timeout 30 :default nil))))
+               "before it listens, here on a port already taken"))
+      (close-store)
+      (usocket:socket-close taken)
+      (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
 
 (deftest the-server-loads-the-time-zone-database-when-it-starts
   (clrhash local-time::*location-name->timezone*)
