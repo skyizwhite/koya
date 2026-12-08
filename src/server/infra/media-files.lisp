@@ -2,7 +2,7 @@
   (:use #:cl)
   (:import-from #:koya-server/infra/env
                 #:media-dir)
-  (:import-from #:koya-server/domain/image
+  (:import-from #:koya-server/domain/lib/image
                 #:image-extension)
   (:import-from #:ironclad
                 #:random-data #:byte-array-to-hex-string)

@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/infra/timezones
   (:use #:cl #:rove)
   (:import-from #:koya-server/infra/timezones #:load-timezones)
-  (:import-from #:koya-server/domain/timezone #:find-timezone #:timezone-names)
+  (:import-from #:koya-server/usecases/lib/timezone #:find-timezone #:timezone-names)
   (:import-from #:koya-spec/server/logs #:logged))
 (in-package #:koya-spec/server/infra/timezones)
 

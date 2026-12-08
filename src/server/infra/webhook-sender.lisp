@@ -6,7 +6,7 @@
   (:import-from #:usocket #:get-hosts-by-name)
   (:import-from #:quri #:uri #:make-uri #:uri-scheme #:uri-host #:uri-port #:uri-path #:uri-query
                 #:merge-uris #:render-uri #:uri-error)
-  (:import-from #:koya-server/domain/address #:address-string)
+  (:import-from #:koya-server/domain/lib/address #:address-string)
   (:import-from #:koya-server/usecases/ports/webhooks
                 #:send-webhook #:resolve-host))
 (in-package #:koya-server/infra/webhook-sender)

@@ -21,7 +21,7 @@
                 #:webhook-payload)
   (:import-from #:koya-server/usecases/system
                 #:public-url)
-  (:import-from #:koya-server/domain/html #:map-media-urls)
+  (:import-from #:koya-server/domain/lib/html #:map-media-urls)
   (:export #:delivered->jobject
            #:media->jobject
            #:media-url

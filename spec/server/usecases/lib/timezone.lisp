@@ -1,11 +1,11 @@
-(defpackage #:koya-spec/server/domain/timezone
+(defpackage #:koya-spec/server/usecases/lib/timezone
   (:use #:cl #:rove)
-  (:import-from #:koya-server/domain/timezone
+  (:import-from #:koya-server/usecases/lib/timezone
                 #:find-timezone #:timezone-name-p #:timezone-names #:format-local
                 #:iso->local-input #:local-input->iso)
   (:import-from #:koya-server/infra/timezones #:load-timezones)
   (:import-from #:local-time #:+utc-zone+))
-(in-package #:koya-spec/server/domain/timezone)
+(in-package #:koya-spec/server/usecases/lib/timezone)
 
 (setup (load-timezones))
 

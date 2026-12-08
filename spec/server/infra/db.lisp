@@ -39,14 +39,13 @@
   (:import-from #:koya-server/usecases/delivery #:delivered-list-content-by-slug)
   (:import-from #:koya-server/domain/query #:parse-query)
   (:import-from #:koya-core/validate #:validation-error)
-  (:import-from #:koya-server/domain/html #:data-text)
   (:import-from #:koya-core/json #:parse-json)
   (:import-from #:koya-core/diff
                 #:destructive-changes-p)
   (:import-from #:koya-server/usecases/ports/sessions #:make-session-store #:delete-sessions)
   (:import-from #:koya-server/infra/db/sessions #:purge-expired-sessions)
   (:import-from #:koya-server/domain/content
-                #:content-id #:content-model #:content-published #:content-draft #:content-status)
+                #:content-id #:content-model #:content-published #:content-draft #:content-status #:data-text)
   (:import-from #:koya-server/domain/revision
                 #:revision-event #:revision-data #:revision-created-at)
   (:import-from #:lack/middleware/session/store

@@ -17,6 +17,8 @@
                 #:random-data #:byte-array-to-hex-string)
   (:import-from #:koya-server/domain/errors
                 #:fail #:conflict)
+  (:import-from #:koya-server/domain/lib/html
+                #:html-text)
   (:export #:content #:make-content #:content-p
            #:content-id #:content-space #:content-model #:content-status
            #:content-published #:content-draft #:content-draft-key
@@ -47,7 +49,8 @@
            #:slug-value
            #:held-ids
            #:content-slugs
-           #:only-one))
+           #:only-one
+           #:data-text))
 (in-package #:koya-server/domain/content)
 
 (defstruct content
@@ -245,3 +248,10 @@
 
 (defun only-one (contents)
   (and contents (null (rest contents)) (first contents)))
+
+(defun data-text (data)
+  (loop :for (name value) :on data :by #'cddr
+        :append (cond ((stringp value) (list name (html-text value)))
+                      ((consp value) (list name (data-text value)))
+                      ((and (array-p value) (some #'consp value))
+                       (list name (map 'vector (lambda (row) (if (consp row) (data-text row) row)) value))))))

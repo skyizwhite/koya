@@ -1,8 +1,8 @@
-(defpackage #:koya-spec/server/domain/number
+(defpackage #:koya-spec/server/domain/lib/number
   (:use #:cl #:rove)
-  (:import-from #:koya-server/domain/number
+  (:import-from #:koya-server/domain/lib/number
                 #:parse-decimal))
-(in-package #:koya-spec/server/domain/number)
+(in-package #:koya-spec/server/domain/lib/number)
 
 (deftest decimals
   (testing "integers stay integers, and a point or an exponent makes a double"

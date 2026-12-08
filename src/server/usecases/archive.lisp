@@ -30,7 +30,7 @@
   (:import-from #:koya-server/domain/media
                 #:media-id #:media-space #:media-filename #:media-mime #:media-size #:media-width
                 #:media-height #:media-alt #:media-created-at #:media-id-p #:+max-upload-bytes+)
-  (:import-from #:koya-server/domain/image #:sniff-image #:image-extension)
+  (:import-from #:koya-server/domain/lib/image #:sniff-image #:image-extension)
   (:import-from #:koya-server/domain/deploy #:+imported+)
   (:import-from #:koya-server/domain/key
                 #:key-id #:key-hash #:key-label #:key-created-at #:new-webhook-secret)

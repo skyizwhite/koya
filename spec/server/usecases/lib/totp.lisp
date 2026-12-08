@@ -1,10 +1,10 @@
-(defpackage #:koya-spec/server/domain/totp
+(defpackage #:koya-spec/server/usecases/lib/totp
   (:use #:cl #:rove)
-  (:import-from #:koya-server/domain/totp
+  (:import-from #:koya-server/usecases/lib/totp
                 #:base32-decode #:base32-encode #:hotp #:totp #:generate-totp-secret
                 #:otpauth-uri)
   (:import-from #:babel #:string-to-octets #:octets-to-string))
-(in-package #:koya-spec/server/domain/totp)
+(in-package #:koya-spec/server/usecases/lib/totp)
 
 (defparameter *rfc-secret* "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
 

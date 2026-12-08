@@ -2,7 +2,7 @@
   (:use #:cl)
   (:import-from #:koya-core/data #:blank-p)
   (:import-from #:cl-ppcre #:scan #:create-scanner)
-  (:import-from #:koya-server/domain/image
+  (:import-from #:koya-server/domain/lib/image
                 #:image-extension)
   (:export #:media #:make-media
            #:media-id #:media-space #:media-filename #:media-mime #:media-size

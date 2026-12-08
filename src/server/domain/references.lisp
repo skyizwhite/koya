@@ -7,7 +7,7 @@
                 #:field-fields #:field-row-kinds #:custom-field-name #:custom-field-fields #:field-value #:row-kind
                 #:map-data-fields)
   (:import-from #:koya-server/domain/media #:media-path-prefix)
-  (:import-from #:koya-server/domain/html #:map-media-urls)
+  (:import-from #:koya-server/domain/lib/html #:map-media-urls)
   (:import-from #:koya-server/domain/content
                 #:content-model #:content-published #:content-draft #:content-published-p #:content-draft-p
                 #:content-id #:content-label #:held-ids)

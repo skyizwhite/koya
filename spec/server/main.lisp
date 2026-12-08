@@ -4,7 +4,7 @@
   (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-server/infra/env #:setting-error #:server-workers #:archive-dir)
   (:import-from #:koya-server/infra/timezones #:load-timezones)
-  (:import-from #:koya-server/domain/timezone #:find-timezone)
+  (:import-from #:koya-server/usecases/lib/timezone #:find-timezone)
   (:import-from #:koya-spec/server/logs #:logged)
   (:export #:with-env))
 (in-package #:koya-spec/server/main)

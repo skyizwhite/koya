@@ -2,12 +2,12 @@
   (:use #:cl #:hsx)
   (:import-from #:ningle #:context)
   (:import-from #:koya-server/usecases/settings
-                #:totp-enabled-p #:totp-code-valid-p #:enable-totp
+                #:totp-enabled-p #:totp-code-valid-p #:generate-totp-secret #:enable-totp
                 #:display-timezone-name #:display-timezone #:set-display-timezone)
   (:import-from #:koya-server/usecases/auth #:end-other-sessions #:turn-off-two-factor)
   (:import-from #:koya-server/web/lib/auth #:session-id)
-  (:import-from #:koya-server/domain/totp #:generate-totp-secret #:otpauth-uri)
-  (:import-from #:koya-server/domain/timezone #:timezone-names #:format-local)
+  (:import-from #:koya-server/usecases/lib/totp #:otpauth-uri)
+  (:import-from #:koya-server/usecases/lib/timezone #:timezone-names #:format-local)
   (:import-from #:koya-core/time #:now-iso)
   (:import-from #:koya-server/web/lib/http #:param #:set-response-status)
   (:import-from #:koya-server/web/lib/document #:set-title)

@@ -8,7 +8,7 @@
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:fetch-one #:col)
   (:import-from #:koya-server/usecases/keys #:list-delivery-keys)
   (:import-from #:koya-server/usecases/settings #:enable-totp #:disable-totp)
-  (:import-from #:koya-server/domain/totp #:totp #:unix-now)
+  (:import-from #:koya-server/usecases/lib/totp #:totp #:unix-now)
   (:import-from #:koya-server/web/pages/settings #:begin-two-factor)
   (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:koya-server/web/app #:*app*))

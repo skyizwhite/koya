@@ -1,8 +1,8 @@
-(defpackage #:koya-spec/server/domain/address
+(defpackage #:koya-spec/server/domain/lib/address
   (:use #:cl #:rove)
-  (:import-from #:koya-server/domain/address
+  (:import-from #:koya-server/domain/lib/address
                 #:address-reach #:addresses-reach #:address-string))
-(in-package #:koya-spec/server/domain/address)
+(in-package #:koya-spec/server/domain/lib/address)
 
 (defun v6 (&rest groups)
   (coerce (loop :for g :in groups :append (list (ash g -8) (logand g #xff))) 'vector))

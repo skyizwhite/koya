@@ -9,14 +9,13 @@
                 #:query-limit #:query-offset #:query-orders #:query-filters #:query-search #:search-filters)
   (:import-from #:koya-server/domain/content
                 #:make-content #:content-id #:content-published #:content-draft #:content-draft-key
-                #:content-space #:content-model
+                #:content-space #:content-model #:data-text
                 #:content-created-at #:content-updated-at #:content-published-at #:content-revised-at
                 #:content-status #:content-published-p #:content-draft-p)
   (:import-from #:koya-core/json
                 #:parse-json #:to-json)
   (:import-from #:koya-core/case
                 #:jvalue->data #:data->jobject)
-  (:import-from #:koya-server/domain/html #:data-text)
   (:import-from #:koya-server/usecases/ports/contents
                 #:insert-content #:update-content #:delete-content #:find-content
                 #:find-contents-by-ids #:find-contents-by-slug #:list-contents #:count-contents

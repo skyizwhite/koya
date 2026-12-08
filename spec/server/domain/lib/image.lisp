@@ -1,9 +1,9 @@
-(defpackage #:koya-spec/server/domain/image
+(defpackage #:koya-spec/server/domain/lib/image
   (:use #:cl #:rove)
-  (:import-from #:koya-server/domain/image #:strip-metadata #:sniff-image)
+  (:import-from #:koya-server/domain/lib/image #:strip-metadata #:sniff-image)
   (:import-from #:ironclad #:digest-sequence)
   (:export #:jpeg #:octets))
-(in-package #:koya-spec/server/domain/image)
+(in-package #:koya-spec/server/domain/lib/image)
 
 (defun octets (&rest parts)
   (let ((out (make-array 0 :element-type '(unsigned-byte 8) :adjustable t :fill-pointer 0)))
