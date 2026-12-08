@@ -53,7 +53,10 @@
   (with-env (("KOYA_BASE_URL" "http://localhost:39117") ("KOYA_PORT" "39117") ("KOYA_SECRET" "short-secret"))
     (let ((log (logged (lambda () (start :db ":memory:") (stop)))))
       (ok (search "[INFO ] <KOYA.DB>: applied migrations 1, 2," log) "the migrations a new database takes")
-      (ok (search "[INFO ] <KOYA.SERVER>: server starting on 127.0.0.1:39117" log))
+      (ok (search (format nil "[INFO ] <KOYA.SERVER>: koya ~a starting on 127.0.0.1:39117"
+                          (asdf:component-version (asdf:find-system "koya-server")))
+                  log)
+          "with the version it runs")
       (ok (search "[WARN ] <KOYA.SERVER>: KOYA_SECRET is shorter than 32 characters: logging in is off until it is replaced" log))
       (ng (search "short-secret" log) "which is never logged")
       (ok (search "[INFO ] <KOYA.SERVER>: server stopped" log)))))
@@ -95,6 +98,12 @@
              (ok (eql 0 (run-command (list "backup" backup))) "a command is run")
              (ok (probe-file (merge-pathnames "backup/koya.db" root)))
              (ok (eql 2 (run-command '("nope"))) "and one it does not know is refused")
+             (let ((code nil))
+               (ok (equal (format nil "koya ~a~%" (asdf:component-version (asdf:find-system "koya-server")))
+                          (with-output-to-string (*standard-output*)
+                            (setf code (run-command '("--version")))))
+                   "the version is printed")
+               (ok (eql 0 code) "and it exits rather than serving"))
              (testing "a database a newer koya migrated is not served"
                (let ((connection (dbi:connect :sqlite3 :database-name (namestring (merge-pathnames "data/koya.db" root)))))
                  (unwind-protect

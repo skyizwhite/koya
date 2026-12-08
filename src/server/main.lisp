@@ -12,6 +12,7 @@
   (:import-from #:org.shirakumo.verbose)
   (:import-from #:piping #:find-place)
   (:import-from #:koya-server/log #:log-info #:log-warn #:log-error)
+  (:import-from #:koya-server/version #:+version+)
   (:import-from #:koya-server/cli/commands #:run-operator-command #:backup #:restore #:totp-code)
   (:export #:start
            #:stop
@@ -45,7 +46,7 @@
   (load-timezones)
   (open-store db)
   (warn-about-settings)
-  (log-info :koya.server "server starting on ~a:~a" address (or port (server-port)))
+  (log-info :koya.server "koya ~a starting on ~a:~a" +version+ address (or port (server-port)))
   (setf *server* (clack:clackup (app) :server server :address address :port (or port (server-port))
                                       :debug (dev-mode)))
   *server*)
@@ -81,7 +82,7 @@
       (log-error :koya.server "~a" e)
       (return-from serve 1)))
   (warn-about-settings)
-  (log-info :koya.server "server starting on 0.0.0.0:~a with ~a workers" (server-port) (server-workers))
+  (log-info :koya.server "koya ~a starting on 0.0.0.0:~a with ~a workers" +version+ (server-port) (server-workers))
   (clack:clackup (app) :server :woo :address "0.0.0.0" :port (server-port) :worker-num (server-workers)
                        :debug nil :use-thread nil)
   (close-store)
