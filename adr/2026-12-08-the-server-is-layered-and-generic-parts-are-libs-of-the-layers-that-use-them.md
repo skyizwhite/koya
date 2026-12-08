@@ -35,8 +35,9 @@ A part that any program could have is a lib, in `lib/` under the outermost
 layer that every layer using it may read: `domain/lib/` holds image sniffing,
 the text of HTML, decimal parsing and address ranges, and `usecases/lib/` holds
 TOTP and time zones. A lib is a layer of its own: it reads libraries and
-nothing of the layer it sits under, and a layer reads a lib only where the
-layers spec allows it.
+nothing of the layer it sits under. A layer that uses a lib reads it directly,
+where the layers spec allows it, and no layer passes a lib's functions on as
+its own.
 
 ## Consequences
 
@@ -46,7 +47,7 @@ layers spec allows it.
   Adding a page or a command means calling use cases.
 - A lib moves when the layers that use it change: one the domain comes to use
   goes to `domain/lib/`.
-- A lib signals plain errors; a use case that has to tell its caller turns one
-  into a koya error.
+- A lib signals conditions of its own; a use case that has to tell its caller
+  turns one into a koya error.
 - `spec/server/layers.lisp` fails on a dependency that reaches outward, and on a
   lib that reads its own layer.
