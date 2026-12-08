@@ -72,8 +72,9 @@
        (form :method "post" :action (create-key :space space :kind kind) :n-on-submit.prevent "$submit(e)"
              :class "mt-4 flex items-end gap-3"
          (div :class "flex-1"
-           (label :class "label" "Label")
-           (input :type "text" :name "label" :class "input mt-1.5" :placeholder (getf k :placeholder)))
+           (label :for (format nil "~a-label" (section-id kind)) :class "label" "Label")
+           (input :type "text" :id (format nil "~a-label" (section-id kind)) :name "label" :class "input mt-1.5"
+                  :placeholder (getf k :placeholder)))
          (button :type "submit" :class "btn btn-primary" (~icon :name :plus) "Create key"))))))
 
 (defcomp ~webhook-secret (&key space)

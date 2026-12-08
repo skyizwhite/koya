@@ -905,7 +905,7 @@
 (deftest a-field-tells-the-editor-what-it-expects
   (multiple-value-bind (status body) (request :get "/s/website/m/blog/new")
     (ok (= status 200))
-    (let ((label (search "<label for=\"f-cover\"" body))
+    (let ((label (search "<div id=\"f-cover-label\"" body))
           (help (search "1200x630, shown when the post is shared" body))
           (control (search "id=\"f-cover\"" body)))
       (ok (and label help control (< label help control)) "under its label, above its control"))

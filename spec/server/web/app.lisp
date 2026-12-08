@@ -40,8 +40,6 @@
     (ok (search "name=\"f-body\"" body))
     (ok (search "type=\"checkbox\"" body))
     (ok (search "datetime-local" body))
-    (ok (search "data-input=\"f-body\" n-on-init=\"koya.quill($el, { input })\"" body)
-        "rich text gets a Quill holder")
     (ok (search "<div class=\"richtext\"><input type=\"hidden\" id=\"f-body\"" body)
         "in a box that marks the editor and its toolbar while either has the focus, as an input is marked")
     (ok (search "<button type=\"button\" class=\"btn btn-icon editor-fold-toggle\" aria-label=\"Menu\" aria-controls=\"editor-actions\" aria-expanded=\"false\" n-on-click=\"unfolded = !unfolded\" n-bind-ariaexpanded=\"String(unfolded)\">" body)
@@ -98,21 +96,68 @@
           (ok (search "<noscript><p class=\"border-b border-danger bg-panel px-4 py-3 text-center text-sm text-danger\">koya needs JavaScript." body)
               "and says that it needs JavaScript, for nothing on it works without"))))))
 
+(defparameter +pages+
+  (list "/" "/settings" "/s/website" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
+        "/s/website/keys" "/s/website/media" "/s/website/webhooks" "/s/website/deploys" "/login"
+        (media-picker :space "website")
+        (reference-picker :space "website" :model "blog" :many "false")))
+
+(defun page-body (path)
+  (let ((*cookie* (if (string= path "/login") nil *cookie*)))
+    (nth-value 1 (if (search "/actions/" path) (call-action :get path) (request :get path)))))
+
+(defun attribute (tag name)
+  (cl-ppcre:register-groups-bind (value) ((format nil " ~a=\"([^\"]*)\"" name) tag) value))
+
+(defun controls (body)
+  (let ((found '()))
+    (cl-ppcre:do-matches (start end "<(input|select|textarea)\\b[^>]*>" body)
+      (let ((tag (subseq body start end)))
+        (unless (member (attribute tag "type") '("hidden" "submit" "button") :test #'equal)
+          (push (cons start tag) found))))
+    (nreverse found)))
+
+(defun named-p (body start tag)
+  (or (attribute tag "aria-label")
+      (attribute tag "aria-labelledby")
+      (let ((id (attribute tag "id")))
+        (and id (search (format nil " for=\"~a\"" id) body)))
+      (let ((open (search "<label" body :from-end t :end2 start)))
+        (and open (not (search "</label>" body :start2 open :end2 start))))))
+
 (deftest every-form-says-how-it-is-sent
-  (dolist (path (list "/" "/settings" "/s/website" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
-                      "/s/website/keys" "/s/website/media" "/s/website/webhooks" "/s/website/deploys" "/login"
-                      (media-picker :space "website")
-                      (reference-picker :space "website" :model "blog" :many "false")))
-    (let ((*cookie* (if (string= path "/login") nil *cookie*)))
-      (let ((forms (cl-ppcre:all-matches-as-strings
-                    "<form[^>]*>"
-                    (nth-value 1 (if (search "/actions/" path) (call-action :get path) (request :get path))))))
-        (testing path
-          (ok forms)
-          (ok (every (lambda (form) (cl-ppcre:scan "^<form[^>]* method=\"(get|post)\"" form)) forms)
-              "each form says its method, so what is typed in it goes into no URL by a browser's default")
-          (ok (every (lambda (form) (or (not (search "$submit" form)) (search "method=\"post\" action=\"/" form))) forms)
-              "a form that $submit sends posts to its action, where a browser without JavaScript sends it too"))))))
+  (dolist (path +pages+)
+    (let ((forms (cl-ppcre:all-matches-as-strings "<form[^>]*>" (page-body path))))
+      (testing path
+        (ok forms)
+        (ok (every (lambda (form) (cl-ppcre:scan "^<form[^>]* method=\"(get|post)\"" form)) forms)
+            "each form says its method, so what is typed in it goes into no URL by a browser's default")
+        (ok (every (lambda (form) (or (not (search "$submit" form)) (search "method=\"post\" action=\"/" form))) forms)
+            "a form that $submit sends posts to its action, where a browser without JavaScript sends it too")))))
+
+(deftest every-label-names-a-control
+  (dolist (path +pages+)
+    (let ((body (page-body path)))
+      (testing path
+        (ok (every (lambda (id) (find id (controls body) :key (lambda (control) (attribute (cdr control) "id")) :test #'equal))
+                   (cl-ppcre:all-matches-as-strings "(?<= for=\")[^\"]+" body))
+            "a label is for a field there is, which takes the focus when it is clicked")
+        (ok (every (lambda (id) (search (format nil " id=\"~a\"" id) body))
+                   (cl-ppcre:all-matches-as-strings "(?<= aria-labelledby=\")[^\"]+" body))
+            "and what a group is labelled by is there")
+        (ok (every (lambda (control) (named-p body (car control) (cdr control))) (controls body))
+            "each field is named by a label, by the label around it or by an aria-label")))))
+
+(deftest a-field-of-several-controls-is-a-group-named-by-its-label
+  (let ((body (page-body "/s/website/m/blog/new")))
+    (dolist (name '("f-category" "f-labels" "f-cover" "f-related"))
+      (testing name
+        (ok (search (format nil "<div id=\"~a-label\" class=\"label\">" name) body))
+        (ok (search (format nil "role=\"group\" aria-labelledby=\"~a-label\"" name) body))))
+    (ok (search "<div id=\"f-body-label\" class=\"label\">" body))
+    (ok (search "data-input=\"f-body\" data-label=\"f-body-label\" n-on-init=\"koya.quill($el, { input, label })\"" body)
+        "rich text gets a Quill holder, which labels the editor it makes, where the text is written")
+    (ok (search "<label for=\"f-title\" class=\"label\">" body) "a field of one control keeps its label")))
 
 (deftest every-page-offers-the-source
   (let ((version (asdf:component-version (asdf:find-system "koya-server"))))
