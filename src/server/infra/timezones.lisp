@@ -6,9 +6,21 @@
 (in-package #:koya-server/infra/timezones)
 
 (defun system-repository ()
-  (let ((system #p"/usr/share/zoneinfo/"))
-    (if (probe-file system) system local-time::*default-timezone-repository-path*)))
+  (find-if #'uiop:directory-exists-p
+           (list #p"/usr/share/zoneinfo/" local-time::*default-timezone-repository-path*)))
+
+(defun read-repository (repository)
+  (let ((local-time::*location-name->timezone* nil)
+        (local-time::*abbreviated-subzone-name->timezone-list* nil))
+    (reread-timezone-repository :timezone-repository repository)
+    (values local-time::*location-name->timezone*
+            local-time::*abbreviated-subzone-name->timezone-list*)))
 
 (defun load-timezones (&optional (repository (system-repository)))
-  (handler-case (reread-timezone-repository :timezone-repository repository)
-    (error (e) (log-warn :koya.timezone "time zone database not loaded, UTC only: ~a" e))))
+  (handler-case
+      (if (null repository)
+          (log-warn :koya.timezone "time zone database not loaded: /usr/share/zoneinfo/ is missing")
+          (multiple-value-bind (names abbreviations) (read-repository repository)
+            (setf local-time::*location-name->timezone* names
+                  local-time::*abbreviated-subzone-name->timezone-list* abbreviations)))
+    (error (e) (log-warn :koya.timezone "time zone database not loaded: ~a" e))))
