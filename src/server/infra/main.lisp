@@ -8,6 +8,7 @@
   (:import-from #:koya-server/infra/webhook-sender)
   (:import-from #:koya-server/infra/archives)
   (:import-from #:koya-server/infra/backup #:backup-refused #:backup-instance #:restore-instance)
+  (:import-from #:koya-server/infra/timezones #:load-timezones)
   (:export #:check-settings
            #:setting-error
            #:setting-error-problems
@@ -20,5 +21,6 @@
            #:write-snapshot
            #:backup-refused
            #:backup-instance
-           #:restore-instance))
+           #:restore-instance
+           #:load-timezones))
 (in-package #:koya-server/infra)

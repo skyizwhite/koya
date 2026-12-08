@@ -32,6 +32,7 @@
                "koya-spec/server/infra/backup"
                "koya-spec/server/infra/webhook-sender"
                "koya-spec/server/infra/media-files"
+               "koya-spec/server/infra/timezones"
                "koya-spec/server/usecases/contents"
                "koya-spec/server/usecases/spaces"
                "koya-spec/server/usecases/schema"

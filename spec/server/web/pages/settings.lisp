@@ -11,6 +11,7 @@
   (:import-from #:koya-server/domain/content #:content-draft #:content-id)
   (:import-from #:koya-server/domain/totp #:totp #:unix-now)
   (:import-from #:koya-server/domain/timezone #:find-timezone)
+  (:import-from #:koya-server/infra/timezones #:load-timezones)
   (:import-from #:koya-server/usecases/settings #:totp-enabled-p #:display-timezone-name #:enable-totp #:disable-totp)
   (:import-from #:koya-server/usecases/ports/settings #:delete-setting)
   (:import-from #:koya-server/domain/query #:parse-query)
@@ -18,7 +19,7 @@
   (:import-from #:access #:access))
 (in-package #:koya-spec/server/web/pages/settings)
 
-(setup (setup-pages) (log-in))
+(setup (setup-pages) (log-in) (load-timezones))
 
 (teardown (disconnect-db))
 

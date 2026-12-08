@@ -3,6 +3,8 @@
   (:import-from #:koya-server #:start #:stop #:run-command)
   (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-server/infra/env #:setting-error #:server-workers #:archive-dir)
+  (:import-from #:koya-server/infra/timezones #:load-timezones)
+  (:import-from #:koya-server/domain/timezone #:find-timezone)
   (:import-from #:koya-spec/server/logs #:logged)
   (:export #:with-env))
 (in-package #:koya-spec/server/main)
@@ -55,6 +57,16 @@
       (ok (search "[WARN ] <KOYA.SERVER>: KOYA_SECRET is shorter than 32 characters: logging in is off until it is replaced" log))
       (ng (search "short-secret" log) "which is never logged")
       (ok (search "[INFO ] <KOYA.SERVER>: server stopped" log)))))
+
+(deftest the-server-loads-the-time-zone-database-when-it-starts
+  (clrhash local-time::*location-name->timezone*)
+  (unwind-protect
+       (with-env (("KOYA_BASE_URL" "http://localhost:39117") ("KOYA_PORT" "39117"))
+         (ng (find-timezone "Asia/Tokyo") "nothing is loaded before")
+         (start :db ":memory:")
+         (stop)
+         (ok (find-timezone "Asia/Tokyo")))
+    (load-timezones)))
 
 (deftest the-log-thread-is-gone-once-logging-stops
   (let* ((org.shirakumo.verbose:*global-controller* (make-instance 'org.shirakumo.verbose:controller))

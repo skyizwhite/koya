@@ -6,7 +6,7 @@
   (:import-from #:koya-server/infra/main
                 #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot #:newer-database
                 #:check-settings #:setting-error #:setting-error-problems
-                #:backup-instance #:restore-instance)
+                #:backup-instance #:restore-instance #:load-timezones)
   (:import-from #:koya-server/web/app #:app #:*app* #:install-routes)
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
   (:import-from #:koya-server/domain/totp #:totp)
@@ -50,6 +50,7 @@
     (restart-case (error "Server is already running.")
       (restart-server () :report "Restart the server" (stop))))
   (check-settings)
+  (load-timezones)
   (open-store db)
   (warn-about-a-short-secret)
   (log-info :koya.server "server starting on ~a:~a" address (or port (server-port)))
@@ -82,6 +83,7 @@
       (dolist (problem (setting-error-problems e))
         (log-error :koya.server "~a" problem))
       (return-from serve 1)))
+  (load-timezones)
   (handler-case (open-store (db-path))
     (newer-database (e)
       (log-error :koya.server "~a" e)
