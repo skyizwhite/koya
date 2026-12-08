@@ -28,7 +28,7 @@
           (:admin-api       :log :domain :usecases :web)
           (:main            :log :domain :ports :presenter-ports :usecases :infra :web))
   (:isolated :pages :api :admin-api)
-  (:libraries ("cl-dbi" :infra) ("zippy" :infra) ("dexador" :infra) ("usocket" :infra) ("cl-dotenv" :infra)
+  (:libraries ("cl-dbi" :infra) ("sb-posix" :infra) ("zippy" :infra) ("dexador" :infra) ("usocket" :infra) ("cl-dotenv" :infra)
               ("clack" :main) ("lack" :web) ("lack-middleware-session" :infra) ("lack-mw" :web)
               ("ningle" :web :ui :pages)
               ("ningle-actions" :web :ui :pages) ("ningle-fbr" :web) ("smart-buffer" :web)
