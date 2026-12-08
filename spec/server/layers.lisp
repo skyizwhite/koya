@@ -30,7 +30,7 @@
               ("clack" :main) ("lack" :web) ("lack-middleware-session" :infra) ("lack-mw" :web)
               ("ningle" :web :ui :pages)
               ("ningle-actions" :web :ui :pages) ("ningle-fbr" :web) ("smart-buffer" :web)
-              ("hsx" :web :ui :pages) ("okite" :main) ("piping" :main) ("verbose" :log :main)
+              ("hsx" :web :ui :pages) ("piping" :main) ("verbose" :log :main)
               ("koya-core/json" :web :ui :pages :api :admin-api :infra)
               ("koya-core/case" :web :infra)
               ("koya-core/schema-json" :web :admin-api :infra))
