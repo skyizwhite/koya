@@ -13,7 +13,7 @@
            #:stored-management-keys))
 (in-package #:koya-server/usecases/ports/keys)
 
-(defgeneric insert-delivery-key (space &key id hash label created-at))
+(defgeneric insert-delivery-key (space key))
 
 (defgeneric list-delivery-keys (space))
 
@@ -23,7 +23,7 @@
 
 (defgeneric stored-delivery-keys (space))
 
-(defgeneric insert-management-key (space &key id hash label created-at))
+(defgeneric insert-management-key (space key))
 
 (defgeneric list-management-keys (space))
 

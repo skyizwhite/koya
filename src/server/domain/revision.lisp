@@ -4,6 +4,7 @@
                 #:model-fields #:field-name #:field-value)
   (:import-from #:koya-core/data
                 #:data-equal)
+  (:import-from #:koya-core/time #:now-iso)
   (:export #:revision #:make-revision
            #:revision-id #:revision-content-id #:revision-event #:revision-data
            #:revision-by #:revision-created-at
@@ -11,7 +12,7 @@
 (in-package #:koya-server/domain/revision)
 
 (defstruct revision
-  id content-id event data by created-at)
+  id content-id event data (by "") (created-at (now-iso)))
 
 (defun changed-keys (model before after)
   (mapcar #'field-name

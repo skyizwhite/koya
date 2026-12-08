@@ -12,7 +12,7 @@
   (:import-from #:koya-server/domain/content
                 #:content-status #:content-id #:content-draft-key #:content-published-p #:drafted)
   (:import-from #:koya-server/domain/query #:parse-query)
-  (:import-from #:koya-server/domain/media #:media-id)
+  (:import-from #:koya-server/domain/media #:make-media #:media-id)
   (:import-from #:koya-server/usecases/ports/media #:insert-media)
   (:import-from #:koya-server/usecases/contents #:create)
   (:import-from #:koya-core/schema #:make-schema #:make-model #:make-field #:make-custom-field)
@@ -238,8 +238,8 @@
 
 (deftest list-shows-media-as-images
   (let ((origin '(("origin" . "http://localhost:3000")))
-        (media (insert-media "website" (new-id) :filename "cover.png" :mime "image/png" :size 10
-                                                :width 1 :height 1 :alt "A red door"))
+        (media (insert-media (make-media :space "website" :id (new-id) :filename "cover.png"
+                                         :mime "image/png" :size 10 :width 1 :height 1 :alt "A red door")))
         (paths '()))
     (flet ((save (title cover)
              (multiple-value-bind (status body headers)
@@ -270,8 +270,12 @@
                                                      (make-model "album" :list (list (make-field :title :text)
                                                                                      (make-field :photos :media :many t))))))
     (unwind-protect
-         (let ((first-photo (media-id (insert-media "website" (new-id) :filename "a.png" :mime "image/png" :size 10 :width 1 :height 1)))
-               (second-photo (media-id (insert-media "website" (new-id) :filename "b.png" :mime "image/png" :size 10 :width 1 :height 1))))
+         (let ((first-photo (media-id (insert-media (make-media :space "website" :id (new-id)
+                                                                :filename "a.png" :mime "image/png"
+                                                                :size 10 :width 1 :height 1))))
+               (second-photo (media-id (insert-media (make-media :space "website" :id (new-id)
+                                                                 :filename "b.png" :mime "image/png"
+                                                                 :size 10 :width 1 :height 1)))))
            (create "website" (find-model "website" "album")
                    (list :title "Trip" :photos (vector first-photo second-photo second-photo)) :publish t)
            (let ((body (nth-value 1 (request :get "/s/website/m/album"))))
@@ -312,7 +316,9 @@
     (unwind-protect
          (let ((story (find-model "website" "story"))
                (target (content-id (create "website" (find-model "website" "blog") (list :title "Alpha target") :publish t)))
-               (photo (media-id (insert-media "website" (new-id) :filename "portrait.png" :mime "image/png" :size 10 :width 1 :height 1)))
+               (photo (media-id (insert-media (make-media :space "website" :id (new-id)
+                                                          :filename "portrait.png" :mime "image/png"
+                                                          :size 10 :width 1 :height 1))))
                (body nil))
            (create "website" story (list :title "Rows" :blocks (vector (list :field-id "byline" :author target :photo photo)))
                    :publish t)

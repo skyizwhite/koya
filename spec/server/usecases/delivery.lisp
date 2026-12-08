@@ -12,7 +12,7 @@
                 #:delivered-list-content-by-slug)
   (:import-from #:koya-server/usecases/ports/media #:insert-media)
   (:import-from #:koya-spec/server/reads #:reads-of)
-  (:import-from #:koya-server/domain/media #:media-p #:media-id)
+  (:import-from #:koya-server/domain/media #:make-media #:media-p #:media-id)
   (:import-from #:koya-server/domain/content #:content-id)
   (:import-from #:koya-server/domain/errors #:not-found)
   (:import-from #:koya-server/domain/query #:parse-query #:query-error)
@@ -61,7 +61,8 @@
   (content-id content))
 
 (defun picture (id)
-  (media-id (insert-media "site" id :filename "p.png" :mime "image/png" :size 1 :width 1 :height 1)))
+  (media-id (insert-media (make-media :space "site" :id id :filename "p.png" :mime "image/png" :size 1
+                                      :width 1 :height 1))))
 
 (deftest media-fields-hold-their-media
   (let* ((cover (picture "01ARZ3NDEKTSV4RRFFQ69G5FAA"))

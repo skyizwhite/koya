@@ -17,7 +17,7 @@
   (:import-from #:koya-server/usecases/media
                 #:store-upload #:store-uploads #:remove-media #:remove-each #:remove-space-media #:media-references
                 #:media-reference-counts)
-  (:import-from #:koya-server/domain/media
+  (:import-from #:koya-server/domain/media #:make-media
                 #:media-id #:media-space #:media-filename #:media-mime #:media-size #:media-width
                 #:media-height #:media-alt #:+max-upload-bytes+)
   (:import-from #:koya-server/domain/errors
@@ -159,7 +159,8 @@
              (ok (string= (media-id other) (media-id media)) "an id another space holds is this space's to take")
              (ok (find-media "website" (media-id media)) "and each space keeps its own media under it")
              (ok (string= (media-filename (find-media "elsewhere" (media-id media))) "other.png")))
-           (insert-media "elsewhere" "takentakenxx" :filename "row.png" :mime "image/png" :size 1)
+           (insert-media (make-media :space "elsewhere" :id "takentakenxx" :filename "row.png"
+                                     :mime "image/png" :size 1))
            (ok (string= (media-id (with-drawn-ids (list "takentakenxx" "zzzzzzzzzzzz")
                                     (lambda () (store-upload "elsewhere" (png-bytes) :filename "third.png"))))
                         "zzzzzzzzzzzz")
@@ -239,8 +240,8 @@
 (deftest a-failed-insert-is-the-error-told
   (let* ((left nil)
          (written nil)
-         (insert (defmethod insert-media :around (space id &key &allow-other-keys)
-                   (declare (ignore space))
+         (insert (defmethod insert-media :around (media)
+                   (declare (ignore media))
                    (error "The row is not written")))
          (cleanup (defmethod delete-media-file :around (space id mime)
                     (setf left (list space id mime)

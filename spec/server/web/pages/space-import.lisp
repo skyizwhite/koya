@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/web/pages/space-import
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/stored #:stored-content)
-  (:import-from #:koya-server/domain/key #:key-id #:key-label #:hash-key)
+  (:import-from #:koya-server/domain/key #:make-key #:key-id #:key-label #:hash-key)
   (:import-from #:koya-server/usecases/ports/keys #:insert-delivery-key #:insert-management-key)
   (:import-from #:koya-server/usecases/ports/deploys #:list-deploys)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
@@ -19,7 +19,7 @@
                 #:content-draft-key #:content-created-at #:content-published-at)
   (:import-from #:koya-server/usecases/ports/media
                 #:list-media #:media-file-path #:write-media-file #:delete-media-file #:insert-media)
-  (:import-from #:koya-server/domain/media
+  (:import-from #:koya-server/domain/media #:make-media
                 #:media-id #:media-filename #:media-space #:media-mime #:media-alt
                 #:+max-upload-bytes+)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes #:with-space-cleared)
@@ -36,7 +36,7 @@
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
   (:import-from #:koya-server/usecases/contents #:create #:update-draft)
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
-  (:import-from #:koya-server/domain/revision #:revision-event #:revision-created-at #:revision-data)
+  (:import-from #:koya-server/domain/revision #:make-revision #:revision-event #:revision-created-at #:revision-data)
   (:import-from #:koya-core/data #:data-equal)
   (:import-from #:access #:access)
   (:import-from #:babel #:string-to-octets)
@@ -117,8 +117,9 @@
                                                    :created-at "2020-01-01T00:00:00.000Z" :updated-at "2020-01-02T00:00:00.000Z"
                                                    :published-at "2020-01-02T00:00:00.000Z" :revised-at "2020-01-02T00:00:00.000Z")
                                      nil nil)
-                     (record-revision "archive" "tag-1" "publish" (list :name "lisp")
-                                      :created-at "2020-01-02T00:00:00.000Z")
+                     (record-revision "archive" (make-revision :content-id "tag-1" :event "publish"
+                                                               :data (list :name "lisp")
+                                                               :created-at "2020-01-02T00:00:00.000Z"))
                      "tag-1"))
          (post (content-id (create "archive" (find-model "archive" "post")
                                            (list :title "Old" :cover (media-id media) :tags (vector tag))
@@ -302,8 +303,8 @@
       (ng (find-space "archive")))
     (testing "a transaction that fails takes away the files it wrote"
       (create-space "clash")
-      (insert-delivery-key "clash" :id delivery-key-id :hash (hash-key "another key")
-                                   :label "" :created-at "2020-01-01T00:00:00.000Z")
+      (insert-delivery-key "clash" (make-key :id delivery-key-id :hash (hash-key "another key") :label ""
+                                             :created-at "2020-01-01T00:00:00.000Z"))
       (ok (string= (nth-value 1 (import-archive octets)) "/"))
       (ok (search "A key in the archive is already a key of another space" (nth-value 1 (request :get "/")))
           "a key whose id another key has is named")
@@ -361,7 +362,8 @@
                                                           :updated-at "2024-01-01T00:00:00.000Z")))
                     nil nil))
   (loop :for (id data) :in revisions
-        :do (record-revision "odd" id "draft" data :created-at "2024-01-01T00:00:00.000Z"))
+        :do (record-revision "odd" (make-revision :content-id id :event "draft" :data data
+                                                  :created-at "2024-01-01T00:00:00.000Z")))
   (let ((stored (and media (store-upload "odd" (png-bytes 2 2) :filename "a.png")))
         (made (or (and key (create-delivery-key "odd" :label "site"))
                   (and management-key (create-management-key "odd" :label "repl")))))
@@ -405,8 +407,9 @@
   (testing "a media id another space holds is the imported space's own too"
     (multiple-value-bind (octets stored) (odd-archive :media t)
       (create-space "elsewhere")
-      (insert-media "elsewhere" (media-id stored) :filename "b.png" :mime "image/png" :size 1
-                                                  :width 1 :height 1 :alt "" :created-at "2024-01-01T00:00:00.000Z")
+      (insert-media (make-media :space "elsewhere" :id (media-id stored) :filename "b.png"
+                                :mime "image/png" :size 1 :width 1 :height 1 :alt ""
+                                :created-at "2024-01-01T00:00:00.000Z"))
       (ok (string= (nth-value 1 (import-archive octets)) "/s/odd"))
       (ok (find (media-id stored) (list-media "odd") :key #'media-id :test #'string=))
       (ok (string= (media-filename (first (list-media "elsewhere"))) "b.png") "and the other space keeps its own")
@@ -417,15 +420,15 @@
     (multiple-value-bind (octets stored key) (odd-archive :key t)
       (declare (ignore stored))
       (create-space "elsewhere")
-      (insert-delivery-key "elsewhere" :id "01ARZ3NDEKTSV4RRFFQ69G5FAZ" :hash (hash-key key)
-                                       :label "" :created-at "2024-01-01T00:00:00.000Z")
+      (insert-delivery-key "elsewhere" (make-key :id "01ARZ3NDEKTSV4RRFFQ69G5FAZ" :hash (hash-key key)
+                                                 :label "" :created-at "2024-01-01T00:00:00.000Z"))
       (ok (equal (refusal octets) "A key in the archive is already a key of another space"))
       (delete-space "elsewhere"))
     (multiple-value-bind (octets stored key) (odd-archive :management-key t)
       (declare (ignore stored))
       (create-space "elsewhere")
-      (insert-management-key "elsewhere" :id "01ARZ3NDEKTSV4RRFFQ69G5FAY" :hash (hash-key key)
-                                         :label "" :created-at "2024-01-01T00:00:00.000Z")
+      (insert-management-key "elsewhere" (make-key :id "01ARZ3NDEKTSV4RRFFQ69G5FAY" :hash (hash-key key)
+                                                   :label "" :created-at "2024-01-01T00:00:00.000Z"))
       (ok (equal (refusal octets) "A key in the archive is already a key of another space") "a management key too")
       (delete-space "elsewhere"))))
 
@@ -636,8 +639,8 @@
     (create-space "odd")
     (let ((ulid "01ARZ3NDEKTSV4RRFFQ69G5FAV"))
       (write-media-file "odd" ulid "image/png" (png-bytes 2 2))
-      (insert-media "odd" ulid :filename "old.png" :mime "image/png" :size 1 :width 2 :height 2
-                               :created-at "2024-01-01T00:00:00.000Z")
+      (insert-media (make-media :space "odd" :id ulid :filename "old.png" :mime "image/png" :size 1
+                                :width 2 :height 2 :created-at "2024-01-01T00:00:00.000Z"))
       (let ((short (media-id (store-upload "odd" (png-bytes 2 2) :filename "new.png")))
             (octets (nth-value 1 (request :get "/s/odd/export"))))
         (delete-space "odd")

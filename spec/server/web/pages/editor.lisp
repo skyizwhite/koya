@@ -16,7 +16,7 @@
                 #:update-content #:delete-content)
   (:import-from #:koya-server/domain/content
                 #:content-status #:content-published #:content-draft #:content-id #:unpublished #:drafted)
-  (:import-from #:koya-server/domain/media #:media-id)
+  (:import-from #:koya-server/domain/media #:make-media #:media-id)
   (:import-from #:koya-server/domain/query #:parse-query)
   (:import-from #:koya-server/domain/revision #:revision-id #:revision-event #:revision-by)
   (:import-from #:koya-core/schema
@@ -309,7 +309,8 @@
   (let* ((kept (new-blog '(("action" . "publish") ("f-title" . "Kept"))))
          (unpublished (new-blog '(("action" . "publish") ("f-title" . "Unpublished later"))))
          (deleted (new-blog '(("action" . "publish") ("f-title" . "Deleted later"))))
-         (media (media-id (insert-media "website" (new-id) :filename "cover.png" :mime "image/png" :size 1)))
+         (media (media-id (insert-media (make-media :space "website" :id (new-id) :filename "cover.png"
+                                                    :mime "image/png" :size 1))))
          (first `(("f-title" . "First") ("f-slug" . "first") ("f-category" . "news") ("f-count" . "3")
                   ("f-body" . "<p>Rich <b>old</b></p><img src=x onerror=\"alert(1)\">")
                   ("f-cover" . ,media)
@@ -1072,8 +1073,10 @@
                                                      (make-model "album" :list (list (make-field :title :text)
                                                                                      (make-field :photos :media :many t))
                                                                  :history t))))
-    (let ((a (media-id (insert-media "website" (new-id) :filename "a.png" :mime "image/png" :size 1)))
-          (b (media-id (insert-media "website" (new-id) :filename "b.png" :mime "image/png" :size 1))))
+    (let ((a (media-id (insert-media (make-media :space "website" :id (new-id) :filename "a.png"
+                                                 :mime "image/png" :size 1))))
+          (b (media-id (insert-media (make-media :space "website" :id (new-id) :filename "b.png"
+                                                 :mime "image/png" :size 1)))))
       (let ((body (nth-value 1 (request :get "/s/website/m/album/new"))))
         (ok (search "n-on-click=\"add()\"><svg" body) "images are added several at a time")
         (ok (search "n-scope=\"koya.mediaList()\"" body) "the images are the field's own list")
@@ -1117,8 +1120,9 @@
                             :collect (content-id (create "website" (nth-value 1 (resolve-model "website" "blog"))
                                                          (list :title title) :publish t))))
                (photos (loop :for name :in '("a.png" "b.png" "framed.png")
-                             :collect (media-id (insert-media "website" (new-id) :filename name :mime "image/png" :size 10
-                                                                                 :width 1 :height 1)))))
+                             :collect (media-id (insert-media (make-media :space "website" :id (new-id)
+                                                                          :filename name :mime "image/png"
+                                                                          :size 10 :width 1 :height 1))))))
            (flet ((deck (rows)
                     (let ((id (content-id (create "website" deck-model
                                                   (list :title "Deck" :lead (first posts)
@@ -1188,8 +1192,10 @@
                   (post (post "Linked"))
                   (other (post "Unlinked"))
                   (photos (loop :for name :in '("a.png" "b.png" "framed.png" "hung.png")
-                                :collect (media-id (insert-media "website" (new-id) :filename name :mime "image/png" :size 10
-                                                                                    :width 1 :height 1))))
+                                :collect (media-id (insert-media (make-media :space "website" :id (new-id)
+                                                                             :filename name
+                                                                             :mime "image/png" :size 10
+                                                                             :width 1 :height 1)))))
                   (deck (content-id (create "website" (nth-value 1 (resolve-model "website" "deck"))
                                             (list :title "Deck" :lead post :frame (list :photo (third photos)) :gallery (vector (fourth photos) "01ARZ3NDEKTSV4RRFFQ69G5ZZZ") :cards (coerce (loop :for i :below rows
                                                                            :collect (list :field-id "card" :link post :photo (nth (mod i 2) photos)))
@@ -1228,8 +1234,12 @@
                (ok (= status 200) "a media field that holds one and has a list, as data written to the database by hand, still opens")
                (ng (search "framed.png" body) "and shows no image for it"))
              (update-draft "website" (nth-value 1 (resolve-model "website" "deck")) deck
-                           (list :frame (list :photo (media-id (insert-media "website" (new-id) :filename "fresh.png" :mime "image/png"
-                                                                                                :size 10 :width 1 :height 1)))))
+                           (list :frame (list :photo (media-id (insert-media (make-media :space "website"
+                                                                                         :id (new-id)
+                                                                                         :filename "fresh.png"
+                                                                                         :mime "image/png"
+                                                                                         :size 10 :width 1
+                                                                                         :height 1))))))
              (let ((body (nth-value 1 (request :get (format nil "/s/website/m/deck/~a" deck)
                                                :query (format nil "revision=~a" (revision-id (car (last (list-revisions "website" deck)))))))))
                (ok (search "framed.png" body) "a version being restored shows the media it held, not the current ones"))))

@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/usecases/webhooks
   (:use #:cl #:rove)
+  (:import-from #:koya-server/domain/media #:make-media)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-spec/server/web/api-support
@@ -415,7 +416,8 @@
 (deftest a-payload-holds-a-content-as-the-delivery-api-answers-it
   (let* ((media-id "wh00kc0v3r01")
          (media (progn (write-media-file "website" media-id "image/png" (png-bytes 3 2))
-                       (insert-media "website" media-id :filename "cover.png" :mime "image/png" :size 1 :width 3 :height 2)))
+                       (insert-media (make-media :space "website" :id media-id :filename "cover.png"
+                                                 :mime "image/png" :size 1 :width 3 :height 2))))
          (url (format nil "http://localhost:3000/media/website/~a.png" media-id)))
     (unwind-protect
          (let ((tag (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/tag"

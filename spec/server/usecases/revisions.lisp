@@ -8,7 +8,7 @@
   (:import-from #:koya-server/usecases/revisions #:restore-data #:clear-history #:count-revisions)
   (:import-from #:koya-server/domain/errors #:not-found)
   (:import-from #:koya-server/usecases/ports/media #:insert-media)
-  (:import-from #:koya-server/domain/media #:media-id)
+  (:import-from #:koya-server/domain/media #:make-media #:media-id)
   (:import-from #:koya-server/domain/content #:content-id #:content-draft)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:make-custom-field)
   (:import-from #:koya-core/case #:kebab-keyword)
@@ -68,7 +68,8 @@
 (deftest what-the-space-no-longer-has
   (let ((live (create "site" (find-model "site" "tag") (object "name" "live") :publish t))
         (drafted (create "site" (find-model "site" "tag") (object "name" "draft")))
-        (media (insert-media "site" (new-id) :filename "c.png" :mime "image/png" :size 1)))
+        (media (insert-media (make-media :space "site" :id (new-id) :filename "c.png" :mime "image/png"
+                                         :size 1))))
     (testing "references to what is gone or unpublished are dropped, the rest kept"
       (multiple-value-bind (data notes)
           (restore-data "site" (post) "x"
@@ -96,7 +97,8 @@
   (let* ((tags (loop :for name :in '("a" "b" "c")
                      :collect (content-id (create "site" (find-model "site" "tag") (object "name" name) :publish t))))
          (media (loop :for name :in '("a.png" "b.png" "c.png")
-                      :collect (media-id (insert-media "site" (new-id) :filename name :mime "image/png" :size 1))))
+                      :collect (media-id (insert-media (make-media :space "site" :id (new-id)
+                                                                   :filename name :mime "image/png" :size 1)))))
          (one (reads-of (lambda ()
                           (restore-data "site" (post) "x"
                                         (object "title" "Old" "cover" (first media) "tags" (vector (first tags))
@@ -145,7 +147,8 @@
                "link lost 1 reference to content that was deleted or is not published; photo lost 1 media that is no longer in the library")
         "and each field inside that lost something, in the custom field's order"))
   (let* ((live (content-id (create "site" (find-model "site" "tag") (object "name" "live") :publish t)))
-         (media (media-id (insert-media "site" (new-id) :filename "c.png" :mime "image/png" :size 1)))
+         (media (media-id (insert-media (make-media :space "site" :id (new-id) :filename "c.png"
+                                                    :mime "image/png" :size 1))))
          (card (access (restore-data "site" (post) "x" (object "title" "Old" "card" (object "link" live "photo" media)) (object))
                        :card)))
     (ok (and (string= (access card :link) live) (string= (access card :photo) media))
@@ -170,7 +173,8 @@
                "link lost 1 reference to content that was deleted or is not published; photo lost 1 media that is no longer in the library")
         "and each field in a row that lost something, in row order"))
   (let* ((live (content-id (create "site" (find-model "site" "tag") (object "name" "live") :publish t)))
-         (media (media-id (insert-media "site" (new-id) :filename "c.png" :mime "image/png" :size 1)))
+         (media (media-id (insert-media (make-media :space "site" :id (new-id) :filename "c.png"
+                                                    :mime "image/png" :size 1))))
          (row (aref (access (restore-data "site" (post) "x"
                                           (object "title" "Old" "cards" (vector (object "fieldId" "card" "link" live "photo" media)))
                                           (object))

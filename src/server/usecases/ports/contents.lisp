@@ -53,7 +53,7 @@
 
 (defgeneric contents-mentioning (space needle &key exclude-id))
 
-(defgeneric record-revision (space content-id event data &key by created-at))
+(defgeneric record-revision (space revision))
 
 (defgeneric delete-revisions (space content-id))
 
