@@ -1,9 +1,9 @@
 (defpackage #:koya-server/usecases/ports/backups
   (:use #:cl)
-  (:export #:backup-instance
-           #:restore-instance))
+  (:export #:backup
+           #:restore))
 (in-package #:koya-server/usecases/ports/backups)
 
-(defgeneric backup-instance (directory))
+(defgeneric backup (directory))
 
-(defgeneric restore-instance (directory))
+(defgeneric restore (directory))

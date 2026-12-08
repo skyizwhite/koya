@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/infra/backup
   (:use #:cl #:rove)
-  (:import-from #:koya-server/usecases/ports/backups #:backup-instance #:restore-instance)
+  (:import-from #:koya-server/usecases/ports/backups #:backup #:restore)
   (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-server/infra/backup #:backup-refused)
   (:import-from #:koya-server/usecases/spaces #:create-space)
@@ -52,17 +52,17 @@
            (create-space "kept")
            (write-file (under "data/media/kept/a.png") "kept image")
            (testing "a backup holds every write, those still in the write-ahead log too"
-             (backup-instance (under "backups/one/"))
+             (backup (under "backups/one/"))
              (ok (equal (space-names (under "backups/one/koya.db")) '("kept")))
              (ok (equal (read-file (under "backups/one/media/kept/a.png")) "kept image") "and the media"))
            (create-space "later")
            (write-file (under "data/media/later/b.png") "later image")
            (testing "a backup is not put back while the server has the database open"
-             (ok (search "stop the server" (or (refusal (lambda () (restore-instance (under "backups/one/")))) "")))
+             (ok (search "stop the server" (or (refusal (lambda () (restore (under "backups/one/")))) "")))
              (ok (find "later" (space-names (db-file)) :test #'equal) "and nothing is changed")))
       (close-store))
     (testing "once it stops, the database and the media are what the backup holds"
-      (restore-instance (under "backups/one/"))
+      (restore (under "backups/one/"))
       (ng (probe-file (format nil "~a-wal" (namestring (db-file)))) "no write-ahead log of the old database is left")
       (ok (equal (space-names (db-file)) '("kept")))
       (ok (equal (read-file (under "data/media/kept/a.png")) "kept image"))
@@ -74,7 +74,7 @@
 (deftest a-backup-does-not-write-over-what-is-there
   (with-instance
     (write-file (under "backups/taken/note.txt") "mine")
-    (ok (search "already exists" (or (refusal (lambda () (backup-instance (under "backups/taken/")))) "")))
+    (ok (search "already exists" (or (refusal (lambda () (backup (under "backups/taken/")))) "")))
     (ok (equal (read-file (under "backups/taken/note.txt")) "mine"))
     (ng (probe-file (under "backups/taken/koya.db")))))
 
@@ -84,12 +84,12 @@
     (close-store)
     (let ((before (space-names (db-file))))
       (write-file (under "backups/empty/note.txt") "no database here")
-      (ok (search "not a koya backup" (or (refusal (lambda () (restore-instance (under "backups/empty/")))) "")))
-      (ok (search "not a koya backup" (or (refusal (lambda () (restore-instance (under "backups/nowhere/")))) ""))
+      (ok (search "not a koya backup" (or (refusal (lambda () (restore (under "backups/empty/")))) "")))
+      (ok (search "not a koya backup" (or (refusal (lambda () (restore (under "backups/nowhere/")))) ""))
           "nor a directory that is not there")
       (write-file (under "backups/other/koya.db") "not a database")
       (ensure-directories-exist (under "backups/other/media/"))
-      (ok (search "not a koya backup" (or (refusal (lambda () (restore-instance (under "backups/other/")))) ""))
+      (ok (search "not a koya backup" (or (refusal (lambda () (restore (under "backups/other/")))) ""))
           "nor a file that is not koya's database")
       (ok (equal (space-names (db-file)) before) "and the database is left as it was"))))
 
@@ -112,11 +112,11 @@
            (uiop:chdir *root*)
            (let ((*default-pathname-defaults* *root*))
              (fresh-instance)
-             (backup-instance "relative")
+             (backup "relative")
              (open-store "./data/koya.db")
              (create-space "later")
              (close-store)
-             (restore-instance "relative")
+             (restore "relative")
              (ok (equal (space-names (db-file)) '("kept")))
              (ok (equal (read-file (under "data/media/kept/a.png")) "kept image"))))
       (uiop:chdir cwd))))
@@ -124,27 +124,27 @@
 (deftest there-is-nothing-to-back-up-without-a-database
   (with-env (("KOYA_DB_PATH" (namestring (under "nowhere/koya.db")))
              ("KOYA_MEDIA_DIR" (namestring (under "nowhere/media/"))))
-    (ok (search "there is no database" (or (refusal (lambda () (backup-instance (under "backups/none/")))) "")))
+    (ok (search "there is no database" (or (refusal (lambda () (backup (under "backups/none/")))) "")))
     (ng (probe-file (under "backups/none/")))))
 
 (deftest a-backup-that-fails-leaves-nothing-to-restore
   (with-env (("KOYA_DB_PATH" (namestring (under "broken/koya.db")))
              ("KOYA_MEDIA_DIR" (namestring (under "broken/media/"))))
     (write-file (under "broken/koya.db") "not a database")
-    (ok (failure (lambda () (backup-instance (under "backups/failed/")))))
+    (ok (failure (lambda () (backup (under "backups/failed/")))))
     (ng (probe-file (under "backups/failed/")) "no backup")
     (ng (probe-file (under "backups/failed.partial/")) "and nothing half made")))
 
 (deftest a-restore-that-fails-leaves-the-instance-as-it-was
   (with-instance
     (fresh-instance)
-    (backup-instance (under "backups/good/"))
+    (backup (under "backups/good/"))
     (open-store (namestring (db-file)))
     (create-space "later")
     (close-store)
     (write-file (under "data/media/later/b.png") "later image")
     (write-file (under "data/media/.restoring") "in the way")
-    (ok (failure (lambda () (restore-instance (under "backups/good/")))))
+    (ok (failure (lambda () (restore (under "backups/good/")))))
     (ok (equal (space-names (db-file)) '("kept" "later")) "the database is the one it had")
     (ok (equal (read-file (under "data/media/later/b.png")) "later image") "and so is the media")
     (ng (probe-file (format nil "~a.restoring" (namestring (db-file)))) "and nothing staged is left")
@@ -153,22 +153,22 @@
 (deftest a-backup-is-neither-made-nor-restored-in-the-media-it-copies
   (with-instance
     (fresh-instance)
-    (ok (search "in or around the media" (or (refusal (lambda () (backup-instance (under "data/media/inside/")))) "")))
+    (ok (search "in or around the media" (or (refusal (lambda () (backup (under "data/media/inside/")))) "")))
     (ng (probe-file (under "data/media/inside/")))
-    (backup-instance (under "backups/kept/"))
+    (backup (under "backups/kept/"))
     (uiop:copy-file (under "backups/kept/koya.db") (ensure-directories-exist (under "data/media/copy/koya.db")))
     (ensure-directories-exist (under "data/media/copy/media/"))
-    (ok (search "in or around the media" (or (refusal (lambda () (restore-instance (under "data/media/copy/")))) "")))
+    (ok (search "in or around the media" (or (refusal (lambda () (restore (under "data/media/copy/")))) "")))
     (ok (equal (read-file (under "data/media/kept/a.png")) "kept image") "which is left as it was")))
 
 (deftest a-restore-cut-short-is-finished-by-restoring-again
   (with-instance
     (fresh-instance)
-    (backup-instance (under "backups/again/"))
+    (backup (under "backups/again/"))
     (write-file (under "data/media/.old/kept/a.png") "moved aside")
     (write-file (under "data/media/.restoring/stale/s.png") "staged before")
     (write-file (format nil "~a.restoring" (namestring (db-file))) "staged before")
-    (restore-instance (under "backups/again/"))
+    (restore (under "backups/again/"))
     (ok (equal (space-names (db-file)) '("kept")))
     (ok (equal (read-file (under "data/media/kept/a.png")) "kept image"))
     (ng (probe-file (under "data/media/stale/")) "nothing staged by the restore cut short comes in")
@@ -183,16 +183,16 @@
     (close-store)
     (ensure-directories-exist (under "linked/"))
     (sb-posix:symlink (namestring (under "real/store.db")) (namestring (under "linked/koya.db")))
-    (backup-instance (under "backups/linked/"))
+    (backup (under "backups/linked/"))
     (open-store (namestring (under "linked/koya.db")))
     (unwind-protect
-         (ok (search "stop the server" (or (refusal (lambda () (restore-instance (under "backups/linked/")))) "")))
+         (ok (search "stop the server" (or (refusal (lambda () (restore (under "backups/linked/")))) "")))
       (close-store))))
 
 (deftest a-backup-a-newer-koya-took-is-not-put-back
   (with-instance
     (fresh-instance)
-    (backup-instance (under "backups/newer/"))
+    (backup (under "backups/newer/"))
     (open-store (namestring (db-file)))
     (create-space "later")
     (close-store)
@@ -200,7 +200,7 @@
       (unwind-protect
            (execute (prepare connection "INSERT INTO schema_version (version, applied_at) VALUES (99, 'now')"))
         (disconnect connection)))
-    (let ((refusal (or (refusal (lambda () (restore-instance (under "backups/newer/")))) "")))
+    (let ((refusal (or (refusal (lambda () (restore (under "backups/newer/")))) "")))
       (ok (search "version 99" refusal) "the backup's version is named")
       (ok (search "knows up to" refusal) "and the newest this koya knows"))
     (ok (equal (space-names (db-file)) '("kept" "later")) "and the database is left as it was")))
