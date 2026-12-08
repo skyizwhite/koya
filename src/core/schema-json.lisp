@@ -67,6 +67,7 @@
       (unless (or labelled (and (stringp url) (plusp (length url))))
         (fail "a webhook's url must be a non-empty string, got ~a" (shown url)))
       (when (json-null-p only) (fail "webhook ~a: only is null" (shown name)))
+      (when (and (null only) (nth-value 1 (jget obj "only"))) (fail "webhook ~a: only is false" (shown name)))
       (refuse-unknown-keys strict obj '("label" "url" "only") (format nil "webhook ~a" (shown name)))
       (make-webhook name url :only (if (array-p only) (coerce only 'list) only)))))
 
@@ -117,6 +118,7 @@
           (when (and strict (not k)) (fail "field ~a has unknown option ~a" (shown name) (shown key)))
           (when k
             (when (json-null-p value) (fail "field ~a: option ~a is null" (shown name) key))
+            (when (and (eq k :was) (null value)) (fail "field ~a: option was is false" (shown name)))
             (when (and (member k '(:options :custom-fields)) (member k (field-type-options type)) (not (array-p value)))
               (fail "field ~a: option ~a must be an array, got ~a" (shown name) key (shown value)))
             (setf options (append options (list k (jvalue->option k value))))))))
@@ -143,8 +145,10 @@
     forgot))
 
 (defun model-value (obj name key)
-  (let ((value (jget obj key)))
+  (multiple-value-bind (value given) (jget obj key)
     (when (json-null-p value) (fail "model ~a: ~a is null" (shown name) key))
+    (when (and given (null value) (member key '("label" "was") :test #'string=))
+      (fail "model ~a: ~a is false" (shown name) key))
     value))
 
 (defun jobject->model (obj &key strict)
