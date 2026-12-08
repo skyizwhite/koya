@@ -5,7 +5,7 @@
   (:import-from #:koya-core/case #:camel-key #:data->jvalue)
   (:import-from #:koya-core/schema
                 #:model-fields #:field-name #:field-key #:field-type #:field-fields #:custom-field-fields
-                #:row-kind #:row-fields)
+                #:row-kind #:row-fields #:+system-fields+)
   (:import-from #:koya-core/schema-json #:change->jobject)
   (:import-from #:koya-server/domain/content
                 #:content-id #:content-status #:content-published #:content-draft
@@ -82,8 +82,6 @@
           :do (setf (gethash (if field (field-name field) (camel-key key)) out)
                     (if field (present-field field value base) (present-value value))))
     out))
-
-(defparameter +system-fields+ '("id" "createdAt" "updatedAt" "publishedAt" "revisedAt"))
 
 (defun select-fields (object fields)
   (if (null fields)
