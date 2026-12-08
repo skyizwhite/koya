@@ -608,6 +608,27 @@
       "and an object is not an array")
   (ng (find-space "falsy")))
 
+(deftest an-import-refused-while-it-writes-takes-away-the-files-it-wrote
+  (setf *cookie* nil)
+  (post-login :form `(("secret" . ,*secret*)))
+  (with-space-cleared ("odd")
+    (create-space "odd")
+    (let ((media (list (store-upload "odd" (png-bytes 2 2) :filename "a.png")
+                       (store-upload "odd" (png-bytes 3 3) :filename "b.png")))
+          (octets (nth-value 1 (request :get "/s/odd/export"))))
+      (flet ((files ()
+               (remove-if-not (lambda (m) (probe-file (media-file-path "odd" (media-id m) "image/png"))) media)))
+        (delete-space "odd")
+        (remove-space-media "odd")
+        (dolist (there media)
+          (write-media-file "odd" (media-id there) "image/png" (png-bytes 2 2))
+          (ok (string= (nth-value 1 (import-archive octets)) "/"))
+          (ok (search "already in the media library" (nth-value 1 (request :get "/"))))
+          (ok (equal (files) (list there))
+              (format nil "with ~a already in the library, the other file written before or after it is gone"
+                      (media-filename there)))
+          (remove-space-media "odd"))))))
+
 (deftest a-media-id-is-short-or-a-ulid
   (setf *cookie* nil)
   (post-login :form `(("secret" . ,*secret*)))
