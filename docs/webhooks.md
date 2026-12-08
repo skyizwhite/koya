@@ -50,7 +50,7 @@ one renamed, removed or turned from `list` to `object` or back, or one with a
 field renamed, removed or given another type. `id` is `null`, and `changes`
 lists that model's changes in the shape of a plan (see
 [schema.md](schema.md#changes)). A removed model is sent to the
-webhooks that covered it until that deploy. A deploy that only adds, or changes options, sends
+webhooks that covered it until that deploy and that the deploy keeps. A deploy that only adds, or changes options, sends
 nothing, and neither does a plan:
 
 ```json
