@@ -1,14 +1,11 @@
 (defpackage #:koya-server/domain/timezone
   (:use #:cl)
   (:import-from #:local-time
-                #:+utc-zone+ #:reread-timezone-repository #:find-timezone-by-location-name
-                #:format-timestring #:encode-timestamp)
+                #:+utc-zone+ #:find-timezone-by-location-name #:format-timestring #:encode-timestamp)
   (:import-from #:cl-ppcre
                 #:scan #:scan-to-strings)
-  (:import-from #:bordeaux-threads-2)
   (:import-from #:koya-core/time
                 #:parse-iso #:format-iso)
-  (:import-from #:koya-server/log #:log-warn)
   (:export #:find-timezone
            #:timezone-name-p
            #:timezone-names
@@ -17,34 +14,17 @@
            #:local-input->iso))
 (in-package #:koya-server/domain/timezone)
 
-(defvar *repository-loaded* nil)
-(defvar *repository-lock* (bordeaux-threads-2:make-lock :name "koya-timezones"))
-
-(defun repository-path ()
-  (let ((system #p"/usr/share/zoneinfo/"))
-    (if (probe-file system) system local-time::*default-timezone-repository-path*)))
-
-(defun ensure-repository ()
-  (unless *repository-loaded*
-    (bordeaux-threads-2:with-lock-held (*repository-lock*)
-      (unless *repository-loaded*
-        (handler-case (reread-timezone-repository :timezone-repository (repository-path))
-          (error (e) (log-warn :koya.timezone "time zone database not loaded, UTC only: ~a" e)))
-        (setf *repository-loaded* t)))))
-
 (defun repository-count ()
   (hash-table-count local-time::*location-name->timezone*))
 
 (defun find-timezone (name)
   (cond ((not (stringp name)) nil)
         ((string-equal name "UTC") +utc-zone+)
-        (t (ensure-repository)
-           (and (plusp (repository-count)) (find-timezone-by-location-name name)))))
+        (t (and (plusp (repository-count)) (find-timezone-by-location-name name)))))
 
 (defun timezone-name-p (name) (and (find-timezone name) t))
 
 (defun timezone-names ()
-  (ensure-repository)
   (let ((names '()))
     (maphash (lambda (name zone)
                (declare (ignore zone))
