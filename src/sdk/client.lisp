@@ -131,8 +131,9 @@ what comes back is not HTTP. KOYA-UNREACHABLE-CAUSE is the condition underneath.
       (dolist (change changes)
         (format stream "~&~:[ ~;!~] ~a~%" (getf change :destructive) (getf change :description))
         (dolist (misfit (getf change :misfits))
-          (format stream "~&    ~a ~a (~a): ~a~%" (getf misfit :id) (getf misfit :field)
-                  (getf misfit :version) (getf misfit :message))))))
+          (let ((id (getf misfit :id)) (label (getf misfit :label)))
+            (format stream "~&    ~:[~a (~a)~;~*~a~] ~a (~a): ~a~%" (equal label id) label id (getf misfit :field)
+                    (getf misfit :version) (getf misfit :message)))))))
 
 (defun schema-path (space &optional action)
   (format nil "/admin/api/v1/~a/schema~@[/~a~]" (space-name space) action))

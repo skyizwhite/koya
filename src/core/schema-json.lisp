@@ -200,6 +200,7 @@
 
 (defun misfit->jobject (misfit)
   (jobject "id" (getf misfit :id)
+           "label" (getf misfit :label)
            "field" (getf misfit :field)
            "version" (getf misfit :version)
            "message" (getf misfit :message)))
