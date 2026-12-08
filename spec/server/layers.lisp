@@ -33,8 +33,8 @@
               ("ningle-actions" :web :ui :pages) ("ningle-fbr" :web) ("smart-buffer" :web)
               ("hsx" :web :ui :pages) ("okite" :main) ("piping" :main) ("verbose" :log :main)
               ("koya-core/json" :web :ui :pages :api :admin-api :infra)
-              ("koya-core/case" :web :ui :pages :api :admin-api :infra)
-              ("koya-core/schema-json" :web :ui :pages :api :admin-api :infra))
+              ("koya-core/case" :web :infra)
+              ("koya-core/schema-json" :web :admin-api :infra))
   (:anywhere "koya-core/schema" "koya-core/validate" "koya-core/data" "koya-core/diff" "koya-core/time"
              "koya-core/ulid" "access" "alexandria" "cl-ppcre" "babel" "ironclad" "local-time"
              "bordeaux-threads" "quri")
