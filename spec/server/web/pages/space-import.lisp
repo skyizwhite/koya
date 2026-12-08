@@ -27,6 +27,8 @@
   (:import-from #:koya-core/schema #:make-webhook)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:make-custom-field #:model-field #:model-fields #:field-type #:field-option #:model-history-p)
   (:import-from #:org.shirakumo.zippy #:zip-file #:zip-entry #:compress-zip)
+  (:import-from #:koya-server/usecases/archive #:export-space)
+  (:import-from #:koya-server/domain/errors #:conflict)
   (:import-from #:koya-core/ulid #:make-ulid)
   (:import-from #:koya-server/domain/deploy #:deploy-by #:deploy-via)
   (:import-from #:koya-server/usecases/ports/contents
@@ -254,6 +256,8 @@
         (ok (= status 303))
         (ok (string= (getf headers :location) "/s/archive")))
       (ok (search "missing from the media library" (nth-value 1 (request :get "/s/archive"))))
+      (ok (signals (export-space "archive") 'conflict)
+          "a conflict with what the library holds, as duplicating such a space is, not a bad request")
       (delete-space "archive")
       (remove-space-media "archive"))
     (testing "pieces go where they say, in order"

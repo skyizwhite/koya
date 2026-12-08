@@ -3,7 +3,8 @@
   (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/web/lib/http #:path-param #:redirect-to)
   (:import-from #:koya-server/usecases/archive
-                #:export-space #:archive-file-name #:archive-error)
+                #:export-space #:archive-file-name)
+  (:import-from #:koya-server/domain/errors #:koya-error)
   (:import-from #:koya-server/web/lib/urls #:space-url)
   (:import-from #:koya-server/web/ui/layout #:~missing)
   (:import-from #:koya-server/web/ui/toast #:set-toast)
@@ -20,6 +21,6 @@
                             :content-disposition (format nil "attachment; filename=\"~a\"" (archive-file-name name))
                             +temporary-file-header+ "1")
                   (export-space name))
-          (archive-error (e)
+          (koya-error (e)
             (set-toast (princ-to-string e) :error)
             (redirect-to (space-url name)))))))

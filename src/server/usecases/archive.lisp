@@ -6,11 +6,10 @@
   (:import-from #:koya-server/usecases/ports/spaces
                 #:load-schema #:find-space #:insert-space #:space-webhook-secret
                 #:set-webhook-secret)
-  (:import-from #:koya-server/usecases/schema #:replace-schema)
+  (:import-from #:koya-server/usecases/schema #:replace-schema #:unique-misfits)
   (:import-from #:koya-server/usecases/ports/keys
                 #:stored-delivery-keys #:insert-delivery-key #:stored-management-keys
                 #:insert-management-key)
-  (:import-from #:koya-server/usecases/schema #:unique-misfits)
   (:import-from #:koya-server/usecases/ports/contents
                 #:space-contents #:insert-content #:content-history #:record-revision)
   (:import-from #:koya-server/domain/content
@@ -21,14 +20,14 @@
   (:import-from #:koya-server/domain/revision
                 #:revision-event #:revision-data #:revision-by #:revision-created-at)
   (:import-from #:koya-server/usecases/ports/media
-                #:space-media #:insert-media #:count-media #:media-file-exists-p #:write-media-file
-                #:delete-media-file)
+                #:space-media #:insert-media #:count-media #:write-media-file)
+  (:import-from #:koya-server/usecases/media #:check-media-file #:call-with-written-media)
   (:import-from #:koya-server/usecases/ports/archives
                 #:write-archive #:create-upload #:upload-size #:append-to-upload #:delete-upload
                 #:call-with-upload #:archive-document #:archive-entry-size #:archive-entry-bytes
                 #:purge-stale-archives)
   (:import-from #:koya-server/domain/media
-                #:media-id #:media-space #:media-filename #:media-mime #:media-size #:media-width
+                #:media-id #:media-filename #:media-mime #:media-size #:media-width
                 #:media-height #:media-alt #:media-created-at #:media-id-p #:+max-upload-bytes+)
   (:import-from #:koya-server/domain/lib/image #:sniff-image #:image-extension)
   (:import-from #:koya-server/domain/deploy #:+imported+)
@@ -39,9 +38,8 @@
                 #:model-name #:model-fields #:field-name #:field-option #:key-name #:model-history-p)
   (:import-from #:koya-core/data #:without-nulls #:array-p)
   (:import-from #:access #:access)
-  (:import-from #:koya-core/time #:now-iso)
+  (:import-from #:koya-core/time #:now-iso #:parse-iso #:format-iso)
   (:import-from #:koya-core/validate #:content-id-p #:validate-content #:fitted-shape #:datetime-string-p)
-  (:import-from #:koya-core/time #:parse-iso #:format-iso)
   (:import-from #:cl-ppcre #:scan)
   (:import-from #:bordeaux-threads-2 )
   (:import-from #:koya-server/log #:log-info)
@@ -49,8 +47,7 @@
            #:begin-import
            #:continue-import
            #:finish-import
-           #:archive-file-name
-           #:archive-error))
+           #:archive-file-name))
 (in-package #:koya-server/usecases/archive)
 
 (define-condition archive-error (invalid-input) ())
@@ -110,9 +107,7 @@
                          :webhook-secret (space-webhook-secret space)
                          :delivery-keys (map 'vector #'key->document (stored-delivery-keys space))
                          :management-keys (map 'vector #'key->document (stored-management-keys space)))))
-    (dolist (m media)
-      (unless (media-file-exists-p (media-space m) (media-id m) (media-mime m))
-        (fail "The file of ~a (~a) is missing from the media library" (media-filename m) (media-id m))))
+    (mapc #'check-media-file media)
     (purge-stale-archives)
     (multiple-value-prog1
         (write-archive document (mapcar (lambda (m) (cons (media-entry-name (media-id m) (media-mime m)) m))
@@ -218,11 +213,11 @@
                  (stored-management-keys space)))
     (fail "Space ~a is not empty. Import into a new space, or one with no models, media or keys." space)))
 
-(defun write-media-files (space archive media written)
+(defun write-media-files (space archive media wrote)
   (dolist (m media)
     (unless (write-media-file space (getf m :id) (getf m :mime) (archive-entry-bytes archive (getf m :entry) +max-upload-bytes+))
       (fail "The file of media ~a is already in the media library" (getf m :id)))
-    (push m (car written))))
+    (funcall wrote (getf m :id) (getf m :mime))))
 
 (defvar *uploads-lock* (bordeaux-threads-2:make-lock :name "koya-uploads"))
 
@@ -281,31 +276,26 @@
               (fail "Content ~a: ~a ~a" (getf misfit :id) (getf misfit :field) (getf misfit :message)))))))))
 
 (defun import-into (space archive schema contents media &key secret delivery-keys management-keys by)
-  (let ((written (list '()))
-        (done nil))
-    (unwind-protect
-         (progn
-           (write-media-files space archive media written)
-           (with-transaction
-             (check-target space)
-             (unless (find-space space) (insert-space space (new-webhook-secret)))
-             (replace-schema space schema :by by :via +imported+)
-             (when secret (set-webhook-secret space secret))
-             (unless (and (every (lambda (k) (apply #'insert-delivery-key space k)) delivery-keys)
-                          (every (lambda (k) (apply #'insert-management-key space k)) management-keys))
-               (fail "A key in the archive is already a key of another space"))
-             (dolist (m media)
-               (insert-media space (getf m :id) :filename (getf m :filename) :mime (getf m :mime)
-                                                :size (getf m :size) :width (getf m :width) :height (getf m :height)
-                                                :alt (getf m :alt) :created-at (getf m :created-at)))
-             (loop :for (content revisions) :in contents
-                   :do (apply #'insert-content content
-                              (content-slugs (schema-model schema (content-model content)) content))
-                       (dolist (r revisions)
-                         (record-revision space (content-id content) (getf r :event) (getf r :data)
-                                          :by (getf r :by) :created-at (getf r :created-at)))))
-           (setf done t))
-      (unless done
-        (dolist (m (car written))
-          (delete-media-file space (getf m :id) (getf m :mime)))))
-    space))
+  (call-with-written-media
+   space
+   (lambda (wrote)
+     (write-media-files space archive media wrote)
+     (with-transaction
+       (check-target space)
+       (unless (find-space space) (insert-space space (new-webhook-secret)))
+       (replace-schema space schema :by by :via +imported+)
+       (when secret (set-webhook-secret space secret))
+       (unless (and (every (lambda (k) (apply #'insert-delivery-key space k)) delivery-keys)
+                    (every (lambda (k) (apply #'insert-management-key space k)) management-keys))
+         (fail "A key in the archive is already a key of another space"))
+       (dolist (m media)
+         (insert-media space (getf m :id) :filename (getf m :filename) :mime (getf m :mime)
+                                          :size (getf m :size) :width (getf m :width) :height (getf m :height)
+                                          :alt (getf m :alt) :created-at (getf m :created-at)))
+       (loop :for (content revisions) :in contents
+             :do (apply #'insert-content content
+                        (content-slugs (schema-model schema (content-model content)) content))
+                 (dolist (r revisions)
+                   (record-revision space (content-id content) (getf r :event) (getf r :data)
+                                    :by (getf r :by) :created-at (getf r :created-at)))))))
+  space)
