@@ -232,7 +232,7 @@
     (with-env (("KOYA_SECRET" ""))
       (multiple-value-bind (status body) (request :get "/login")
         (ok (= status 200))
-        (ok (search "KOYA_SECRET is shorter than 32 characters" body)))
+        (ok (search "KOYA_SECRET is not set or is too short" body)))
       (ok (= 403 (post-login :form '(("secret" . ""))))))))
 
 (deftest a-short-secret-turns-logging-in-off
@@ -241,13 +241,15 @@
     (with-env (("KOYA_SECRET" short))
       (multiple-value-bind (status body) (request :get "/login")
         (ok (= status 200))
-        (ok (search "KOYA_SECRET is shorter than 32 characters" body) "the page says why")
+        (ok (search "KOYA_SECRET is not set or is too short" body) "the page says why")
         (ng (search "name=\"secret\"" body) "and asks for no secret"))
       (multiple-value-bind (status body) (post-login :form `(("secret" . ,short)))
         (ok (= status 403) "even the short secret itself does not log in")
-        (ok (search "KOYA_SECRET is shorter than 32 characters" body)))
+        (ok (search "KOYA_SECRET is not set or is too short" body)))
       (ok (null *cookie*) "and no session was made"))
-    (ok (= 200 (post-login :form `(("secret" . ,*secret*)))) "a long secret and a restart are all it takes")))
+    (ok (= 200 (post-login :form `(("secret" . ,*secret*)))) "a long secret and a restart are all it takes")
+    (with-env (("KOYA_SECRET" short))
+      (ok (= 302 (request :get "/")) "a session's cookie that comes after a restart with a short secret is sent to log in"))))
 
 (deftest a-failed-login-does-not-say-which-factor-was-wrong
   (let ((secret "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")

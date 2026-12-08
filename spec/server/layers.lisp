@@ -24,7 +24,7 @@
           (:pages           :log :domain :usecases :web :ui)
           (:api             :log :domain :usecases :web)
           (:admin-api       :log :domain :usecases :web)
-          (:main            :log :domain :ports :usecases :infra :web))
+          (:main            :log :domain :usecases :infra :web))
   (:isolated :pages :api :admin-api)
   (:libraries ("cl-dbi" :infra) ("sb-posix" :infra) ("zippy" :infra) ("dexador" :infra) ("usocket" :infra) ("cl-dotenv" :infra)
               ("clack" :main) ("lack" :web) ("lack-middleware-session" :infra) ("lack-mw" :web)

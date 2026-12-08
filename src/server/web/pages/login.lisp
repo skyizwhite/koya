@@ -4,7 +4,7 @@
   (:import-from #:koya-server/web/lib/auth
                 #:session-login #:public-path #:session-owner-p #:local-path-p)
   (:import-from #:koya-server/usecases/settings #:totp-enabled-p)
-  (:import-from #:koya-server/usecases/auth #:owner-secret-long-enough-p #:+min-secret-length+)
+  (:import-from #:koya-server/usecases/auth #:logging-in-on-p)
   (:import-from #:koya-server/web/lib/assets #:asset-url)
   (:import-from #:koya-server/web/lib/http #:redirect-to #:param #:set-response-status #:send-to)
   (:import-from #:koya-server/web/lib/document #:set-title)
@@ -16,8 +16,7 @@
 (defcomp ~short-secret ()
   (hsx
    (div :id "login" :class "space-y-2 text-sm"
-     (p :class "text-danger"
-       (format nil "Logging in is off: KOYA_SECRET is shorter than ~a characters." +min-secret-length+))
+     (p :class "text-danger" "Logging in is off: KOYA_SECRET is not set or is too short.")
      (p "Set a longer one, such as the output of "
         (code "openssl rand -hex 32")
         ", and restart the server. Nothing else changes."))))
@@ -50,7 +49,7 @@
       (h1 :class "mb-6 flex items-center gap-3 text-2xl font-bold tracking-tight"
         (img :src (asset-url "icon.svg") :alt "" :width "32" :height "32" :class "h-8 w-8 rounded-md")
         "koya")
-      (if (owner-secret-long-enough-p)
+      (if (logging-in-on-p)
           (hsx (~login-fields :next next))
           (hsx (~short-secret))))
     (~footer))))

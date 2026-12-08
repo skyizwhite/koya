@@ -7,7 +7,7 @@
                 #:store #:fetch-session #:store-session #:remove-session)
   (:import-from #:koya-server/usecases/ports/sessions
                 #:+session-seconds+ #:+session-lifetime-seconds+ #:make-session-store #:delete-sessions)
-  (:import-from #:koya-server/usecases/ports/config #:owner-secret)
+  (:import-from #:koya-server/infra/env #:secret-setting)
   (:import-from #:ironclad
                 #:make-hmac #:update-hmac #:hmac-digest #:byte-array-to-hex-string)
   (:import-from #:babel #:string-to-octets)
@@ -20,7 +20,7 @@
   (%make-session-store))
 
 (defun row-id (sid)
-  (let ((hmac (make-hmac (string-to-octets (owner-secret) :encoding :utf-8) :sha256)))
+  (let ((hmac (make-hmac (string-to-octets (secret-setting) :encoding :utf-8) :sha256)))
     (update-hmac hmac (string-to-octets sid :encoding :utf-8))
     (byte-array-to-hex-string (hmac-digest hmac))))
 
