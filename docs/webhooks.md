@@ -88,12 +88,13 @@ A call's `User-Agent` is `koya`, naming no version.
 
 ## Delivery
 
-Delivery is fire-and-forget: koya does not retry, and follows no redirect; a
-3xx is logged with its `Location`. The calls of each event are sent apart from
-those of the others, so events arrive in no set order, even those of two writes
-in a row, such as a `draft` and the `publish` after it; a receiver that needs
-what a content is now reads it from the delivery API, or its draft from the
-admin API, rather than from the order of its calls. What each call answered —
+Delivery is fire-and-forget: koya does not retry, and follows no redirect. A
+redirect (`301`, `302`, `303`, `307` or `308`) is shown in the admin UI as a
+failed call, with the address it pointed to, if it gave one, unless the receiver
+is at a loopback or private address. Events arrive in no set order, even those of
+two writes in a row, such as a `draft` and the `publish` after it; a receiver that
+needs what a content is now reads it from the delivery API, or its draft from
+the admin API, rather than from the order of its calls. What each call answered —
 its status and body, or the error when it never arrived — is kept for the
 space's newest 20 deliveries and shown in the admin UI; the body only from a
 public address (see [schema.md](schema.md#webhook)).

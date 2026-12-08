@@ -32,7 +32,7 @@ info:
     (`2026-09-20T05:04:03.123Z`). Every error is
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. Any route given a request body over 21 MB answers
-    `413 too_large` before reading it. Any route given a JSON or multipart
+    `413 too_large`. Any route given a JSON or multipart
     body it cannot read, such as JSON that is not well formed or nests more
     than 128 levels deep, answers `400 bad_json`. The
     schema document is specified in schema.md, and what a webhook is sent in
@@ -769,7 +769,7 @@ paths:
       operationId: createDeliveryKey
       tags: [keys]
       summary: Create a delivery key
-      description: The plaintext `key` appears in this response only; the server stores its SHA-256.
+      description: The plaintext `key` appears in this response only and cannot be read back later.
       security: [{ managementKey: [] }]
       requestBody:
         required: false
@@ -1251,8 +1251,8 @@ components:
       description: |
         A field of a model. Each `type` takes its own options (schema.md
         "Field"); any other key is refused with `invalid_schema`. `was` names
-        the field this one was renamed from — a deploy moves the key in every
-        stored content — and is never returned by a GET.
+        the field this one was renamed from — a deploy keeps the field's values
+        under the new name — and is never returned by a GET.
       oneOf:
         - $ref: "#/components/schemas/TextField"
         - $ref: "#/components/schemas/TextareaField"
@@ -1305,7 +1305,7 @@ components:
         help: { $ref: "#/components/schemas/FieldHelp" }
         required: { type: boolean }
         maxLength: { type: integer, minimum: 1 }
-        pattern: { type: string, description: A cl-ppcre (Perl-style) regular expression }
+        pattern: { type: string, description: A Perl-style regular expression }
         unique: { type: boolean }
 
     TextareaField:

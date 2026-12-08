@@ -72,8 +72,8 @@ docker run --rm -v koya-data:/data -v /srv/koya-backups:/backups \
 docker start koya
 ```
 
-`/data/archives` holds only an export on its way out or an import on its way in,
-and a backup leaves it out.
+`archives/`, beside the database (`/data/archives` by default), holds only an
+export on its way out or an import on its way in, and a backup leaves it out.
 
 ## Upgrading
 
