@@ -47,8 +47,9 @@ the REPL.
 
 All symbols below live in the `koya-sdk` package, and it exports nothing else.
 Each one has a docstring, so `describe` shows it at the REPL, but the readers of
-`koya-error` and `koya-unreachable`, which their conditions' docstrings describe. The server (`koya-server`) is a
-separate system; a site never loads it.
+`koya-error` and `koya-unreachable`, which their conditions' docstrings
+describe. The server (`koya-server`) is a separate system; a site never loads
+it.
 
 ## Configuration
 
@@ -182,8 +183,7 @@ far, models and custom fields, `(koya-sdk:clear-schema)` empties the registry, a
   field's name to say what it expects, e.g. `(cover :media :help "1200x630")`.
   Changing it changes nothing stored.
 - `:options` takes strings, kept as written, or symbols, which are downcased;
-  `:model` and
-  `:custom-field` take a symbol or a string too.
+  `:model` and `:custom-field` take a symbol or a string too.
 - `:model` names another model of the same space; `:custom-field` names a
   `defcustomfield`. Both are checked against the whole schema, so a typo fails
   before anything is sent.
@@ -222,8 +222,8 @@ in [webhooks.md](webhooks.md).
 ## Renaming a model or a field
 
 Everything is matched by name, so renaming one in `defmodel` reads as a removal
-and an addition: the model's contents go with it, and a renamed field's values
-are left under the old key. `:was` says it is the same thing under a new name:
+and an addition: the model's contents, or the field's values, go with it. `:was`
+says it is the same thing under a new name:
 
 ```lisp
 (defmodel article (:kind :list :was post)   ; was (defmodel post ...)
@@ -441,8 +441,8 @@ lost, delete it and create another. A key is valid for its space alone.
 (koya-sdk:delete-media "m7c4v1rb8e2s")
 ```
 
-PNG, JPEG, GIF and WebP up to 20 MB each, whatever the file's name says. `delete-media` refuses (409 `in_use`) while any content
-still uses the file, as a `:media` value or inside rich text — `get-media`'s
+PNG, JPEG, GIF and WebP up to 20 MB each, whatever the file's name says.
+`delete-media` refuses (409 `in_use`) while any content still uses the file, as a `:media` value or inside rich text — `get-media`'s
 `:references` is that count. Remove it from those contents first.
 
 ## Errors

@@ -87,8 +87,8 @@ to:
   container beside the server, is sent to, and only the status of its answer is
   kept, not the body.
 - A redirect is not followed: the admin UI shows it as a failed call, with the
-  address it pointed to (except from a loopback or private address), so the
-  webhook's URL can be changed to go there.
+  address it pointed to, if it gave one (except from a loopback or private
+  address), so the webhook's URL can be changed to go there.
 
 ## Model
 
@@ -396,8 +396,8 @@ in `details`) unless `?force=true` is given. A deploy carries a rename through
 the contents, and takes the values of a removed field, or of one whose type or
 target model changed (inside a custom field or a repeater's rows too), out of
 every published object, draft and revision; it is applied whole or not at all.
-A custom field dropped from a repeater's `customFields` takes its rows out of the
-history too. Changing a model's `kind` makes it anew: its
+A custom field dropped from a repeater's `customFields` takes its rows out of
+every revision. Changing a model's `kind` makes it anew: its
 contents and their history are deleted, as if the model were removed and added
 again under the same name. A field added later under that name starts
 empty. Taking `history` away from a model deletes the revisions of its contents;
