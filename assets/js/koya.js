@@ -174,6 +174,8 @@
           },
         },
       });
+      quill.root.setAttribute("role", "textbox");
+      quill.root.setAttribute("aria-multiline", "true");
       quill.root.setAttribute("aria-labelledby", label);
       const settle = () => {
         let index = 0;

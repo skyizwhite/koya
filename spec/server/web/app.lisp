@@ -96,7 +96,6 @@
           (ok (search "<noscript><p class=\"border-b border-danger bg-panel px-4 py-3 text-center text-sm text-danger\">koya needs JavaScript." body)
               "and says that it needs JavaScript, for nothing on it works without"))))))
 
-
 (defparameter +pages+
   (list "/" "/settings" "/s/website" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
         "/s/website/keys" "/s/website/media" "/s/website/webhooks" "/s/website/deploys" "/login"
