@@ -1,7 +1,8 @@
 (defpackage #:koya-spec/server/infra/backup
   (:use #:cl #:rove)
-  (:import-from #:koya-server #:backup #:restore)
-  (:import-from #:koya-server/infra/main #:open-store #:close-store #:backup-refused)
+  (:import-from #:koya-server/usecases/ports/backups #:backup #:restore)
+  (:import-from #:koya-server/infra/main #:open-store #:close-store)
+  (:import-from #:koya-server/infra/backup #:backup-refused)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:dbi #:connect #:disconnect #:fetch-all #:execute #:prepare))

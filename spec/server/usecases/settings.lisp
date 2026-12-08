@@ -1,9 +1,9 @@
 (defpackage #:koya-spec/server/usecases/settings
   (:use #:cl #:rove)
-  (:import-from #:koya-server/usecases/settings #:totp-code-valid-p #:enable-totp #:disable-totp)
+  (:import-from #:koya-server/usecases/settings #:totp-code-valid-p #:enable-totp #:disable-totp #:totp-code)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db #:exec)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
-  (:import-from #:koya-server/domain/totp #:totp))
+  (:import-from #:koya-server/domain/totp #:totp #:unix-now))
 (in-package #:koya-spec/server/usecases/settings)
 
 (defparameter *rfc-secret* "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
@@ -54,3 +54,16 @@
   (disable-totp)
   (ok (totp-code-valid-p (totp "JBSWY3DPEHPK3PXP" :time 1234567890) :secret "JBSWY3DPEHPK3PXP" :time 1234567890)
       "a new secret's code is taken in the same step"))
+
+(deftest the-totp-code-is-the-one-the-login-takes-now
+  (ok (null (totp-code)) "there is none while two-factor login is off")
+  (enable-totp *rfc-secret*)
+  (let ((now (unix-now)))
+    (ok (member (totp-code) (list (totp *rfc-secret* :time now) (totp *rfc-secret* :time (+ now 30)))
+                :test #'equal)
+        "the code of the secret two-factor login has"))
+  (let ((now (unix-now)))
+    (ok (member (totp-code "GEZDGNBVGY3TQOJQ")
+                (list (totp "GEZDGNBVGY3TQOJQ" :time now) (totp "GEZDGNBVGY3TQOJQ" :time (+ now 30)))
+                :test #'equal)
+        "or of a secret given to it")))

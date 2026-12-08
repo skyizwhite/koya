@@ -3,7 +3,7 @@
   (:import-from #:local-time #:+utc-zone+)
   (:import-from #:koya-server/domain/timezone #:find-timezone #:timezone-name-p)
   (:import-from #:koya-server/usecases/ports/settings #:get-setting #:set-setting #:delete-setting)
-  (:import-from #:koya-server/domain/totp #:code-step #:time-step #:unix-now)
+  (:import-from #:koya-server/domain/totp #:totp #:code-step #:time-step #:unix-now)
   (:import-from #:koya-server/usecases/ports/sessions #:delete-sessions)
   (:export #:display-timezone-name
            #:display-timezone
@@ -11,6 +11,7 @@
            #:totp-enabled-p
            #:totp-secret
            #:enable-totp
+           #:totp-code
            #:disable-totp
            #:totp-code-valid-p
            #:wrong-codes
@@ -36,6 +37,9 @@
   (get-setting "totp_secret"))
 
 (defun totp-enabled-p () (and (totp-secret) t))
+
+(defun totp-code (&optional (secret (totp-secret)))
+  (and secret (totp secret)))
 
 (defun enable-totp (secret &key keep-session)
   (set-setting "totp_secret" secret)

@@ -4,10 +4,9 @@
   (:import-from #:koya-server/infra/env #:db-path #:media-dir)
   (:import-from #:koya-server/infra/db/lock #:call-with-store-to-itself)
   (:import-from #:koya-server/infra/db/migrations #:known-version)
+  (:import-from #:koya-server/usecases/ports/backups #:backup #:restore)
   (:import-from #:sb-posix)
-  (:export #:backup-refused
-           #:backup-instance
-           #:restore-instance))
+  (:export #:backup-refused))
 (in-package #:koya-server/infra/backup)
 
 (define-condition backup-refused (error)
@@ -80,7 +79,7 @@
     (unwind-protect (multiple-value-prog1 (funcall thunk) (setf done t))
       (unless done (funcall cleanup)))))
 
-(defun backup-instance (directory)
+(defmethod backup (directory)
   (let* ((directory (absolute directory :directory t))
          (partial (beside directory ".partial" :directory t))
          (database (database-file)))
@@ -118,7 +117,7 @@
     (uiop:delete-directory-tree old :validate t)
     (uiop:delete-directory-tree staged-media :validate t)))
 
-(defun restore-instance (directory)
+(defmethod restore (directory)
   (let* ((directory (absolute directory :directory t))
          (backup-database (merge-pathnames "koya.db" directory))
          (backup-media (merge-pathnames "media/" directory))
