@@ -11,7 +11,7 @@
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
   (:import-from #:koya-server/domain/content
                 #:content-id #:content-model #:content-published #:content-draft #:content-slugs
-                #:content-published-p #:content-draft-p)
+                #:content-published-p #:content-draft-p #:content-label)
   (:import-from #:koya-server/domain/deploy #:changes-by-served-model)
   (:import-from #:koya-server/usecases/webhooks #:notify-webhooks)
   (:import-from #:koya-core/diff #:diff-schemas #:destructive-changes-p #:tightened-change-p)
@@ -168,7 +168,13 @@
                         :when (and (not (blank-value-p value)) (rest (gethash value owners)))
                           :collect (misfit content version name "must be unique")))))
 
-(defun with-misfits (space schema changes)
+(defun labelled (misfits contents model)
+  (mapcar (lambda (misfit)
+            (list* :label (content-label (find (getf misfit :id) contents :key #'content-id :test #'equal) model)
+                   misfit))
+          misfits))
+
+(defun with-misfits (space before schema changes)
   (let ((contents (space-contents space)))
     (mapcar (lambda (change)
               (if (checked-change-p change schema changes)
@@ -184,14 +190,17 @@
                                                      (changed-field schema change) key gone)
                                       (append (value-misfits of-model field key gone)
                                               (and (field-unique-p field) (unique-misfits of-model field key))))))
-                    (if misfits (append change (list :misfits misfits)) change))
+                    (if misfits
+                        (append change (list :misfits (labelled misfits of-model (schema-model before stored-model))))
+                        change))
                   change))
             changes)))
 
 (defun plan (name schema)
   (check-deployable schema)
-  (let ((space (existing-space name)))
-    (with-misfits space schema (diff-schemas (load-schema space) schema))))
+  (let* ((space (existing-space name))
+         (before (load-schema space)))
+    (with-misfits space before schema (diff-schemas before schema))))
 
 (defun changes-of (space schema)
   (check-schema schema)
@@ -234,7 +243,7 @@
       (with-transaction
         (let* ((space (existing-space name))
                (before (load-schema space))
-               (changes (with-misfits space schema (changes-of space schema))))
+               (changes (with-misfits space before schema (changes-of space schema))))
           (when (some (lambda (change) (getf change :misfits)) changes)
             (fail 'conflict "Some contents do not fit the new schema; change them before deploying it"
                   :code "contents_do_not_fit" :details changes))
