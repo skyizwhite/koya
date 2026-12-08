@@ -28,9 +28,11 @@
     (remove-if-not (lambda (hook) (webhook-covers-p hook name)) (space-webhooks space-name))))
 
 (defun webhooks-that-covered (space-name model schema)
-  (let ((labels (mapcar #'webhook-label
-                        (remove-if-not (lambda (hook) (webhook-covers-p hook (model-name model))) (schema-webhooks schema)))))
-    (remove-if-not (lambda (hook) (member (webhook-label hook) labels :test #'string=)) (space-webhooks space-name))))
+  (let* ((name (model-name model))
+         (covered (mapcar #'webhook-label
+                         (remove-if-not (lambda (hook) (webhook-covers-p hook name)) (schema-webhooks schema)))))
+    (remove-if-not (lambda (hook) (or (webhook-covers-p hook name) (member (webhook-label hook) covered :test #'string=)))
+                   (space-webhooks space-name))))
 
 (defvar *webhook-async* t)
 

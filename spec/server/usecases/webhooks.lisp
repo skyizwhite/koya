@@ -307,7 +307,8 @@
                                                          (make-webhook "narrow" "https://example.com/narrow" :only '(tag about))
                                                          (make-webhook "other" "https://example.com/other" :only '(about))
                                                          (make-webhook "moved" "https://old.example.com/moved")
-                                                         (make-webhook "gone" "https://example.com/gone" :only '(tag)))
+                                                         (make-webhook "gone" "https://example.com/gone" :only '(tag))
+                                                         (make-webhook "https://old.example.com/unlabelled" "https://old.example.com/unlabelled"))
                                          :models (list tag about)))
       (setf *webhooks* '())
       (ok (= 200 (admin :put "/admin/api/v1/website/schema"
@@ -315,7 +316,8 @@
                                                                             (make-webhook "narrow" "https://example.com/narrow" :only '(about))
                                                                             (make-webhook "other" "https://example.com/other" :only '(about))
                                                                             (make-webhook "moved" "https://new.example.com/moved")
-                                                                            (make-webhook "fresh" "https://example.com/fresh"))
+                                                                            (make-webhook "fresh" "https://example.com/fresh")
+                                                                            (make-webhook "https://new.example.com/unlabelled" "https://new.example.com/unlabelled"))
                                                             :models (list about)))
                         :query "force=true")))
       (let ((sent (sort (mapcar #'first (remove "tag" *webhooks* :key #'second :test-not #'equal)) #'string<)))
@@ -323,8 +325,11 @@
             "a hook whose only named the model is sent its removal, though the deploy takes the name out of its only")
         (ok (member "https://new.example.com/moved" sent :test #'equal)
             "a hook whose url the deploy changed is sent it at its new url")
-        (ok (equal sent '("https://example.com/all" "https://example.com/narrow" "https://new.example.com/moved"))
-            "and no hook that did not cover the model, that the deploy removed, or that the deploy added")))))
+        (ok (member "https://new.example.com/unlabelled" sent :test #'equal)
+            "and so is one without a label, which goes by its url, as it covers every model")
+        (ok (equal sent '("https://example.com/all" "https://example.com/fresh" "https://example.com/narrow"
+                          "https://new.example.com/moved" "https://new.example.com/unlabelled"))
+            "and every hook the deploy leaves covering every model, but no hook that did not cover the model or that the deploy removed")))))
 
 (deftest a-deploy-that-changes-what-is-served-is-sent-as-deploy
   (let ((hooks (list (make-webhook "hook" "https://example.com/hook")
