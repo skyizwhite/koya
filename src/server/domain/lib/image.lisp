@@ -1,11 +1,11 @@
-(defpackage #:koya-server/domain/image
+(defpackage #:koya-server/domain/lib/image
   (:use #:cl)
   (:import-from #:ironclad #:digest-sequence)
   (:export #:sniff-image
            #:strip-metadata
            #:image-extension
            #:+image-types+))
-(in-package #:koya-server/domain/image)
+(in-package #:koya-server/domain/lib/image)
 
 (defparameter +image-types+
   '(("image/png" . "png") ("image/jpeg" . "jpg") ("image/gif" . "gif") ("image/webp" . "webp")))

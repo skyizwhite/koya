@@ -4,7 +4,7 @@
   (:import-from #:koya-server/usecases/settings #:enable-totp #:totp-enabled-p)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
-  (:import-from #:koya-server/domain/totp #:totp #:generate-totp-secret)
+  (:import-from #:koya-server/usecases/lib/totp #:totp #:generate-totp-secret)
   (:import-from #:koya-spec/server/logs #:logged)
   (:import-from #:koya-spec/server/threads #:at-once))
 (in-package #:koya-spec/server/usecases/auth)

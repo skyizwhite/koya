@@ -1,9 +1,9 @@
 (defpackage #:koya-server/usecases/settings
   (:use #:cl)
   (:import-from #:local-time #:+utc-zone+)
-  (:import-from #:koya-server/domain/timezone #:find-timezone #:timezone-name-p)
+  (:import-from #:koya-server/usecases/lib/timezone #:find-timezone #:timezone-name-p)
   (:import-from #:koya-server/usecases/ports/settings #:get-setting #:set-setting #:delete-setting)
-  (:import-from #:koya-server/domain/totp #:totp #:code-step #:time-step #:unix-now)
+  (:import-from #:koya-server/usecases/lib/totp #:totp #:code-step #:time-step #:unix-now)
   (:import-from #:koya-server/usecases/ports/sessions #:delete-sessions)
   (:export #:display-timezone-name
            #:display-timezone

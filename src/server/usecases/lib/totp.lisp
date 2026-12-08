@@ -1,11 +1,10 @@
-(defpackage #:koya-server/domain/totp
+(defpackage #:koya-server/usecases/lib/totp
   (:use #:cl)
   (:import-from #:quri #:make-uri #:render-uri #:url-encode)
-  (:import-from #:koya-server/domain/errors
-                #:fail #:invalid-input)
   (:import-from #:ironclad
                 #:make-hmac #:update-hmac #:hmac-digest #:random-data)
   (:export #:base32-decode
+           #:not-base32
            #:base32-encode
            #:hotp
            #:totp
@@ -14,11 +13,15 @@
            #:unix-now
            #:generate-totp-secret
            #:otpauth-uri))
-(in-package #:koya-server/domain/totp)
+(in-package #:koya-server/usecases/lib/totp)
 
 (defparameter +alphabet+ "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567")
 (defparameter +step-seconds+ 30)
 (defparameter +digits+ 6)
+
+(define-condition not-base32 (error)
+  ((char :initarg :char :reader not-base32-char))
+  (:report (lambda (c s) (format s "not a Base32 character: ~s" (not-base32-char c)))))
 
 (defun base32-decode (string)
   (let ((bits 0) (nbits 0) (out '()))
@@ -30,7 +33,7 @@
                          (decf nbits 8)
                          (setf bits (ldb (byte nbits 0) bits))))
                     ((member c '(#\= #\Space #\-)) nil)
-                    (t (fail 'invalid-input (format nil "not a Base32 character: ~s" c)))))
+                    (t (error 'not-base32 :char c))))
     (coerce (nreverse out) '(vector (unsigned-byte 8)))))
 
 (defun base32-encode (octets)

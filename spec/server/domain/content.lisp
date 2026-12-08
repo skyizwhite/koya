@@ -4,8 +4,9 @@
                 #:next-status #:check-transition #:make-content #:+statuses+ #:+operations+ #:held-ids
                 #:new-content #:drafted #:published #:unpublished #:discarded #:content-status
                 #:content-published-p #:content-draft-p #:content-data
-                #:merge-data #:comparable-data #:initial-data #:to-the-minute #:content-labels)
+                #:merge-data #:comparable-data #:initial-data #:to-the-minute #:content-labels #:data-text)
   (:import-from #:koya-core/data #:data-equal)
+  (:import-from #:access #:access)
   (:import-from #:koya-core/schema #:make-model #:make-field)
   (:import-from #:koya-server/domain/errors #:conflict #:koya-error-code))
 (in-package #:koya-spec/server/domain/content)
@@ -112,3 +113,15 @@
         "saved data keeps no null either, and no default is filled in")
     (ok (data-equal (comparable-data model (list :title "a" :on :null)) (list :title "a" :on nil :off nil))
         "data is compared with every boolean there, one not given or null as false")))
+
+(deftest the-text-of-a-contents-data
+  (let ((text (data-text (list :title "A &amp; B" :body "<p>one</p><p>two</p>" :count 3 :tags #("x") :done t))))
+    (ok (string= (access text :body) "one two") "each string, as its text")
+    (ok (string= (access text :title) "A & B") "whatever its field's type")
+    (ng (nth-value 1 (access text :count)) "and nothing that is not a string")
+    (ng (nth-value 1 (access text :tags)))
+    (ng (nth-value 1 (access text :done))))
+  (ok (data-equal (data-text (list :meta (list :title "<b>t</b>" :n 1) :rows (vector (list :field-id "h" :text "<i>r</i>"))))
+                  (list :meta (list :title "t") :rows (vector (list :field-id "h" :text "r"))))
+      "inside a custom field and a row too")
+  (ok (null (data-text (list :count 3))) "data without strings has an empty text"))

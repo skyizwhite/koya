@@ -5,7 +5,7 @@
                 #:field-value)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:koya-core/validate #:blank-value-p)
-  (:import-from #:koya-server/domain/html #:html-text)
+  (:import-from #:koya-server/domain/lib/html #:html-text)
   (:import-from #:koya-server/web/lib/display #:short-time)
   (:import-from #:koya-server/web/lib/forms #:number->string)
   (:export #:value-text))

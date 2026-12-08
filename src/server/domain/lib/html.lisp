@@ -1,11 +1,9 @@
-(defpackage #:koya-server/domain/html
+(defpackage #:koya-server/domain/lib/html
   (:use #:cl)
-  (:import-from #:koya-core/data #:array-p)
   (:import-from #:cl-ppcre #:split #:create-scanner #:do-scans)
   (:export #:html-text
-           #:data-text
            #:map-media-urls))
-(in-package #:koya-server/domain/html)
+(in-package #:koya-server/domain/lib/html)
 
 (defparameter +block-tags+
   '("p" "br" "div" "li" "ul" "ol" "h1" "h2" "h3" "h4" "h5" "h6" "blockquote" "pre" "hr" "img"
@@ -55,13 +53,6 @@
                             (cond (decoded (write-char decoded out) (setf i (1+ semi)))
                                   (t (write-char c out) (incf i)))))
                          (t (write-char c out) (incf i)))))))))
-
-(defun data-text (data)
-  (loop :for (name value) :on data :by #'cddr
-        :append (cond ((stringp value) (list name (html-text value)))
-                      ((consp value) (list name (data-text value)))
-                      ((and (array-p value) (some #'consp value))
-                       (list name (map 'vector (lambda (row) (if (consp row) (data-text row) row)) value))))))
 
 (defparameter +attribute+
   (create-scanner "([^\\s\"'>/=]+)(?:\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)'|([^\\s\"'>]+)))?"))

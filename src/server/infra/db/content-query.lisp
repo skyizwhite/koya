@@ -5,7 +5,7 @@
                 #:field-row-kinds #:custom-field-fields #:custom-field-name)
   (:import-from #:koya-server/domain/query
                 #:bad-query #:sortable-field-p)
-  (:import-from #:koya-server/domain/number
+  (:import-from #:koya-server/domain/lib/number
                 #:parse-decimal)
   (:import-from #:koya-server/infra/db/sql
                 #:sql #:bound #:fragment #:separated #:all-of #:any-of #:like-pattern #:json-path #:json-at)

@@ -12,8 +12,8 @@
                 #:find-media #:list-media #:count-media #:update-media #:media-file-path
                 #:insert-media #:write-media-file #:delete-media #:delete-media-file #:find-media-by-ids)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents #:contents-mentioning)
-  (:import-from #:koya-server/domain/image #:sniff-image)
-  (:import-from #:koya-spec/server/domain/image #:jpeg #:octets)
+  (:import-from #:koya-server/domain/lib/image #:sniff-image)
+  (:import-from #:koya-spec/server/domain/lib/image #:jpeg #:octets)
   (:import-from #:koya-server/usecases/media
                 #:store-upload #:store-uploads #:remove-media #:remove-each #:remove-space-media #:media-references
                 #:media-reference-counts)

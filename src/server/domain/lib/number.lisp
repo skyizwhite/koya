@@ -1,9 +1,9 @@
-(defpackage #:koya-server/domain/number
+(defpackage #:koya-server/domain/lib/number
   (:use #:cl)
   (:import-from #:cl-ppcre
                 #:scan-to-strings)
   (:export #:parse-decimal))
-(in-package #:koya-server/domain/number)
+(in-package #:koya-server/domain/lib/number)
 
 (defun decimal-value (sign whole fraction exponent)
   (let* ((exponent (if exponent (parse-integer exponent) 0))

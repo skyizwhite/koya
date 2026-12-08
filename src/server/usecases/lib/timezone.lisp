@@ -1,4 +1,4 @@
-(defpackage #:koya-server/domain/timezone
+(defpackage #:koya-server/usecases/lib/timezone
   (:use #:cl)
   (:import-from #:local-time
                 #:+utc-zone+ #:find-timezone-by-location-name #:format-timestring #:encode-timestamp)
@@ -12,7 +12,7 @@
            #:format-local
            #:iso->local-input
            #:local-input->iso))
-(in-package #:koya-server/domain/timezone)
+(in-package #:koya-server/usecases/lib/timezone)
 
 (defun repository-count ()
   (hash-table-count local-time::*location-name->timezone*))

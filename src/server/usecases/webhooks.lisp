@@ -4,7 +4,7 @@
   (:import-from #:koya-core/schema #:model-name #:webhook-covers-p #:webhook-label #:webhook-url)
   (:import-from #:koya-server/usecases/ports/spaces #:space-webhooks)
   (:import-from #:quri #:uri #:uri-host #:uri-error)
-  (:import-from #:koya-server/domain/address #:addresses-reach)
+  (:import-from #:koya-server/domain/lib/address #:addresses-reach)
   (:import-from #:koya-server/usecases/ports/webhooks
                 #:record-delivery #:send-webhook #:resolve-host #:list-deliveries #:count-deliveries
                 #:find-delivery #:delivery-labels #:delivery-models #:+deliveries-kept+)

@@ -1,10 +1,10 @@
-(defpackage #:koya-spec/server/domain/totp
+(defpackage #:koya-spec/server/usecases/lib/totp
   (:use #:cl #:rove)
-  (:import-from #:koya-server/domain/totp
-                #:base32-decode #:base32-encode #:hotp #:totp #:generate-totp-secret
+  (:import-from #:koya-server/usecases/lib/totp
+                #:base32-decode #:not-base32 #:base32-encode #:hotp #:totp #:generate-totp-secret
                 #:otpauth-uri)
   (:import-from #:babel #:string-to-octets #:octets-to-string))
-(in-package #:koya-spec/server/domain/totp)
+(in-package #:koya-spec/server/usecases/lib/totp)
 
 (defparameter *rfc-secret* "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")
 
@@ -13,7 +13,7 @@
   (ok (string= (base32-encode (string-to-octets "12345678901234567890")) *rfc-secret*))
   (ok (string= (base32-encode (string-to-octets "foobar")) "MZXW6YTBOI") "unpadded, per RFC 4648 test vector")
   (ok (equalp (base32-decode "mzxw 6ytb oi==") (string-to-octets "foobar")) "case, spaces and padding are ignored")
-  (ok (signals (base32-decode "abc1") 'error) "1 is not Base32"))
+  (ok (signals (base32-decode "abc1") 'not-base32) "1 is not Base32"))
 
 (deftest hotp-vectors
   (let ((key (string-to-octets "12345678901234567890")))

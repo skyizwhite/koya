@@ -4,7 +4,7 @@
   (:import-from #:koya-server/usecases/ports/media
                 #:media-file-path #:write-media-file #:copy-media-file)
   (:import-from #:koya-spec/server/main #:with-env)
-  (:import-from #:koya-spec/server/domain/image #:octets))
+  (:import-from #:koya-spec/server/domain/lib/image #:octets))
 (in-package #:koya-spec/server/infra/media-files)
 
 (defvar *root*

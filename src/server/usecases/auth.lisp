@@ -11,7 +11,7 @@
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
   (:import-from #:koya-server/usecases/ports/sessions
                 #:make-session-store #:delete-sessions #:+session-seconds+)
-  (:import-from #:koya-server/domain/totp #:unix-now)
+  (:import-from #:koya-server/usecases/lib/totp #:unix-now)
   (:import-from #:koya-server/log #:log-info #:log-warn)
   (:export #:secure-string=
            #:logging-in-on-p

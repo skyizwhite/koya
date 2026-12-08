@@ -2,7 +2,7 @@
   (:use #:cl)
   (:import-from #:koya-server/domain/errors
                 #:fail #:koya-error #:koya-error-message #:conflict #:rejected #:too-large)
-  (:import-from #:koya-server/domain/image #:sniff-image #:strip-metadata #:+image-types+)
+  (:import-from #:koya-server/domain/lib/image #:sniff-image #:strip-metadata #:+image-types+)
   (:import-from #:koya-server/domain/media
                 #:media-id #:media-space #:media-filename #:media-mime #:safe-filename
                 #:+max-upload-bytes+)

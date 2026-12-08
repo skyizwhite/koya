@@ -4,7 +4,7 @@
 
 ## Context
 
-The layers of `adr/2026-12-08-the-server-is-layered-and-depends-inward.md` are
+The layers of `adr/2026-12-08-the-server-is-layered-and-generic-parts-are-libs-of-the-layers-that-use-them.md` are
 kept by a spec that reads every file's dependencies. Code that did this knew
 nothing about koya but the names in it, and would be one more thing to maintain
 and test here.

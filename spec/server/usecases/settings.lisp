@@ -3,7 +3,7 @@
   (:import-from #:koya-server/usecases/settings #:totp-code-valid-p #:enable-totp #:disable-totp #:totp-code)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db #:exec)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
-  (:import-from #:koya-server/domain/totp #:totp #:unix-now))
+  (:import-from #:koya-server/usecases/lib/totp #:totp #:unix-now))
 (in-package #:koya-spec/server/usecases/settings)
 
 (defparameter *rfc-secret* "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ")

@@ -1,9 +1,9 @@
-(defpackage #:koya-server/domain/address
+(defpackage #:koya-server/domain/lib/address
   (:use #:cl)
   (:export #:address-reach
            #:addresses-reach
            #:address-string))
-(in-package #:koya-server/domain/address)
+(in-package #:koya-server/domain/lib/address)
 
 (defparameter +v4-ranges+
   '((:forbidden (0 0 0 0) 8)
