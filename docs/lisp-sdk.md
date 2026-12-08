@@ -442,8 +442,9 @@ lost, delete it and create another. A key is valid for its space alone.
 ```
 
 PNG, JPEG, GIF and WebP up to 20 MB each, whatever the file's name says.
-`delete-media` refuses (409 `in_use`) while any content still uses the file, as a `:media` value or inside rich text — `get-media`'s
-`:references` is that count. Remove it from those contents first.
+`delete-media` refuses (409 `in_use`) while any content still uses the file, as
+a `:media` value or inside rich text — `get-media`'s `:references` is that count.
+Remove it from those contents first.
 
 ## Errors
 

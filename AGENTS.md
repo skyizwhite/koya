@@ -39,6 +39,9 @@ client is specified, from the spec, in openapi.yaml, schema.md and webhooks.md;
 lisp-sdk.md describes the Lisp SDK, operations.md how to run the server, and
 compatibility.md which of all that a release keeps. These are in `docs/`, whose
 file names are lower case, and are edited freely.
+Each of them, and README.md, says only what its reader sees or does, not how
+koya does it inside: no tables, transactions or libraries, nor the order of
+steps a reader cannot see.
 README.md is written for the people who use koya from a TypeScript site: it
 sells koya as a headless CMS, not as Lisp. It may name what koya is built with,
 such as SBCL, but does not put Lisp forward or explain how to use koya from it.
