@@ -1,7 +1,7 @@
 (defpackage #:koya-server/usecases/schema
   (:use #:cl)
   (:import-from #:koya-core/schema
-                #:check-schema #:check-deployable #:schema-model #:model-field #:make-model
+                #:check-schema #:check-deployable #:schema-model #:schema-webhooks #:model-field #:make-model
                 #:field-name #:field-option #:field-unique-p #:model-kind #:field-fields #:field-row-kind
                 #:field-path-parts #:custom-field-fields #:field-key #:field-value #:name-key #:row-field-id)
   (:import-from #:koya-core/validate #:validate-content #:blank-value-p)
@@ -17,7 +17,7 @@
   (:import-from #:koya-core/diff #:diff-schemas #:destructive-changes-p #:tightened-change-p)
   (:import-from #:koya-server/domain/errors #:fail #:conflict #:not-found)
   (:import-from #:koya-server/usecases/ports/spaces
-                #:find-space #:load-schema #:find-model #:save-schema #:space-webhook-secret)
+                #:find-space #:load-schema #:find-model #:save-schema #:space-webhooks #:space-webhook-secret)
   (:import-from #:koya-server/usecases/ports/deploys
                 #:list-deploys #:count-deploys #:+deploys-kept+)
   (:import-from #:koya-server/usecases/actor #:*actor*)
@@ -233,9 +233,10 @@
 
 (defun notify-deploy (space before changes)
   (loop :for (model-name . model-changes) :in (changes-by-served-model changes)
-        :for model := (or (find-model space model-name) (schema-model before model-name))
-        :do (notify-webhooks space model nil :deploy :changes model-changes
-                                                     :secret (space-webhook-secret space))))
+        :for kept := (find-model space model-name)
+        :do (notify-webhooks space (or kept (schema-model before model-name)) nil :deploy
+                             :changes model-changes :secret (space-webhook-secret space)
+                             :webhooks (if kept (space-webhooks space) (schema-webhooks before)))))
 
 (defun deploy (name schema &key force)
   (check-deployable schema)

@@ -296,6 +296,28 @@
       (ok (equal (mapcar #'first (reverse inside)) '("draft" "publish" "unpublish" "publish" "delete")))
       (ok (notany #'second inside) "none of them from inside the transaction that made the change"))))
 
+(deftest a-removed-model-is-sent-to-the-hooks-that-covered-it-before-the-deploy
+  (let ((*webhook-sender* (lambda (url payload headers)
+                            (declare (ignore headers))
+                            (push (list url (jget (parse-json payload) "model")) *webhooks*)
+                            (values 200 "" nil)))
+        (tag (make-model "tag" :list (list (make-field :name :text))))
+        (about (make-model "about" :object (list (make-field :body :richtext)))))
+    (with-schema ("website" (make-schema :webhooks (list (make-webhook "all" "https://example.com/all")
+                                                         (make-webhook "narrow" "https://example.com/narrow" :only '(tag about))
+                                                         (make-webhook "other" "https://example.com/other" :only '(about)))
+                                         :models (list tag about)))
+      (setf *webhooks* '())
+      (ok (= 200 (admin :put "/admin/api/v1/website/schema"
+                        :body (schema->jobject (make-schema :webhooks (list (make-webhook "all" "https://example.com/all")
+                                                                            (make-webhook "narrow" "https://example.com/narrow" :only '(about))
+                                                                            (make-webhook "other" "https://example.com/other" :only '(about)))
+                                                            :models (list about)))
+                        :query "force=true")))
+      (ok (equal (sort (mapcar #'first (remove "tag" *webhooks* :key #'second :test-not #'equal)) #'string<)
+                 '("https://example.com/all" "https://example.com/narrow"))
+          "a hook whose only named the model is sent its removal, though the deploy takes the name out of its only, and a hook that did not cover it is not"))))
+
 (deftest a-deploy-that-changes-what-is-served-is-sent-as-deploy
   (let ((hooks (list (make-webhook "hook" "https://example.com/hook")
                      (make-webhook "preview" "https://example.com/preview" :only '(blog))))

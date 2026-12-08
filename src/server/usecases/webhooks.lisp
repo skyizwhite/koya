@@ -23,9 +23,9 @@
 
 (defparameter +events+ '(:publish :unpublish :delete :draft :discard :deploy))
 
-(defun webhooks-for (space-name model)
+(defun webhooks-for (hooks model)
   (let ((name (model-name model)))
-    (remove-if-not (lambda (hook) (webhook-covers-p hook name)) (space-webhooks space-name))))
+    (remove-if-not (lambda (hook) (webhook-covers-p hook name)) hooks)))
 
 (defvar *webhook-async* t)
 
@@ -84,9 +84,10 @@
         (error (e) (log-error :koya.webhook "the call of webhook ~a of ~a could not be recorded: ~a"
                               (webhook-label hook) space e))))))
 
-(defun notify-webhooks (space-name model id event &key old new changes (async *webhook-async*) secret)
+(defun notify-webhooks (space-name model id event
+                        &key old new changes (async *webhook-async*) secret (webhooks (space-webhooks space-name)))
   (assert (member event +events+))
-  (let ((hooks (webhooks-for space-name model))
+  (let ((hooks (webhooks-for webhooks model))
         (headers (and secret (list (cons "X-KOYA-WEBHOOK-KEY" secret)))))
     (when hooks
       (let* ((model-name (model-name model))
