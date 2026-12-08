@@ -18,7 +18,6 @@ ql local-time
 ql ningle
 git ningle-actions https://github.com/skyizwhite/ningle-actions.git
 git ningle-fbr https://github.com/skyizwhite/ningle-fbr.git
-git okite https://github.com/skyizwhite/okite.git
 ql piping
 ql quri
 git smart-buffer https://github.com/fukamachi/smart-buffer.git
@@ -28,4 +27,5 @@ git woo https://github.com/fukamachi/woo.git
 ql zippy
 
 ql flexi-streams
+git okite https://github.com/skyizwhite/okite.git
 git rove https://github.com/fukamachi/rove

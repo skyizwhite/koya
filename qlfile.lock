@@ -82,10 +82,6 @@
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/skyizwhite/ningle-fbr.git")
   :version "git-efd0f07c5f843d5ac5abdf3d9dd6c6c526981cea"))
-("okite" .
- (:class qlot/source/git:source-git
-  :initargs (:remote-url "https://github.com/skyizwhite/okite.git")
-  :version "git-21f737d810c95eddb949ce2e0d9f5fe001d3cec1"))
 ("piping" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
@@ -118,6 +114,10 @@
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
   :version "ql-2024-10-12"))
+("okite" .
+ (:class qlot/source/git:source-git
+  :initargs (:remote-url "https://github.com/skyizwhite/okite.git")
+  :version "git-21f737d810c95eddb949ce2e0d9f5fe001d3cec1"))
 ("rove" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/fukamachi/rove")

@@ -11,8 +11,6 @@
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
   (:import-from #:koya-server/domain/totp #:totp)
   (:import-from #:koya-server/usecases/ports/config #:dev-mode-p)
-  (:import-from #:koya-server/usecases/ports/main #:+ports+)
-  (:import-from #:okite #:ensure-implemented)
   (:import-from #:org.shirakumo.verbose)
   (:import-from #:piping #:find-place)
   (:import-from #:koya-server/log #:log-info #:log-warn #:log-error)
@@ -29,8 +27,6 @@
            #:restore
            #:run-command))
 (in-package #:koya-server)
-
-(ensure-implemented +ports+)
 
 (defvar *server* nil)
 

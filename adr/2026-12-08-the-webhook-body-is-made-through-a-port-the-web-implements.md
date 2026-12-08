@@ -1,6 +1,6 @@
 # The webhook body is made through a port the web implements
 
-*2026-10-12, restating a decision of 2026-09-25*
+*2026-12-08, restating a decision of 2026-09-25*
 
 ## Context
 
@@ -8,6 +8,11 @@ A webhook carries a content in the delivery API's shape, and that shape is made
 in `web/lib/presenters`
 ([adr/2026-10-12-use-cases-return-data-and-web-presenters-make-json.md](2026-10-12-use-cases-return-data-and-web-presenters-make-json.md)).
 The use case that sends webhooks cannot depend on the web.
+
+The decision of 2026-10-12 relied on main, which checked when it loaded that
+every port had a method, to find this port unimplemented. That check made main,
+the outermost layer, depend on the ports and the server on okite at run time,
+and a spec already made the same check. It is the spec's alone now.
 
 ## Decision
 
@@ -21,4 +26,5 @@ The use case that sends webhooks cannot depend on the web.
 ## Consequences
 
 - Loading the web is what implements the port, so `web/app` loads
-  `web/lib/presenters` itself, and main's check for unimplemented ports covers it.
+  `web/lib/presenters` itself, and the spec that every port is implemented,
+  which loads the whole server, covers it.
