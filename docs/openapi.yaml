@@ -1513,7 +1513,7 @@ components:
       required: [id, label, field, version, message]
       properties:
         id: { type: string }
-        label: { type: string, description: "What the model's `label` field holds in the content's draft (or its published object when it has no draft), under the schema the content is stored under; the content's id when that is blank or the model has no label", examples: ["Hello world"] }
+        label: { type: string, description: "The name the admin UI shows for the content: its model's label field, or its id", examples: ["Hello world"] }
         field: { type: string, description: "The field, `field.subfield` inside a custom field, or `field[index]` / `field[index].subfield` in a repeater's row", examples: ["title", "blocks[1].text"] }
         version: { type: string, enum: [published, draft] }
         message: { type: string, examples: ["must be at most 50 characters"] }

@@ -380,10 +380,8 @@ A tightened option, or a `required` field added to a model that has contents, is
 checked against every stored published object and draft of the model (not the
 history), unless the same deploy changes the model's `kind`, which deletes them. A value that does not fit it is listed under the change, as
 `"misfits": [{"id", "label", "field", "version", "message"}]` with `version` `published`
-or `draft`, and `label` what the model's `label` field holds in the content's draft
-(or its published object when it has no draft) under the schema the content is stored
-under, or the content's id when that is blank or the model has no label. The change's
-description ends with how many contents do not fit. A deploy
+or `draft`, and `label` the name the admin UI shows for the content (see the
+model's `label`). The change's description ends with how many contents do not fit. A deploy
 with any is refused with `409 contents_do_not_fit`, `force` or not and before
 `destructive_changes` is, and the
 changes in `details`: change those contents under the schema as it is, then
