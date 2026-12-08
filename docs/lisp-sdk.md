@@ -46,7 +46,8 @@ then `qlot install` (and `qlot update koya` to pick up later changes). Add
 the REPL.
 
 All symbols below live in the `koya-sdk` package, and it exports nothing else.
-Each one has a docstring, so `describe` shows it at the REPL. The server (`koya-server`) is a
+Each one has a docstring, so `describe` shows it at the REPL, but the readers of
+`koya-error` and `koya-unreachable`, which their conditions' docstrings describe. The server (`koya-server`) is a
 separate system; a site never loads it.
 
 ## Configuration
@@ -147,8 +148,8 @@ Naming rules, checked as the schema is built:
 
 | Name | Shape | Notes |
 |---|---|---|
-| model | `^[a-z][a-z0-9-]*` | it appears in URLs |
-| field | `^[a-z][a-zA-Z0-9]*` | a kebab-case symbol is camelised: `(published-at :datetime)` becomes `publishedAt`; a symbol that would not come back as itself, such as `item-2` (it becomes `item2`, read back as `:item2`), is refused, here and wherever a name is given as a symbol |
+| model | `^[a-z][a-z0-9-]*$` | it appears in URLs |
+| field | `^[a-z][a-zA-Z0-9]*$` | a kebab-case symbol is camelised: `(published-at :datetime)` becomes `publishedAt`; a symbol that would not come back as itself, such as `item-2` (it becomes `item2`, read back as `:item2`), is refused, here and wherever a name is given as a symbol |
 
 `id`, `createdAt`, `updatedAt`, `publishedAt` and `revisedAt` are system fields
 that every content already has; declaring one is an error.
@@ -180,7 +181,8 @@ far, models and custom fields, `(koya-sdk:clear-schema)` empties the registry, a
 - Every type also takes `:help`, a non-empty string the editor shows under the
   field's name to say what it expects, e.g. `(cover :media :help "1200x630")`.
   Changing it changes nothing stored.
-- `:options` takes strings or symbols, which are downcased; `:model` and
+- `:options` takes strings, kept as written, or symbols, which are downcased;
+  `:model` and
   `:custom-field` take a symbol or a string too.
 - `:model` names another model of the same space; `:custom-field` names a
   `defcustomfield`. Both are checked against the whole schema, so a typo fails
@@ -194,7 +196,7 @@ far, models and custom fields, `(koya-sdk:clear-schema)` empties the registry, a
   as `null`, gets no default, so the field is false.
 
 What each type stores, what counts as blank, and how every option is enforced
-(`:unique` across drafts and published data, `:pattern` as a `cl-ppcre` regex,
+(`:unique` across drafts and published data, `:pattern` as a Perl-style regular expression,
 …) is specified in
 [schema.md, "Content values"](schema.md#content-values).
 
@@ -229,9 +231,8 @@ are left under the old key. `:was` says it is the same thing under a new name:
   (subtitle :text :was lede))               ; was (lede :text)
 ```
 
-The deploy renames it and moves the content with it — the contents to the new
-model, the key in every published object and draft — in the same transaction as
-the schema write. Nothing is lost, so a rename is not destructive and needs no
+The deploy renames it and keeps its contents, and the field's values, under the
+new name. Nothing is lost, so a rename is not destructive and needs no
 `:force`; changing the type at the same time still is, and tightening the options
 is checked against the stored content.
 
@@ -261,9 +262,9 @@ with `403 forbidden` rather than quietly making one: a management key reaches it
 own space and nothing else, so a typo in `KOYA_SPACE` cannot grow a second, empty
 space.
 
-`pull` reads what a newer koya stores too: a key or a field option this SDK does
-not know is left out of the schema it returns, so deploying that schema back
-takes it away. The server refuses a key or a field option it does not know in
+`pull` leaves out a key or a field option this SDK does not know, so deploying
+that schema back takes it away; a field type it does not know makes `pull`
+signal an error. The server refuses a key or a field option it does not know in
 a schema `plan` or `deploy` sends.
 
 Both `plan` and `deploy` take `:schema` (defaulting to `(current-schema)`) and
@@ -425,8 +426,8 @@ An object is reached through its model, with no id:
 (koya-sdk:webhook-secret)                            ; the X-KOYA-WEBHOOK-KEY of the space
 ```
 
-Only a key's SHA-256 is stored, so a lost key cannot be read back — delete it and
-create another. A key is valid for its space alone.
+A key is shown only when it is made and cannot be read back later — if one is
+lost, delete it and create another. A key is valid for its space alone.
 
 ## Media
 
@@ -440,8 +441,7 @@ create another. A key is valid for its space alone.
 (koya-sdk:delete-media "m7c4v1rb8e2s")
 ```
 
-PNG, JPEG, GIF and WebP up to 20 MB each; the type is decided by reading the
-file's leading bytes. `delete-media` refuses (409 `in_use`) while any content
+PNG, JPEG, GIF and WebP up to 20 MB each, whatever the file's name says. `delete-media` refuses (409 `in_use`) while any content
 still uses the file, as a `:media` value or inside rich text — `get-media`'s
 `:references` is that count. Remove it from those contents first.
 
@@ -508,7 +508,7 @@ Timestamps are ISO 8601 in UTC with milliseconds, e.g.
 
 ## The HTTP API underneath
 
-Every function above is one request to the server's JSON APIs:
+What the functions above ask of the server goes through its JSON APIs:
 [openapi.yaml](openapi.yaml) specifies them (endpoints, parameters, response
 shapes, error codes), [webhooks.md](webhooks.md) what a webhook is sent, and
 [schema.md](schema.md) the schema

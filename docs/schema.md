@@ -4,8 +4,8 @@ A koya schema is the JSON document that `koya deploy` sends to `PUT
 /admin/api/v1/{space}/schema` and that `GET /admin/api/v1/{space}/schema`
 returns. It describes **one space**: the space itself is made in the admin UI
 and named by the URL, so the document carries neither its name nor anything
-else about it. The server stores it as is and generates the admin UI's forms,
-the delivery API's shapes and content validation from it. This page specifies
+else about it. It decides the admin UI's forms, the shape of the delivery API's
+answers and what content is accepted. This page specifies
 that document, version `koyaSchema: 1`. In a TypeScript site it is what
 `defineSchema` in `koya.config.ts` holds, typed field by field — see
 [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk); the endpoints are in
@@ -86,10 +86,9 @@ to:
   `192.168.0.0/16`, `100.64.0.0/10`, `::1`, `fc00::/7`), such as a site's
   container beside the server, is sent to, and only the status of its answer is
   kept, not the body.
-- A plain `http` call goes to the address that was checked, with the host in
-  `Host`; an `https` call goes by name, for its certificate.
-- A redirect is not followed: it is logged as a refusal, with the address it
-  pointed to, so the webhook's URL can be changed to go there.
+- A redirect is not followed: the admin UI shows it as a failed call, with the
+  address it pointed to (except from a loopback or private address), so the
+  webhook's URL can be changed to go there.
 
 ## Model
 
@@ -229,8 +228,7 @@ plain kind is a `many` field, not a repeater.
 ## Renames
 
 A model or a field is matched by its name, so renaming one reads as a removal and
-an addition: the model's contents go with it, and a renamed field's values are
-left under the old key, where the editor cannot see them.
+an addition: the model's contents, or the field's values, go with it.
 
 `was` says it is the same thing under a new name:
 
@@ -243,9 +241,8 @@ left under the old key, where the editor cannot see them.
 }
 ```
 
-The deploy renames it and moves the stored content with it — the contents to the
-new model name, the key in every published object and draft — in the same
-transaction as the schema write. Nothing is lost, so a rename is **not**
+The deploy renames it and keeps its contents, and the field's values, under the
+new name. Nothing is lost, so a rename is **not**
 destructive and needs no `force`; changing the type at the same time still is,
 and tightening the options is checked against the stored content (see
 [Changes](#changes)). Either is reported as its own change.
@@ -395,13 +392,12 @@ or, inside a custom field, `model.field.subfield` (`model.field[customField].sub
 in a repeater), where a misfit's `field` is `field.subfield`, such as
 `card.title`, or `field[index].subfield` in a repeater. A `PUT` whose changes
 include a destructive one is refused with `409 destructive_changes` (the changes
-in `details`) unless `?force=true` is given. Applying a schema carries a rename
-through the stored content, and takes the values of a removed field, or of one
-whose type or target model changed (inside a custom field or a repeater's rows too), out of every published object, draft and
-revision, in the same transaction. A custom field dropped from a repeater's
-`customFields` takes the rows of it out of every revision the same way, so the
-history holds none of them if it is added back with other fields; the published
-objects and drafts hold none already, as above. Changing a model's `kind` makes it anew: its
+in `details`) unless `?force=true` is given. A deploy carries a rename through
+the contents, and takes the values of a removed field, or of one whose type or
+target model changed (inside a custom field or a repeater's rows too), out of
+every published object, draft and revision; it is applied whole or not at all.
+A custom field dropped from a repeater's `customFields` takes its rows out of the
+history too. Changing a model's `kind` makes it anew: its
 contents and their history are deleted, as if the model were removed and added
 again under the same name. A field added later under that name starts
 empty. Taking `history` away from a model deletes the revisions of its contents;

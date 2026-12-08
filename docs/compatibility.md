@@ -61,7 +61,7 @@ them:
 ## What is not
 
 - the admin UI's URLs, layout and markup; what `docs/` says it does is kept;
-- the database's tables, which only koya's migrations change;
+- the database's tables;
 - the format of the server's log lines; what [operations.md](operations.md#logs)
   says a log never holds is kept;
 - the wording of an error's `message`, which is for a person; a client goes by
