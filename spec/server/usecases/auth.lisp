@@ -76,7 +76,7 @@
         (setf (uiop:getenv "KOYA_SECRET") "short-secret")
         (unwind-protect
              (let ((log (logged (lambda () (check-login "short-secret" nil :time time)))))
-               (ok (search "[WARN ] <KOYA.AUTH>: a login was refused: KOYA_SECRET is too short" log))
+               (ok (search "[WARN ] <KOYA.AUTH>: a login was refused: KOYA_SECRET is not set or is too short" log))
                (ng (search "short-secret" log)))
           (setf (uiop:getenv "KOYA_SECRET") saved))))
     (testing "and one refused for too many wrong codes"

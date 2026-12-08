@@ -11,6 +11,9 @@
            #:setting-error
            #:setting-error-problems
            #:check-settings
+           #:setting-warnings
+           #:secret-setting
+           #:dev-mode
            #:koya-env
            #:db-path
            #:media-dir
@@ -33,8 +36,14 @@
 (load-env-file "./.env")
 
 (defun koya-env () (env "KOYA_ENV" "production"))
-(defmethod dev-mode-p () (string= (koya-env) "dev"))
-(defmethod owner-secret () (env "KOYA_SECRET" ""))
+(defun dev-mode () (string= (koya-env) "dev"))
+(defmethod dev-mode-p () (dev-mode))
+(defparameter +min-secret-length+ 32)
+(defun secret-setting () (env "KOYA_SECRET" ""))
+(defun usable-secret ()
+  (let ((secret (secret-setting)))
+    (and (>= (length secret) +min-secret-length+) secret)))
+(defmethod owner-secret () (usable-secret))
 (defun db-path () (env "KOYA_DB_PATH" "./data/koya.db"))
 (defun media-dir () (env "KOYA_MEDIA_DIR" "./data/media"))
 (defun archive-dir ()
@@ -72,6 +81,14 @@
                   (and uri (member (uri-scheme uri) '("http" "https") :test #'equal)
                        (not (blank-p (uri-host uri))))))
            (format nil "KOYA_BASE_URL must be an http or https URL, not ~s" value)))))
+
+(defun secret-warning ()
+  (unless (usable-secret)
+    (format nil "KOYA_SECRET is shorter than ~a characters: logging in is off until it is replaced"
+            +min-secret-length+)))
+
+(defun setting-warnings ()
+  (remove nil (list (secret-warning))))
 
 (defun check-settings ()
   (let ((problems (remove nil (list (base-url-problem) (port-problem) (workers-problem)))))

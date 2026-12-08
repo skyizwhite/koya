@@ -14,8 +14,7 @@
   (:import-from #:koya-server/domain/totp #:unix-now)
   (:import-from #:koya-server/log #:log-info #:log-warn)
   (:export #:secure-string=
-           #:+min-secret-length+
-           #:owner-secret-long-enough-p
+           #:logging-in-on-p
            #:check-login
            #:turn-off-two-factor
            #:end-other-sessions
@@ -28,10 +27,8 @@
        (= (length a) (length b))
        (constant-time-equal (string-to-octets a :encoding :utf-8) (string-to-octets b :encoding :utf-8))))
 
-(defparameter +min-secret-length+ 32)
-
-(defun owner-secret-long-enough-p ()
-  (>= (length (owner-secret)) +min-secret-length+))
+(defun logging-in-on-p ()
+  (and (owner-secret) t))
 
 (defparameter +wrong-codes-per-step+ 5)
 
@@ -43,7 +40,7 @@
         (t (count-wrong-code attempt time) :wrong-code)))
 
 (defun login-outcome (secret code time)
-  (cond ((not (owner-secret-long-enough-p)) :short-secret)
+  (cond ((not (logging-in-on-p)) :short-secret)
         ((and (totp-enabled-p) (codes-closed-p :login time)) :too-many-codes)
         ((not (secure-string= secret (owner-secret))) :wrong-secret)
         ((not (totp-enabled-p)) t)
@@ -52,7 +49,7 @@
 (defun log-login (outcome)
   (case outcome
     ((t) (log-info :koya.auth "the owner logged in"))
-    (:short-secret (log-warn :koya.auth "a login was refused: KOYA_SECRET is too short"))
+    (:short-secret (log-warn :koya.auth "a login was refused: KOYA_SECRET is not set or is too short"))
     (:too-many-codes (log-warn :koya.auth "a login was refused: too many wrong codes"))
     (:wrong-secret (log-warn :koya.auth "a login was refused: wrong secret"))
     (:wrong-code (log-warn :koya.auth "a login was refused: wrong code"))))

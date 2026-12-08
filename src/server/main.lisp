@@ -6,16 +6,14 @@
   (:import-from #:koya-server/infra/main
                 #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot #:newer-database
                 #:check-settings #:setting-error #:setting-error-problems
-                #:backup-instance #:restore-instance #:load-timezones)
+                #:backup-instance #:restore-instance #:load-timezones #:setting-warnings #:dev-mode)
   (:import-from #:koya-server/web/app #:app #:*app* #:install-routes)
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
   (:import-from #:koya-server/domain/totp #:totp)
-  (:import-from #:koya-server/usecases/ports/config #:dev-mode-p)
   (:import-from #:org.shirakumo.verbose)
   (:import-from #:piping #:find-place)
   (:import-from #:koya-server/log #:log-info #:log-warn #:log-error)
   (:import-from #:koya-server/usecases/settings #:totp-secret)
-  (:import-from #:koya-server/usecases/auth #:owner-secret-long-enough-p #:+min-secret-length+)
   (:export #:start
            #:stop
            #:reload
@@ -36,10 +34,9 @@
          (find-place org.shirakumo.verbose:*global-controller* 'org.shirakumo.verbose:repl-faucet))
         nil))
 
-(defun warn-about-a-short-secret ()
-  (unless (owner-secret-long-enough-p)
-    (log-warn :koya.server "KOYA_SECRET is shorter than ~a characters: logging in is off until it is replaced"
-              +min-secret-length+)))
+(defun warn-about-settings ()
+  (dolist (warning (setting-warnings))
+    (log-warn :koya.server "~a" warning)))
 
 (defun start (&key (server :hunchentoot) (address "127.0.0.1") port (db (db-path)))
   (when *server*
@@ -48,10 +45,10 @@
   (check-settings)
   (load-timezones)
   (open-store db)
-  (warn-about-a-short-secret)
+  (warn-about-settings)
   (log-info :koya.server "server starting on ~a:~a" address (or port (server-port)))
   (setf *server* (clack:clackup (app) :server server :address address :port (or port (server-port))
-                                      :debug (dev-mode-p)))
+                                      :debug (dev-mode)))
   *server*)
 
 (defun stop ()
@@ -84,7 +81,7 @@
     (newer-database (e)
       (log-error :koya.server "~a" e)
       (return-from serve 1)))
-  (warn-about-a-short-secret)
+  (warn-about-settings)
   (log-info :koya.server "server starting on 0.0.0.0:~a with ~a workers" (server-port) (server-workers))
   (clack:clackup (app) :server :woo :address "0.0.0.0" :port (server-port) :worker-num (server-workers)
                        :debug nil :use-thread nil)
