@@ -108,7 +108,7 @@
       (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\"" body))
       (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\" class=\"koya-dialog max-w-sm\" n-scope=\"koya.phrase({ phrase })\" data-phrase=\"delete blog\"" body)
           "the dialog holds what is typed")
-      (ok (search (format nil "data-phrase=\"delete blog\" n-on-close=\"reset()\"><form method=\"post\" action=\"~a\" n-scope n-on-submit.prevent=\"$submit(e)\">"
+      (ok (search (format nil "data-phrase=\"delete blog\" n-on-close=\"reset()\"><form method=\"post\" action=\"~a\" n-on-submit.prevent=\"$submit(e)\">"
                           (delete-space))
                   body)
           "and its form posts the name")

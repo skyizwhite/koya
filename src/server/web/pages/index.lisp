@@ -38,7 +38,7 @@
     (hsx
      (dialog :id id :closedby "any" :class "koya-dialog max-w-sm" :n-scope "koya.phrase({ phrase })" :data-phrase phrase
              :n-on-close "reset()"
-       (form :method "post" :action (delete-space) :n-scope t :n-on-submit.prevent "$submit(e)"
+       (form :method "post" :action (delete-space) :n-on-submit.prevent "$submit(e)"
          (input :type "hidden" :name "name" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
            (h2 :class "font-semibold" "Delete space")

@@ -594,7 +594,7 @@
       (let ((opener (cl-ppcre:scan-to-strings "<button[^>]*command=\"show-modal\"[^>]*>" page)))
         (ok (search "aria-label=\"Clear history\"" opener) "named so even where it shows its icon alone"))
       (ok (asked-first page "confirm-clear-history" clear) "in a dialog that does it")
-      (ok (search (format nil "data-action=\"~a\" n-scope n-on-click=\"$post(action)\" n-bind-disabled=\"$fetching\"" (escaped clear)) page)
+      (ok (search (format nil "data-action=\"~a\" n-on-click=\"$post(action)\" n-bind-disabled=\"$fetching\"" (escaped clear)) page)
           "which posts it")
       (ng (search "confirm(" page) "not the browser's own confirm"))
     (multiple-value-bind (status body headers) (call-action :post clear)
