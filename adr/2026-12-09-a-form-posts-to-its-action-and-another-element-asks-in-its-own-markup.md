@@ -1,6 +1,6 @@
 # A form posts to its action, and another element asks in its own markup
 
-*2026-12-08, restating a decision of 2026-12-05*
+*2026-12-09, restating a decision of 2026-12-08*
 
 ## Context
 
@@ -15,6 +15,12 @@ Nagi 0.10.0 sends a form with `$submit`, to its `action` with its `method`, as
 the browser would send it without Nagi. The address and the method are then
 written once, in the form's own attributes.
 
+Nagi 0.10.0 also held back a write while the same one was in flight, so a
+second press of a button sent nothing. Nagi 0.11.0 sends a request on every
+call, and leaves it to the page to keep a button from sending twice: on it, a
+second press of Create key would make a second key, and a second Enter in a
+new content's form a second content.
+
 ## Decision
 
 - A form that sends its fields says `method="post"` and its `action`, and is
@@ -26,6 +32,11 @@ written once, in the form's own attributes.
   click, a placeholder as it comes into view. A search form asks as the typing
   stops through its scope, `koya.search()`, with the URL in the form's
   `data-action`.
+- A button that sends a write is disabled while its scope has a request in
+  flight, by `$fetching` in its `n-bind-disabled`. A form that sends a write is
+  a scope of its own, so that its button waits for its own request; one with
+  no button to press, the editor's, sends nothing while its scope has one in
+  flight.
 - A link only moves the browser to its `href`.
 - An answer that sends the browser to another page, or replaces the page's URL,
   says so in Nagi's `n-redirect` or `n-replace-url` header.
@@ -38,8 +49,8 @@ written once, in the form's own attributes.
 - Without JavaScript, a form posts to its action, which refuses a request Nagi
   did not send: nothing happens, and nothing typed goes into a URL.
 - A read is cancelled by a newer request from the same scope, so a search that
-  is overtaken is not drawn; a write is never cancelled, and the same write is
-  not sent again while it is in flight.
+  is overtaken is not drawn; a write is never cancelled, and a second press
+  sends nothing until the first is answered.
 - An editor with unsaved changes asks before a move the server sends, as it
   asks before any other, unless the move is one the page asked for on purpose:
   the editor says with `n-on-fetchredirect.window` that a move the server sends

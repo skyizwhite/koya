@@ -5,7 +5,13 @@
   (:import-from #:koya-server/web/ui/content/reference-picker #:reference-picker)
   (:import-from #:koya-spec/server/web/pages/support
                 #:submitting #:edit #:*cookie* #:request #:request-url #:call-action #:location #:setup-pages #:log-in
-                #:count-matches)
+                #:count-matches #:moved-to)
+  (:import-from #:koya-server/web/ui/media/upload #:upload-media)
+  (:import-from #:koya-server/web/pages/s/<space>/media #:preview-media #:delete-media)
+  (:import-from #:koya-server/web/pages/settings #:begin-two-factor #:cancel-two-factor)
+  (:import-from #:koya-spec/server/usecases/media #:png-bytes)
+  (:import-from #:koya-server/usecases/ports/media #:list-media)
+  (:import-from #:koya-server/domain/media #:media-id)
   (:import-from #:koya-server/web/app #:app #:*app* #:*page-app* #:*api-app*)
   (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:koya-server/web/pages/index #:add-space)
@@ -56,7 +62,7 @@
         "on a phone in two columns of one width, the links down the left and the actions down the right, each button as wide as its column")
     (ok (search (format nil "<form id=\"editor-form\" class=\"space-y-6\" n-ref=\"form\" ~a n-on-input=\"track()\" n-on-change=\"track()\""
                         (submitting (edit-content :space "website" :model "blog" :id "new" :op "save")
-                                "$submit(e)"))
+                                "$fetching || $submit(e)" :scope nil))
                 body)
         "the form is an action"))
   (multiple-value-bind (status) (request :get "/s/nope")
@@ -134,6 +140,53 @@
             "each form says its method, so what is typed in it goes into no URL by a browser's default")
         (ok (every (lambda (form) (or (not (search "$submit" form)) (search "method=\"post\" action=\"/" form))) forms)
             "a form that $submit sends posts to its action, where a browser without JavaScript sends it too")))))
+
+(defun sends-a-write-p (tag)
+  (or (search "$post(" tag) (search "$submit(" tag)))
+
+(defun write-buttons (body)
+  (let ((found '()))
+    (cl-ppcre:do-matches (start end "<(form|button)\\b[^>]*>" body)
+      (let ((tag (subseq body start end)))
+        (cond ((and (search "<form" tag) (sends-a-write-p tag))
+               (let ((close (search "</form>" body :start2 end)))
+                 (cl-ppcre:do-matches-as-strings (button "<button\\b[^>]*>" body nil :start end :end close)
+                   (unless (or (equal (attribute button "type") "button")
+                               (and (search " disabled" button) (not (attribute button "n-bind-disabled"))))
+                     (push button found)))))
+              ((sends-a-write-p tag) (push tag found)))))
+    (nreverse found)))
+
+(defun waits-p (body)
+  (every (lambda (button) (search "$fetching" (or (attribute button "n-bind-disabled") "")))
+         (write-buttons body)))
+
+(defun forms-scoped-p (body)
+  (every (lambda (form) (or (cl-ppcre:scan " n-scope[ =>]" form) (search "$fetching || $submit(" form)))
+         (remove-if-not #'sends-a-write-p (cl-ppcre:all-matches-as-strings "<form\\b[^>]*>" body))))
+
+(deftest every-button-that-writes-waits-for-its-answer
+  (call-action :post (upload-media :space "website")
+               :multipart (list (list "file" "waits.png" "image/png" (png-bytes 4 4))))
+  (let* ((media (media-id (first (list-media "website"))))
+         (moved (moved-to (nth-value 2 (edit "/s/website/m/blog/new" :form '(("action" . "save") ("f-title" . "Waits"))))))
+         (content (subseq moved 0 (position #\? moved))))
+    (unwind-protect
+         (let ((bodies (append (mapcar (lambda (path) (cons path (page-body path))) +pages+)
+                               (list (cons content (page-body content))
+                                     (cons "history" (page-body (format nil "~a/history" content)))
+                                     (cons "preview" (nth-value 1 (call-action :get (preview-media :space "website" :id media :q "" :page 1))))
+                                     (progn (call-action :post (begin-two-factor))
+                                            (cons "two-factor" (page-body "/settings")))))))
+           (call-action :post (cancel-two-factor))
+           (loop :for (name . body) :in bodies :do
+             (testing name
+               (ok (waits-p body)
+                   "a button that sends a write is disabled until its answer is in, so a second press sends nothing")
+               (ok (forms-scoped-p body)
+                   "and a form that sends one is a scope, whose requests are the ones the button waits for, or waits itself"))))
+      (edit content :form '(("action" . "delete")))
+      (call-action :post (delete-media :space "website" :q "" :page 1) :form `(("id" . ,media))))))
 
 (deftest every-label-names-a-control
   (dolist (path +pages+)

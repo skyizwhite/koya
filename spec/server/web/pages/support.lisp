@@ -124,9 +124,9 @@
   (format nil "~a~@[ ~a~] ~a"
           (bound "data-action" url) (and confirm (bound "data-confirm-text" confirm)) (bound event code)))
 
-(defun submitting (url code &key confirm)
-  (format nil "method=\"post\" ~a~@[ ~a~] ~a"
-          (bound "action" url) (and confirm (bound "data-confirm-text" confirm)) (bound "n-on-submit.prevent" code)))
+(defun submitting (url code &key confirm (scope t))
+  (format nil "method=\"post\" ~a~@[ ~a~]~:[~; n-scope~] ~a"
+          (bound "action" url) (and confirm (bound "data-confirm-text" confirm)) scope (bound "n-on-submit.prevent" code)))
 
 (defun searching (url &key changes-only)
   (format nil "method=\"get\" n-scope=\"koya.search()\" ~a ~a~@[ ~a~] ~a"

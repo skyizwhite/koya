@@ -27,7 +27,7 @@
 (defcomp ~sync-dialog (&key space origin)
   (hsx
    (dialog :id "sync-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :method "post" :action (sync :space space) :n-on-submit.prevent "$submit(e)"
+     (form :method "post" :action (sync :space space) :n-scope t :n-on-submit.prevent "$submit(e)"
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "Sync space")
          (button :type "button" :commandfor "sync-space" :command "close" :class "btn btn-icon" :aria-label "Close"
@@ -40,7 +40,7 @@
          (~sync-error))
        (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
          (button :type "button" :commandfor "sync-space" :command "close" :class "btn" "Cancel")
-         (button :type "submit" :class "btn btn-primary" (~icon :name :rotate) "Sync"))))))
+         (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :rotate) "Sync"))))))
 
 (defun sync-blocker (sync)
   (let ((changes (getf sync :changes)))

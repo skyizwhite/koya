@@ -543,7 +543,7 @@
           (testing (format nil "~a opens a dialog, and the dialog does it" op)
             (ok (asked-first body (format nil "confirm-~a" op) (post id op)))))
         (testing "saving a draft is not asked"
-          (ok (search (format nil "~a ~a n-bind-disabled=\"unchanged()\""
+          (ok (search (format nil "~a ~a n-bind-disabled=\"unchanged() || $fetching\""
                               (bound "data-action" (post id "save"))
                               (bound "n-on-click" "$post(action, $refs.form)"))
                       body)
@@ -594,7 +594,7 @@
       (let ((opener (cl-ppcre:scan-to-strings "<button[^>]*command=\"show-modal\"[^>]*>" page)))
         (ok (search "aria-label=\"Clear history\"" opener) "named so even where it shows its icon alone"))
       (ok (asked-first page "confirm-clear-history" clear) "in a dialog that does it")
-      (ok (search (format nil "data-action=\"~a\" n-on-click=\"$post(action)\"" (escaped clear)) page)
+      (ok (search (format nil "data-action=\"~a\" n-scope n-on-click=\"$post(action)\" n-bind-disabled=\"$fetching\"" (escaped clear)) page)
           "which posts it")
       (ng (search "confirm(" page) "not the browser's own confirm"))
     (multiple-value-bind (status body headers) (call-action :post clear)
@@ -640,7 +640,7 @@
             "and moving on after its own write leaves without asking")
         (ok (search "n-on-input=\"track()\" n-on-change=\"track()\"" body)
             "the form tells it of every change")
-        (ok (search "n-bind-disabled=\"unchanged()\"" body))))
+        (ok (search "n-bind-disabled=\"unchanged() || $fetching\"" body))))
     (testing "saving what is published already writes nothing"
       (let ((before (count-revisions "website" id)))
         (multiple-value-bind (status body) (edit path :form (cons '("action" . "save") form))

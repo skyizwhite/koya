@@ -24,7 +24,7 @@
 (defcomp ~login-fields (&key error next)
   (hsx
    (form :id "login" :class "space-y-4"
-         :method "post" :action (log-in) :n-on-submit.prevent "$submit(e)"
+         :method "post" :action (log-in) :n-scope t :n-on-submit.prevent "$submit(e)"
      (when next (hsx (input :type "hidden" :name "next" :value next)))
      (div
        (label :for "username" :class "label" "Account")
@@ -40,7 +40,7 @@
               (input :type "text" :id "code" :name "code" :inputmode "numeric" :autocomplete "one-time-code"
                      :pattern "[0-9 ]*" :required t :class "input mt-1.5"))))
      (when error (hsx (p :class "text-sm text-danger" error)))
-     (button :type "submit" :class "btn btn-primary w-full justify-center" (~icon :name :login) "Log in"))))
+     (button :type "submit" :class "btn btn-primary w-full justify-center" :n-bind-disabled "$fetching" (~icon :name :login) "Log in"))))
 
 (defcomp ~login-page (&key next)
   (hsx

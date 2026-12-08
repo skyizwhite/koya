@@ -108,14 +108,14 @@
       (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\"" body))
       (ok (search "<dialog id=\"delete-space-blog\" closedby=\"any\" class=\"koya-dialog max-w-sm\" n-scope=\"koya.phrase({ phrase })\" data-phrase=\"delete blog\"" body)
           "the dialog holds what is typed")
-      (ok (search (format nil "data-phrase=\"delete blog\" n-on-close=\"reset()\"><form method=\"post\" action=\"~a\" n-on-submit.prevent=\"$submit(e)\">"
+      (ok (search (format nil "data-phrase=\"delete blog\" n-on-close=\"reset()\"><form method=\"post\" action=\"~a\" n-scope n-on-submit.prevent=\"$submit(e)\">"
                           (delete-space))
                   body)
           "and its form posts the name")
       (ok (search "n-bind-value=\"typed\" n-on-input=\"typed = $el.value\"" body) "what is typed is the field's own value")
       (ok (search "<input type=\"text\" id=\"delete-phrase-blog\"" body))
-      (ok (search "type=\"submit\" class=\"btn btn-danger\" disabled n-bind-disabled=\"!confirmed()\"" body)
-          "its button waits for the phrase")))
+      (ok (search "type=\"submit\" class=\"btn btn-danger\" disabled n-bind-disabled=\"!confirmed() || $fetching\"" body)
+          "its button waits for the phrase, and for the answer once it is pressed")))
   (testing "a missing or wrong phrase deletes nothing"
     (dolist (confirm '(nil "delete" "Delete blog" "delete blog " "delete shop"))
       (ok (= 422 (call-action :post (delete-space)

@@ -37,20 +37,20 @@
 
 (defcomp ~disable-form (&key error)
   (hsx (form :id "two-factor-disable" :class "space-y-3"
-             :method "post" :action (remove-two-factor) :n-on-submit.prevent "$submit(e)"
+             :method "post" :action (remove-two-factor) :n-scope t :n-on-submit.prevent "$submit(e)"
          (~card-error :message error)
          (~code-input :label "Enter a current code to turn it off")
-         (button :type "submit" :class "btn btn-danger" (~icon :name :close) "Disable two-factor login"))))
+         (button :type "submit" :class "btn btn-danger" :n-bind-disabled "$fetching" (~icon :name :close) "Disable two-factor login"))))
 
 (defcomp ~enable-form (&key error)
   (hsx (form :id "two-factor-enable" :class "space-y-3"
-             :method "post" :action (confirm-two-factor) :n-on-submit.prevent "$submit(e)"
+             :method "post" :action (confirm-two-factor) :n-scope t :n-on-submit.prevent "$submit(e)"
          (~card-error :message error)
          (~code-input :label "Code shown by the app")
          (div :class "flex gap-2"
-           (button :type "submit" :class "btn btn-primary" (~icon :name :check) "Enable two-factor login")
+           (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :check) "Enable two-factor login")
            (button :type "button" :class "btn" :data-action (cancel-two-factor)
-                                               :n-on-click "$post(action)"
+                                               :n-on-click "$post(action)" :n-bind-disabled "$fetching"
              (~icon :name :close) "Cancel")))))
 
 (defcomp ~two-factor (&key pending)
@@ -79,8 +79,8 @@
        (t
         (hsx (<>
                (p :class "mb-4 text-sm" (span :class "badge bg-line text-muted" "Disabled"))
-               (form :method "post" :action (begin-two-factor) :n-on-submit.prevent "$submit(e)"
-                 (button :type "submit" :class "btn btn-primary" (~icon :name :shield) "Set up two-factor login")))))))))
+               (form :method "post" :action (begin-two-factor) :n-scope t :n-on-submit.prevent "$submit(e)"
+                 (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :shield) "Set up two-factor login")))))))))
 
 (defcomp ~time-zone ()
   (hsx
@@ -91,14 +91,14 @@
        "Stored values and the delivery API stay UTC.")
      (~card-error :id "time-zone-error")
      (form :class "flex flex-wrap items-end gap-3"
-           :method "post" :action (set-timezone) :n-on-submit.prevent "$submit(e)"
+           :method "post" :action (set-timezone) :n-scope t :n-on-submit.prevent "$submit(e)"
        (div
          (label :for "timezone" :class "label" "IANA name")
          (input :type "text" :id "timezone" :name "timezone" :list "timezones" :required t :autocomplete "off"
                 :value (display-timezone-name) :placeholder "Asia/Tokyo" :class "input mt-1.5 w-64"))
        (datalist :id "timezones"
          (loop :for name :in (timezone-names) :collect (hsx (option :value name))))
-       (button :type "submit" :class "btn btn-primary" (~icon :name :check) "Save"))
+       (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :check) "Save"))
      (p :class "mt-3 text-xs text-muted" "Now: " (format-local (now-iso) :timezone (display-timezone))))))
 
 (defcomp ~sessions ()
@@ -108,8 +108,8 @@
      (p :class "mb-4 text-sm text-muted"
        "End every session but this one, such as a browser you are no longer at. "
        "Turning two-factor login on or off does the same, and a new owner secret ends them all.")
-     (form :method "post" :action (log-out-other-sessions) :n-on-submit.prevent "$submit(e)"
-       (button :type "submit" :class "btn btn-danger" (~icon :name :logout) "Log out other sessions")))))
+     (form :method "post" :action (log-out-other-sessions) :n-scope t :n-on-submit.prevent "$submit(e)"
+       (button :type "submit" :class "btn btn-danger" :n-bind-disabled "$fetching" (~icon :name :logout) "Log out other sessions")))))
 
 (defcomp ~settings-page (&key pending)
   (hsx (~layout :crumbs (list (cons "Settings" nil))
