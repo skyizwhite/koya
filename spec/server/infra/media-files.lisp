@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/infra/media-files
   (:use #:cl #:rove)
-  (:import-from #:koya-spec/places #:fresh-directory)
+  (:import-from #:koya-spec/server/places #:fresh-directory)
   (:import-from #:koya-server/infra/media-files)
   (:import-from #:koya-server/usecases/ports/media
                 #:media-file-path #:write-media-file #:copy-media-file)
@@ -8,13 +8,13 @@
   (:import-from #:koya-spec/server/domain/lib/image #:octets))
 (in-package #:koya-spec/server/infra/media-files)
 
-(defvar *root*
-  (fresh-directory "media-files-spec"))
+(defvar *root*)
 
 (defmacro with-media-dir (&body body)
-  `(with-env (("KOYA_MEDIA_DIR" (namestring *root*)))
-     (unwind-protect (progn ,@body)
-       (uiop:delete-directory-tree *root* :validate t :if-does-not-exist :ignore))))
+  `(let ((*root* (fresh-directory "media-files-spec")))
+     (with-env (("KOYA_MEDIA_DIR" (namestring *root*)))
+       (unwind-protect (progn ,@body)
+         (uiop:delete-directory-tree *root* :validate t :if-does-not-exist :ignore)))))
 
 (defun files-of (space)
   (mapcar #'file-namestring (uiop:directory-files (merge-pathnames (format nil "~a/" space) *root*))))

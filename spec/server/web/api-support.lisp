@@ -13,7 +13,7 @@
   (:import-from #:alexandria #:alist-hash-table)
   (:import-from #:babel #:string-to-octets)
   (:import-from #:flexi-streams #:make-in-memory-input-stream)
-  (:import-from #:koya-spec/server/usecases/media #:*media-root* #:multipart-body)
+  (:import-from #:koya-spec/server/usecases/media #:media-root #:multipart-body)
   (:export #:*secret* #:*management-key* #:*api-key* #:*webhooks* #:test-schema #:request #:admin #:admin-upload #:delivery #:webhook-events #:setup-api #:reset-api))
 (in-package #:koya-spec/server/web/api-support)
 
@@ -79,7 +79,7 @@
 (defun setup-api ()
   (setf (uiop:getenv "KOYA_SECRET") *secret*)
   (setf (uiop:getenv "KOYA_BASE_URL") "http://localhost:3000")
-  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring *media-root*))
+  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring (media-root)))
   (connect-db ":memory:")
   (migrate)
   (create-space "website")

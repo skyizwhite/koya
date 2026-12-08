@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/usecases/settings
   (:use #:cl #:rove)
-  (:import-from #:koya-spec/places #:fresh-directory)
+  (:import-from #:koya-spec/server/places #:fresh-directory)
   (:import-from #:koya-server/usecases/settings #:totp-code-valid-p #:enable-totp #:disable-totp #:totp-code)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db #:exec)
   (:import-from #:koya-server/infra/db/migrations #:migrate)

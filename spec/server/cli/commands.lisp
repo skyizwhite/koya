@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/cli/commands
   (:use #:cl #:rove)
-  (:import-from #:koya-spec/places #:fresh-directory)
+  (:import-from #:koya-spec/server/places #:fresh-directory)
   (:import-from #:koya-server/cli/commands #:run-operator-command)
   (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-spec/server/main #:with-env))

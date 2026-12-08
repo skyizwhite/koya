@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/main
   (:use #:cl #:rove)
-  (:import-from #:koya-spec/places #:free-port #:fresh-directory)
+  (:import-from #:koya-spec/server/places #:free-port #:fresh-directory)
   (:import-from #:koya-server #:start #:stop #:run-command)
   (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-server/infra/env #:setting-error #:server-workers #:archive-dir)

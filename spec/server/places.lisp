@@ -1,9 +1,9 @@
-(defpackage #:koya-spec/places
+(defpackage #:koya-spec/server/places
   (:use #:cl)
   (:import-from #:usocket #:socket-listen #:socket-close #:get-local-port)
   (:import-from #:sb-posix #:mkdtemp)
   (:export #:free-port #:fresh-directory))
-(in-package #:koya-spec/places)
+(in-package #:koya-spec/server/places)
 
 (defun free-port ()
   (let ((socket (socket-listen "127.0.0.1" 0)))
