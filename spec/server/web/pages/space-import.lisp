@@ -27,6 +27,8 @@
   (:import-from #:koya-core/schema #:make-webhook)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:make-custom-field #:model-field #:model-fields #:field-type #:field-option #:model-history-p)
   (:import-from #:org.shirakumo.zippy #:zip-file #:zip-entry #:compress-zip)
+  (:import-from #:koya-server/usecases/archive #:export-space)
+  (:import-from #:koya-server/domain/errors #:conflict)
   (:import-from #:koya-core/ulid #:make-ulid)
   (:import-from #:koya-server/domain/deploy #:deploy-by #:deploy-via)
   (:import-from #:koya-server/usecases/ports/contents
@@ -254,6 +256,8 @@
         (ok (= status 303))
         (ok (string= (getf headers :location) "/s/archive")))
       (ok (search "missing from the media library" (nth-value 1 (request :get "/s/archive"))))
+      (ok (signals (export-space "archive") 'conflict)
+          "a conflict with what the library holds, as duplicating such a space is, not a bad request")
       (delete-space "archive")
       (remove-space-media "archive"))
     (testing "pieces go where they say, in order"
@@ -603,6 +607,27 @@
   (ok (search "The revisions of content t1 must be an array" (nth-value 1 (request :get "/")))
       "and an object is not an array")
   (ng (find-space "falsy")))
+
+(deftest an-import-refused-while-it-writes-takes-away-the-files-it-wrote
+  (setf *cookie* nil)
+  (post-login :form `(("secret" . ,*secret*)))
+  (with-space-cleared ("odd")
+    (create-space "odd")
+    (let ((media (list (store-upload "odd" (png-bytes 2 2) :filename "a.png")
+                       (store-upload "odd" (png-bytes 3 3) :filename "b.png")))
+          (octets (nth-value 1 (request :get "/s/odd/export"))))
+      (flet ((files ()
+               (remove-if-not (lambda (m) (probe-file (media-file-path "odd" (media-id m) "image/png"))) media)))
+        (delete-space "odd")
+        (remove-space-media "odd")
+        (dolist (there media)
+          (write-media-file "odd" (media-id there) "image/png" (png-bytes 2 2))
+          (ok (string= (nth-value 1 (import-archive octets)) "/"))
+          (ok (search "already in the media library" (nth-value 1 (request :get "/"))))
+          (ok (equal (files) (list there))
+              (format nil "with ~a already in the library, the other file written before or after it is gone"
+                      (media-filename there)))
+          (remove-space-media "odd"))))))
 
 (deftest a-media-id-is-short-or-a-ulid
   (setf *cookie* nil)

@@ -26,7 +26,9 @@
            #:update-media
            #:media-references
            #:media-reference-counts
-           #:stored-file))
+           #:stored-file
+           #:check-media-file
+           #:call-with-written-media))
 (in-package #:koya-server/usecases/media)
 
 (defun media-reference-counts (space ids)
@@ -113,3 +115,18 @@
   (let ((mime (car (rassoc extension +image-types+ :test #'string=))))
     (when (and mime (media-file-exists-p space id mime))
       (values (media-file-path space id mime) mime))))
+
+(defun check-media-file (media)
+  (unless (media-file-exists-p (media-space media) (media-id media) (media-mime media))
+    (fail 'conflict (format nil "The file of ~a (~a) is missing from the media library"
+                            (media-filename media) (media-id media)))))
+
+(defun call-with-written-media (space function)
+  (let ((written '())
+        (done nil))
+    (unwind-protect
+         (multiple-value-prog1 (funcall function (lambda (id mime) (push (cons id mime) written)))
+           (setf done t))
+      (unless done
+        (loop :for (id . mime) :in written
+              :do (delete-media-file space id mime))))))

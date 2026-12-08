@@ -22,8 +22,8 @@
   (:import-from #:koya-server/usecases/ports/contents
                 #:space-contents #:insert-content #:delete-content #:content-history #:record-revision)
   (:import-from #:koya-server/usecases/ports/media
-                #:space-media #:insert-media #:delete-media #:media-file-exists-p #:copy-media-file
-                #:delete-media-file)
+                #:space-media #:insert-media #:delete-media #:copy-media-file #:delete-media-file)
+  (:import-from #:koya-server/usecases/media #:check-media-file #:call-with-written-media)
   (:import-from #:koya-server/usecases/spaces #:space-name #:resolve-space)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-server/log #:log-info)
@@ -37,29 +37,22 @@
     (fail 'conflict (format nil "Space ~a already exists" name))))
 
 (defun copied-media (media space)
-  (unless (media-file-exists-p (media-space media) (media-id media) (media-mime media))
-    (fail 'conflict (format nil "The file of ~a (~a) is missing from the media library"
-                            (media-filename media) (media-id media))))
+  (check-media-file media)
   (values (make-media :id (media-id media) :space space :filename (media-filename media) :mime (media-mime media)
                       :size (media-size media) :width (media-width media) :height (media-height media)
                       :alt (media-alt media) :created-at (media-created-at media))
           (copy-media-file (media-space media) (media-id media) (media-mime media) space (media-id media))))
 
 (defun call-with-copied-media (source space function)
-  (let ((moves '())
-        (written '())
-        (done nil))
-    (unwind-protect
-         (progn
-           (dolist (media (space-media source))
-             (multiple-value-bind (copy new) (copied-media media space)
-               (push (cons media copy) moves)
-               (when new (push copy written))))
-           (multiple-value-prog1 (funcall function (reverse moves))
-             (setf done t)))
-      (unless done
-        (dolist (m written)
-          (delete-media-file space (media-id m) (media-mime m)))))))
+  (call-with-written-media
+   space
+   (lambda (wrote)
+     (let ((moves '()))
+       (dolist (media (space-media source))
+         (multiple-value-bind (copy new) (copied-media media space)
+           (push (cons media copy) moves)
+           (when new (funcall wrote (media-id copy) (media-mime copy)))))
+       (funcall function (reverse moves))))))
 
 (defun copied-content (content space model move)
   (make-content :id (content-id content) :space space :model (content-model content)
