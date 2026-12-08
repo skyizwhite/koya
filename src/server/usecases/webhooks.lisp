@@ -1,7 +1,7 @@
 (defpackage #:koya-server/usecases/webhooks
   (:use #:cl)
   (:import-from #:koya-core/data #:blank-p)
-  (:import-from #:koya-core/schema #:model-name #:webhook-covers-p #:webhook-label #:webhook-url)
+  (:import-from #:koya-core/schema #:model-name #:schema-webhooks #:webhook-covers-p #:webhook-label #:webhook-url)
   (:import-from #:koya-server/usecases/ports/spaces #:space-webhooks)
   (:import-from #:quri #:uri #:uri-host #:uri-error)
   (:import-from #:koya-server/domain/lib/address #:addresses-reach)
@@ -26,6 +26,13 @@
 (defun webhooks-for (space-name model)
   (let ((name (model-name model)))
     (remove-if-not (lambda (hook) (webhook-covers-p hook name)) (space-webhooks space-name))))
+
+(defun webhooks-that-covered (space-name model schema)
+  (let* ((name (model-name model))
+         (covered (mapcar #'webhook-label
+                         (remove-if-not (lambda (hook) (webhook-covers-p hook name)) (schema-webhooks schema)))))
+    (remove-if-not (lambda (hook) (or (webhook-covers-p hook name) (member (webhook-label hook) covered :test #'string=)))
+                   (space-webhooks space-name))))
 
 (defvar *webhook-async* t)
 
@@ -84,9 +91,11 @@
         (error (e) (log-error :koya.webhook "the call of webhook ~a of ~a could not be recorded: ~a"
                               (webhook-label hook) space e))))))
 
-(defun notify-webhooks (space-name model id event &key old new changes (async *webhook-async*) secret)
+(defun notify-webhooks (space-name model id event &key old new changes (async *webhook-async*) secret covered-in)
   (assert (member event +events+))
-  (let ((hooks (webhooks-for space-name model))
+  (let ((hooks (if covered-in
+                   (webhooks-that-covered space-name model covered-in)
+                   (webhooks-for space-name model)))
         (headers (and secret (list (cons "X-KOYA-WEBHOOK-KEY" secret)))))
     (when hooks
       (let* ((model-name (model-name model))

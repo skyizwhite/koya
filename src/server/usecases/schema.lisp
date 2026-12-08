@@ -233,9 +233,10 @@
 
 (defun notify-deploy (space before changes)
   (loop :for (model-name . model-changes) :in (changes-by-served-model changes)
-        :for model := (or (find-model space model-name) (schema-model before model-name))
-        :do (notify-webhooks space model nil :deploy :changes model-changes
-                                                     :secret (space-webhook-secret space))))
+        :for kept := (find-model space model-name)
+        :do (notify-webhooks space (or kept (schema-model before model-name)) nil :deploy
+                             :changes model-changes :secret (space-webhook-secret space)
+                             :covered-in (and (not kept) before))))
 
 (defun deploy (name schema &key force)
   (check-deployable schema)
