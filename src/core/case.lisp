@@ -8,8 +8,6 @@
            #:jvalue->data
            #:data->jvalue
            #:data->jobject
-           #:plist->object
-           #:object->plist
            #:jvalue->lisp
            #:lisp->jvalue))
 (in-package #:koya-core/case)

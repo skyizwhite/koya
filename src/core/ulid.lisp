@@ -6,9 +6,7 @@
                 #:now
                 #:timestamp-to-unix
                 #:timestamp-millisecond)
-  (:export #:make-ulid
-           #:ulid-p
-           #:ulid-timestamp))
+  (:export #:make-ulid))
 (in-package #:koya-core/ulid)
 
 (defparameter +alphabet+ "0123456789ABCDEFGHJKMNPQRSTVWXYZ")
@@ -36,15 +34,3 @@
 (defun make-ulid (&optional (time-ms (unix-milliseconds)))
   (check-type time-ms (integer 0 #.(1- (expt 2 48))))
   (encode (logior (ash time-ms 80) (random-80-bits))))
-
-(defun ulid-p (string)
-  (and (stringp string)
-       (= (length string) +length+)
-       (char<= (char-upcase (char string 0)) #\7)
-       (every (lambda (c) (position (char-upcase c) +alphabet+)) string)))
-
-(defun ulid-timestamp (ulid)
-  (let ((n 0))
-    (loop :for c :across (subseq ulid 0 10)
-          :do (setf n (logior (ash n 5) (position (char-upcase c) +alphabet+))))
-    n))

@@ -26,10 +26,7 @@
   (:import-from #:alexandria
                 #:read-stream-content-into-byte-vector)
   (:export #:internal-error
-           #:json-app
            #:make-json-app
-           #:api-error
-           #:api-error-status
            #:fail-api
            #:read-json-body
            #:refuse-unknown-parts

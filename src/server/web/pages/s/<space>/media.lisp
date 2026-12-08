@@ -24,7 +24,7 @@
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
   (:import-from #:koya-server/web/ui/media/grid #:~thumb #:dimensions #:human-size)
   (:import-from #:koya-server/web/ui/media/upload #:~upload-form)
-  (:export #:@get #:media-page-url
+  (:export #:@get
            #:browse-media #:delete-media #:delete-selected-media #:preview-media #:save-alt))
 (in-package #:koya-server/web/pages/s/<space>/media)
 

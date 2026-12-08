@@ -20,7 +20,6 @@
                 #:change-path #:destructive-change-p #:format-change)
   (:export #:schema->jobject
            #:jobject->schema
-           #:field->jobject
            #:model->jobject
            #:jobject->model
            #:custom-field->jobject

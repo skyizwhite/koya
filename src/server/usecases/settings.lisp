@@ -9,7 +9,6 @@
            #:display-timezone
            #:set-display-timezone
            #:totp-enabled-p
-           #:totp-secret
            #:enable-totp
            #:totp-code
            #:disable-totp

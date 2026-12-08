@@ -5,7 +5,6 @@
            #:record-delivery
            #:list-deliveries
            #:count-deliveries
-           #:find-delivery
            #:delivery-labels
            #:delivery-models
            #:+deliveries-kept+))
@@ -20,8 +19,6 @@
 (defgeneric list-deliveries (space &key label model limit))
 
 (defgeneric count-deliveries (space &key label model))
-
-(defgeneric find-delivery (space id))
 
 (defgeneric delivery-labels (space))
 
