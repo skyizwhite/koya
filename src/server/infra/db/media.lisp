@@ -4,9 +4,8 @@
   (:import-from #:koya-server/infra/db/connection #:exec #:fetch #:fetch-one #:fetch-value #:col)
   (:import-from #:koya-server/infra/db/sql #:sql #:bound #:fragment #:all-of #:in-list #:like-pattern)
   (:import-from #:koya-server/domain/media
-                #:make-media #:media-id)
-  (:import-from #:koya-core/time
-                #:now-iso)
+                #:make-media #:media-id #:media-space #:media-filename #:media-mime #:media-size
+                #:media-width #:media-height #:media-alt #:media-created-at)
   (:import-from #:koya-server/usecases/ports/media
                 #:insert-media #:find-media #:find-media-by-ids #:list-media #:space-media
                 #:count-media #:update-media #:delete-media))
@@ -18,12 +17,14 @@
               :width (col row "width") :height (col row "height")
               :alt (col row "alt") :created-at (col row "created_at")))
 
-(defmethod insert-media (space id &key filename mime size width height (alt "") created-at)
+(defmethod insert-media (media)
   (let ((row (fetch-one "INSERT INTO media (id, space, filename, mime, size, width, height, alt, created_at)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                          ON CONFLICT (space, id) DO NOTHING
                          RETURNING *"
-                        id space filename mime size width height alt (or created-at (now-iso)))))
+                        (media-id media) (media-space media) (media-filename media) (media-mime media)
+                        (media-size media) (media-width media) (media-height media) (media-alt media)
+                        (media-created-at media))))
     (and row (row->media row))))
 
 (defmethod find-media (space id)

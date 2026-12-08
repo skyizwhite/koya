@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/web/pages/index
   (:use #:cl #:rove)
+  (:import-from #:koya-server/domain/media #:make-media)
   (:import-from #:koya-spec/server/web/pages/support
                 #:submitting #:request #:call-action #:setup-pages #:log-in)
   (:import-from #:koya-server/web/pages/index #:add-space #:delete-space #:copy-space)
@@ -36,7 +37,7 @@
           "under the name, on a line of their own")
       (ok (search ">0 models</span>" body))
       (ok (search ">0 media</span>" body)))
-    (insert-media "counted" (new-id) :filename "a.png" :mime "image/png" :size 1)
+    (insert-media (make-media :space "counted" :id (new-id) :filename "a.png" :mime "image/png" :size 1))
     (ok (search ">1 media</span>" (nth-value 1 (request :get "/"))))
     (ok (= 200 (call-action :post (delete-space)
                             :form '(("name" . "counted") ("confirm" . "delete counted"))))))

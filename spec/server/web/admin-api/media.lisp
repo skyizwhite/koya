@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/web/admin-api/media
   (:use #:cl #:rove)
+  (:import-from #:koya-server/domain/media #:make-media)
   (:import-from #:koya-spec/server/web/api-support #:*management-key* #:request #:admin #:admin-upload #:delivery #:setup-api #:reset-api)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/media #:write-media-file #:insert-media)
@@ -20,7 +21,8 @@
 (deftest a-media-id-from-before-is-served
   (let ((ulid "01ARZ3NDEKTSV4RRFFQ69G5FAV"))
     (write-media-file "website" ulid "image/png" (png-bytes 3 2))
-    (let ((media (insert-media "website" ulid :filename "old.png" :mime "image/png" :size 1 :width 3 :height 2)))
+    (let ((media (insert-media (make-media :space "website" :id ulid :filename "old.png" :mime "image/png"
+                                           :size 1 :width 3 :height 2))))
       (ok (= 200 (request :get (format nil "/media/website/~a.png" ulid)))
           "a media whose id is a ULID, made before ids were short, is served as one with a short id is")
       (remove-media media))))

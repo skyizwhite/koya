@@ -1,5 +1,7 @@
 (defpackage #:koya-spec/server/infra/db
   (:use #:cl #:rove)
+  (:import-from #:koya-server/domain/key #:make-key)
+  (:import-from #:koya-server/domain/media #:make-media)
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-server/usecases/ports/deploys #:list-deploys #:count-deploys)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
@@ -129,9 +131,9 @@
   (ok (equal (migrate) '(21 22 23)))
   (ok (equal (col (fetch-one "SELECT * FROM media WHERE space = 'one' AND id = 'keptkeptkept'") "alt") "An alt")
       "a media is kept as it was")
-  (ok (insert-media "two" "keptkeptkept" :filename "b.png" :mime "image/png" :size 1)
+  (ok (insert-media (make-media :space "two" :id "keptkeptkept" :filename "b.png" :mime "image/png" :size 1))
       "and another space may hold its id")
-  (ng (insert-media "one" "keptkeptkept" :filename "c.png" :mime "image/png" :size 1)
+  (ng (insert-media (make-media :space "one" :id "keptkeptkept" :filename "c.png" :mime "image/png" :size 1))
       "but not its own space again")
   (migrated-fully))
 
@@ -227,8 +229,8 @@
   (ok (= (getf (first (list-spaces)) :models) 0))
   (ok (= (getf (first (list-spaces)) :media) 0))
   (testing "each space counts its own media"
-    (insert-media "shop" (new-id) :filename "a.png" :mime "image/png" :size 1)
-    (insert-media "shop" (new-id) :filename "b.png" :mime "image/png" :size 1)
+    (insert-media (make-media :space "shop" :id (new-id) :filename "a.png" :mime "image/png" :size 1))
+    (insert-media (make-media :space "shop" :id (new-id) :filename "b.png" :mime "image/png" :size 1))
     (ok (equal (mapcar (lambda (s) (getf s :media)) (list-spaces)) '(0 2))))
   (testing "bad and taken names are refused"
     (ok (signals (create-space "My Space") 'error))
@@ -939,7 +941,7 @@
   (create-space "keyed")
   (create-space "other")
   (flet ((key (insert space id hash)
-           (funcall insert space :id id :hash hash :label "" :created-at "2024-01-01T00:00:00.000Z")))
+           (funcall insert space (make-key :id id :hash hash :created-at "2024-01-01T00:00:00.000Z"))))
     (dolist (insert (list #'insert-delivery-key #'insert-management-key))
       (ok (key insert "keyed" "01ARZ3NDEKTSV4RRFFQ69G5FA1" "aaaa") "a key is written")
       (ng (key insert "other" "01ARZ3NDEKTSV4RRFFQ69G5FA2" "aaaa") "not one whose hash another key has")

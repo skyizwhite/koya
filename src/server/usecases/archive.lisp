@@ -18,7 +18,7 @@
                 #:content-draft-key #:content-created-at #:content-updated-at #:content-published-at
                 #:content-revised-at #:content-slugs)
   (:import-from #:koya-server/domain/revision
-                #:revision-event #:revision-data #:revision-by #:revision-created-at)
+                #:make-revision #:revision-event #:revision-data #:revision-by #:revision-created-at)
   (:import-from #:koya-server/usecases/ports/media
                 #:space-media #:insert-media #:count-media #:write-media-file)
   (:import-from #:koya-server/usecases/media #:check-media-file #:call-with-written-media)
@@ -27,12 +27,12 @@
                 #:call-with-upload #:archive-document #:archive-entry-size #:archive-entry-bytes
                 #:purge-stale-archives)
   (:import-from #:koya-server/domain/media
-                #:media-id #:media-filename #:media-mime #:media-size #:media-width
+                #:make-media #:media-id #:media-filename #:media-mime #:media-size #:media-width
                 #:media-height #:media-alt #:media-created-at #:media-id-p #:+max-upload-bytes+)
   (:import-from #:koya-server/domain/lib/image #:sniff-image #:image-extension)
   (:import-from #:koya-server/domain/deploy #:+imported+)
   (:import-from #:koya-server/domain/key
-                #:key-id #:key-hash #:key-label #:key-created-at #:new-webhook-secret)
+                #:make-key #:key-id #:key-hash #:key-label #:key-created-at #:new-webhook-secret)
   (:import-from #:koya-core/schema
                 #:schema-models #:schema-model #:slug-name-p
                 #:model-name #:model-fields #:field-name #:field-option #:key-name #:model-history-p)
@@ -169,14 +169,15 @@
            (let ((parsed (map 'list (lambda (r)
                                       (unless (and (listp r) (listp (value-of r :data)) (nth-value 1 (value-of r :data)))
                                         (fail "A revision of content ~a has no data" id))
-                                      (list :event (string-field r :event :required t)
-                                            :data (fitted-shape (schema-model schema model) (value-of r :data))
-                                            :by (or (string-field r :written-by) "")
-                                            :created-at (timestamp-field r :created-at id :required t)))
+                                      (make-revision :content-id id
+                                                     :event (string-field r :event :required t)
+                                                     :data (fitted-shape (schema-model schema model) (value-of r :data))
+                                                     :by (or (string-field r :written-by) "")
+                                                     :created-at (timestamp-field r :created-at id :required t)))
                               revisions)))
              (and (model-history-p (schema-model schema model)) parsed))))))))
 
-(defun parse-media (object archive)
+(defun parse-media (object space archive)
   (unless (listp object) (fail "Each media must be an object"))
   (let ((id (string-field object :id :required t))
         (mime (string-field object :mime :required t)))
@@ -189,10 +190,11 @@
       (let ((bytes (archive-entry-bytes archive entry +max-upload-bytes+)))
         (multiple-value-bind (sniffed width height) (sniff-image bytes)
           (unless (equal sniffed mime) (fail "The file of media ~a is not the ~a it says it is" id mime))
-          (list :id id :mime mime :entry entry :size (length bytes) :width width :height height
-                :filename (or (string-field object :filename) "upload")
-                :alt (or (string-field object :alt) "")
-                :created-at (string-field object :created-at :required t)))))))
+          (cons (make-media :id id :space space :mime mime :size (length bytes) :width width :height height
+                            :filename (or (string-field object :filename) "upload")
+                            :alt (or (string-field object :alt) "")
+                            :created-at (string-field object :created-at :required t))
+                entry))))))
 
 (defun parse-keys (document key)
   (let ((keys (array-field document key)))
@@ -200,9 +202,9 @@
                  (unless (listp k) (fail "Each of ~a must be an object" (key-name key)))
                  (let ((hash (string-field k :key-hash :required t)))
                    (unless (scan "^[0-9a-f]{64}\\z" hash) (fail "~s is not a key hash" hash))
-                   (list :id (string-field k :id :required t) :hash hash
-                         :label (or (string-field k :label) "")
-                         :created-at (string-field k :created-at :required t))))
+                   (make-key :id (string-field k :id :required t) :hash hash
+                             :label (or (string-field k :label) "")
+                             :created-at (string-field k :created-at :required t))))
          keys)))
 
 (defun check-target (space)
@@ -214,10 +216,10 @@
     (fail "Space ~a is not empty. Import into a new space, or one with no models, media or keys." space)))
 
 (defun write-media-files (space archive media wrote)
-  (dolist (m media)
-    (unless (write-media-file space (getf m :id) (getf m :mime) (archive-entry-bytes archive (getf m :entry) +max-upload-bytes+))
-      (fail "The file of media ~a is already in the media library" (getf m :id)))
-    (funcall wrote (getf m :id) (getf m :mime))))
+  (loop :for (m . entry) :in media
+        :do (unless (write-media-file space (media-id m) (media-mime m) (archive-entry-bytes archive entry +max-upload-bytes+))
+              (fail "The file of media ~a is already in the media library" (media-id m)))
+            (funcall wrote (media-id m) (media-mime m))))
 
 (defvar *uploads-lock* (bordeaux-threads-2:make-lock :name "koya-uploads"))
 
@@ -251,7 +253,7 @@
     (check-target space)
     (let ((contents (map 'list (lambda (o) (parse-content o space schema))
                          (array-field document :contents)))
-          (media (map 'list (lambda (o) (parse-media o archive))
+          (media (map 'list (lambda (o) (parse-media o space archive))
                       (array-field document :media)))
           (delivery-keys (parse-keys document :delivery-keys))
           (management-keys (parse-keys document :management-keys)))
@@ -285,17 +287,12 @@
        (unless (find-space space) (insert-space space (new-webhook-secret)))
        (replace-schema space schema :by by :via +imported+)
        (when secret (set-webhook-secret space secret))
-       (unless (and (every (lambda (k) (apply #'insert-delivery-key space k)) delivery-keys)
-                    (every (lambda (k) (apply #'insert-management-key space k)) management-keys))
+       (unless (and (every (lambda (k) (insert-delivery-key space k)) delivery-keys)
+                    (every (lambda (k) (insert-management-key space k)) management-keys))
          (fail "A key in the archive is already a key of another space"))
-       (dolist (m media)
-         (insert-media space (getf m :id) :filename (getf m :filename) :mime (getf m :mime)
-                                          :size (getf m :size) :width (getf m :width) :height (getf m :height)
-                                          :alt (getf m :alt) :created-at (getf m :created-at)))
+       (loop :for (m) :in media :do (insert-media m))
        (loop :for (content revisions) :in contents
              :do (apply #'insert-content content
                         (content-slugs (schema-model schema (content-model content)) content))
-                 (dolist (r revisions)
-                   (record-revision space (content-id content) (getf r :event) (getf r :data)
-                                    :by (getf r :by) :created-at (getf r :created-at)))))))
+                 (dolist (r revisions) (record-revision space r))))))
   space)

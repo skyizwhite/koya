@@ -4,7 +4,7 @@
                 #:fail #:koya-error #:koya-error-message #:conflict #:rejected #:too-large)
   (:import-from #:koya-server/domain/lib/image #:sniff-image #:strip-metadata #:+image-types+)
   (:import-from #:koya-server/domain/media
-                #:media-id #:media-space #:media-filename #:media-mime #:safe-filename
+                #:make-media #:media-id #:media-space #:media-filename #:media-mime #:safe-filename
                 #:+max-upload-bytes+)
   (:import-from #:koya-server/usecases/ports/media
                 #:insert-media #:delete-media #:find-media #:find-media-by-ids #:list-media #:count-media #:update-media
@@ -62,8 +62,9 @@
             :when (write-media-file space id mime bytes)
               :do (let ((media nil))
                     (unwind-protect
-                         (setf media (insert-media space id :filename (safe-filename filename) :mime mime
-                                                            :size (length bytes) :width width :height height :alt alt))
+                         (setf media (insert-media (make-media :id id :space space :filename (safe-filename filename)
+                                                               :mime mime :size (length bytes) :width width :height height
+                                                               :alt alt)))
                       (unless media
                         (handler-case (delete-media-file space id mime) (error () nil))))
                     (when media (return media)))))))

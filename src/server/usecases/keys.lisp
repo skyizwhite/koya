@@ -2,10 +2,8 @@
   (:use #:cl)
   (:import-from #:koya-core/ulid
                 #:make-ulid)
-  (:import-from #:koya-core/time
-                #:now-iso)
   (:import-from #:koya-server/domain/key
-                #:new-delivery-key #:new-management-key #:hash-key #:new-webhook-secret)
+                #:make-key #:new-delivery-key #:new-management-key #:hash-key #:new-webhook-secret)
   (:import-from #:koya-server/domain/errors #:fail #:not-found)
   (:import-from #:koya-server/usecases/ports/keys
                 #:insert-delivery-key #:list-delivery-keys #:delete-delivery-key
@@ -30,13 +28,13 @@
 (defun create-delivery-key (space &key (label ""))
   (loop (let ((key (new-delivery-key))
               (id (make-ulid)))
-          (when (insert-delivery-key space :id id :hash (hash-key key) :label label :created-at (now-iso))
+          (when (insert-delivery-key space (make-key :id id :hash (hash-key key) :label label))
             (return (values key id))))))
 
 (defun create-management-key (space &key (label ""))
   (loop (let ((key (new-management-key))
               (id (make-ulid)))
-          (when (insert-management-key space :id id :hash (hash-key key) :label label :created-at (now-iso))
+          (when (insert-management-key space (make-key :id id :hash (hash-key key) :label label))
             (return (values key id))))))
 
 (defun space-for-delivery-key (key)

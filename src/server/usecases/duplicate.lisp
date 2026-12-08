@@ -9,7 +9,7 @@
                 #:content-created-at #:content-updated-at #:content-published-at #:content-revised-at
                 #:content-slugs #:new-draft-key)
   (:import-from #:koya-server/domain/revision
-                #:revision-event #:revision-data #:revision-by #:revision-created-at)
+                #:make-revision #:revision-event #:revision-data #:revision-by #:revision-created-at)
   (:import-from #:koya-server/domain/media
                 #:make-media #:media-id #:media-space #:media-filename #:media-mime #:media-size
                 #:media-width #:media-height #:media-alt #:media-created-at)
@@ -72,17 +72,16 @@
   (check-media-unchanged source moves)
   (let ((move (media-mover source space)))
     (loop :for (nil . m) :in moves
-          :do (insert-media space (media-id m) :filename (media-filename m) :mime (media-mime m)
-                                               :size (media-size m) :width (media-width m) :height (media-height m)
-                                               :alt (media-alt m) :created-at (media-created-at m)))
+          :do (insert-media m))
     (dolist (content (space-contents source))
       (let* ((model (schema-model schema (content-model content)))
              (copy (copied-content content space model move)))
         (apply #'insert-content copy (content-slugs model copy))
         (when (model-history-p model)
           (dolist (r (content-history source (content-id content)))
-            (record-revision space (content-id content) (revision-event r) (funcall move model (revision-data r))
-                             :by (revision-by r) :created-at (revision-created-at r))))))))
+            (record-revision space (make-revision :content-id (content-id content) :event (revision-event r)
+                                                  :data (funcall move model (revision-data r))
+                                                  :by (revision-by r) :created-at (revision-created-at r)))))))))
 
 (defun duplicate-space (source name &key sync)
   (let ((space (space-name name)))

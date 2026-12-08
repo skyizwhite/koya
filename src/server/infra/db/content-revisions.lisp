@@ -3,9 +3,8 @@
   (:import-from #:koya-server/infra/db/connection #:exec #:fetch #:fetch-one #:fetch-value #:col)
   (:import-from #:koya-server/infra/db/sql #:sql #:bound #:fragment #:all-of)
   (:import-from #:koya-server/domain/revision
-                #:make-revision)
-  (:import-from #:koya-core/time
-                #:now-iso)
+                #:make-revision #:revision-content-id #:revision-event #:revision-data #:revision-by
+                #:revision-created-at)
   (:import-from #:koya-core/json
                 #:parse-json #:to-json)
   (:import-from #:koya-core/case
@@ -23,9 +22,10 @@
                  :by (col row "written_by")
                  :created-at (col row "created_at")))
 
-(defmethod record-revision (space content-id event data &key (by "") created-at)
+(defmethod record-revision (space revision)
   (exec "INSERT INTO content_revisions (space, content_id, event, data, written_by, created_at) VALUES (?, ?, ?, ?, ?, ?)"
-        space content-id event (to-json (data->jobject data)) (or by "") (or created-at (now-iso))))
+        space (revision-content-id revision) (revision-event revision) (to-json (data->jobject (revision-data revision)))
+        (revision-by revision) (revision-created-at revision)))
 
 (defmethod delete-revisions (space content-id)
   (exec "DELETE FROM content_revisions WHERE space = ? AND content_id = ?" space content-id))

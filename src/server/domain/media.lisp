@@ -1,6 +1,7 @@
 (defpackage #:koya-server/domain/media
   (:use #:cl)
   (:import-from #:koya-core/data #:blank-p)
+  (:import-from #:koya-core/time #:now-iso)
   (:import-from #:cl-ppcre #:scan #:create-scanner)
   (:import-from #:koya-server/domain/lib/image
                 #:image-extension)
@@ -16,7 +17,7 @@
 (in-package #:koya-server/domain/media)
 
 (defstruct media
-  id space filename mime size width height alt created-at)
+  id space filename mime size width height (alt "") (created-at (now-iso)))
 
 (defparameter +max-upload-bytes+ (* 20 1024 1024))
 

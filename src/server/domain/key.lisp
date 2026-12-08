@@ -4,6 +4,7 @@
                 #:random-data #:byte-array-to-hex-string #:digest-sequence)
   (:import-from #:babel
                 #:string-to-octets)
+  (:import-from #:koya-core/time #:now-iso)
   (:export #:key #:make-key
            #:key-id #:key-hash #:key-label #:key-created-at
            #:new-delivery-key
@@ -13,7 +14,7 @@
 (in-package #:koya-server/domain/key)
 
 (defstruct key
-  id hash label created-at)
+  id hash (label "") (created-at (now-iso)))
 
 (defun new-delivery-key () (format nil "koya_~a" (byte-array-to-hex-string (random-data 24))))
 (defun new-management-key () (format nil "koya_mgmt_~a" (byte-array-to-hex-string (random-data 24))))
