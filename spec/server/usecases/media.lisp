@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/usecases/media
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/places #:fresh-directory)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db #:exec)
@@ -27,7 +28,7 @@
   (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:koya-spec/server/domain/id #:with-drawn-ids)
   (:import-from #:koya-spec/server/reads #:reads-of)
-  (:export #:png-bytes #:*media-root* #:multipart-body #:with-space-cleared))
+  (:export #:png-bytes #:media-root #:multipart-body #:with-space-cleared))
 (in-package #:koya-spec/server/usecases/media)
 
 (defmacro with-space-cleared ((space) &body body)
@@ -35,9 +36,13 @@
      (remove-space-media ,space)
      (when (find-space ,space) (delete-space ,space))))
 
-(defvar *media-root*
-  (uiop:ensure-directory-pathname
-   (format nil "~a/koya-test-media-~a/" (or (uiop:getenv "TMPDIR") "/tmp") (get-universal-time))))
+(defvar *media-root* nil)
+
+(defun media-root ()
+  (or *media-root*
+      (let ((root (fresh-directory "test-media")))
+        (push (lambda () (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore)) sb-ext:*exit-hooks*)
+        (setf *media-root* root))))
 
 (defun media-path (media)
   (media-file-path (media-space media) (media-id media) (media-mime media)))
@@ -69,7 +74,7 @@
             (format nil "multipart/form-data; boundary=~a" boundary))))
 
 (setup
-  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring *media-root*))
+  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring (media-root)))
   (connect-db ":memory:")
   (migrate)
   (create-space "website")
@@ -79,8 +84,7 @@
                                                                          (make-field :body :richtext)))))))
 
 (teardown
-  (disconnect-db)
-  (uiop:delete-directory-tree *media-root* :validate t :if-does-not-exist :ignore))
+  (disconnect-db))
 
 (deftest sniffing
   (multiple-value-bind (mime w h) (sniff-image (png-bytes 640 480))
@@ -226,11 +230,11 @@
 
 (deftest a-failed-write-leaves-no-row
   (let ((before (count-media "website"))
-        (blocker (merge-pathnames "blocker" *media-root*)))
+        (blocker (merge-pathnames "blocker" (media-root))))
     (ensure-directories-exist blocker)
     (with-open-file (out blocker :direction :output :if-exists :supersede) (write-string "x" out))
     (unwind-protect
-         (with-env (("KOYA_MEDIA_DIR" (namestring (merge-pathnames "blocker/" *media-root*))))
+         (with-env (("KOYA_MEDIA_DIR" (namestring (merge-pathnames "blocker/" (media-root)))))
            (ok (handler-case (progn (store-upload "website" (png-bytes) :filename "lost.png") nil)
                  (error () t))
                "the write fails"))

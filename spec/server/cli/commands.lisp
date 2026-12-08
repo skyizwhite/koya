@@ -1,14 +1,13 @@
 (defpackage #:koya-spec/server/cli/commands
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/places #:fresh-directory)
   (:import-from #:koya-server/cli/commands #:run-operator-command)
   (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-spec/server/main #:with-env))
 (in-package #:koya-spec/server/cli/commands)
 
 (deftest backup-and-restore-exit-with-what-they-did
-  (let ((root (uiop:ensure-directory-pathname
-               (format nil "~a/koya-command-spec-~a-~a/" (or (uiop:getenv "TMPDIR") "/tmp")
-                       (get-universal-time) (random 1000000)))))
+  (let ((root (fresh-directory "command-spec")))
     (unwind-protect
          (with-env (("KOYA_DB_PATH" (namestring (merge-pathnames "data/koya.db" root)))
                     ("KOYA_MEDIA_DIR" (namestring (merge-pathnames "data/media/" root))))

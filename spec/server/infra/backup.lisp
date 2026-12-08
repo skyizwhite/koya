@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/infra/backup
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/places #:fresh-directory)
   (:import-from #:koya-server/usecases/ports/backups #:backup #:restore)
   (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-server/infra/backup #:backup-refused)
@@ -8,9 +9,7 @@
   (:import-from #:dbi #:connect #:disconnect #:fetch-all #:execute #:prepare))
 (in-package #:koya-spec/server/infra/backup)
 
-(defvar *root*
-  (uiop:ensure-directory-pathname
-   (format nil "~a/koya-backup-spec-~a-~a/" (or (uiop:getenv "TMPDIR") "/tmp") (get-universal-time) (random 1000000))))
+(defvar *root*)
 
 (defun under (name) (merge-pathnames name *root*))
 
@@ -40,6 +39,9 @@
 (defun refusal (thunk)
   (handler-case (progn (funcall thunk) nil)
     (backup-refused (e) (princ-to-string e))))
+
+(setup
+  (setf *root* (fresh-directory "backup-spec")))
 
 (teardown
   (uiop:delete-directory-tree *root* :validate t :if-does-not-exist :ignore))

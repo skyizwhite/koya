@@ -11,13 +11,13 @@
   (:import-from #:koya-core/schema
                 #:make-schema #:make-model #:make-field #:model-fields #:field-name #:field-required-p)
   (:import-from #:koya-spec/server/threads #:at-once)
-  (:import-from #:koya-spec/server/usecases/media #:*media-root*)
+  (:import-from #:koya-spec/server/usecases/media #:media-root)
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
   (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*))
 (in-package #:koya-spec/server/usecases/schema)
 
 (setup
-  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring *media-root*))
+  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring (media-root)))
   (setf *webhook-async* nil)
   (setf *webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))
   (connect-db ":memory:")

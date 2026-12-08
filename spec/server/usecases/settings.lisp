@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/usecases/settings
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/places #:fresh-directory)
   (:import-from #:koya-server/usecases/settings #:totp-code-valid-p #:enable-totp #:disable-totp #:totp-code)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db #:exec)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
@@ -31,8 +32,7 @@
       "spaces typed between digit groups are fine"))
 
 (deftest a-used-code-stays-used-after-a-restart
-  (let ((path (format nil "~a/koya-spec-totp-~a.db" (string-right-trim "/" (or (uiop:getenv "TMPDIR") "/tmp"))
-                      (get-universal-time))))
+  (let ((path (namestring (merge-pathnames "totp.db" (fresh-directory "spec-totp")))))
     (disconnect-db)
     (unwind-protect
          (progn
@@ -44,7 +44,7 @@
            (ng (totp-code-valid-p "005924" :secret *rfc-secret* :time 1234567890)
                "the step it used is in the database, not in the process"))
       (disconnect-db)
-      (uiop:delete-file-if-exists path)
+      (uiop:delete-directory-tree (uiop:pathname-directory-pathname path) :validate t)
       (connect-db ":memory:")
       (migrate))))
 

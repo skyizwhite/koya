@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/sdk/client
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/places #:free-port)
   (:import-from #:koya-server #:start #:stop)
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key)
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
@@ -19,13 +20,13 @@
                 #:update-media #:delete-media #:deploy #:admin-get-object #:admin-update-object
                 #:admin-publish-object #:admin-unpublish-object #:admin-discard-object-draft
                 #:admin-object-draft-key #:me #:*management-key*)
-  (:import-from #:koya-spec/server/usecases/media #:png-bytes #:*media-root*)
+  (:import-from #:koya-spec/server/usecases/media #:png-bytes #:media-root)
   (:import-from #:usocket #:socket-connect #:socket-close #:socket-error
                 #:socket-listen #:socket-accept #:socket-stream #:get-local-port)
   (:import-from #:bordeaux-threads-2 #:make-thread #:join-thread))
 (in-package #:koya-spec/sdk/client)
 
-(defparameter *port* 3987)
+(defvar *port*)
 (defparameter *secret* "client-test-secret-long-enough-to-log-in")
 
 (defun wait-for-server (port)
@@ -49,8 +50,9 @@
     (body :richtext)))
 
 (setup
+  (setf *port* (free-port))
   (setf (uiop:getenv "KOYA_SECRET") *secret*)
-  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring *media-root*))
+  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring (media-root)))
   (setf (uiop:getenv "KOYA_BASE_URL") (format nil "http://127.0.0.1:~a" *port*))
   (setf *webhook-async* nil)
   (setf *webhook-sender* (lambda (url payload headers) (declare (ignore url payload headers))))
@@ -234,7 +236,7 @@
     (testing "webhook secret"
       (ok (= (length (webhook-secret)) 48)))
     (testing "media"
-      (let ((file (merge-pathnames "client-upload.png" *media-root*)))
+      (let ((file (merge-pathnames "client-upload.png" (media-root))))
         (ensure-directories-exist file)
         (with-open-file (out file :direction :output :element-type '(unsigned-byte 8) :if-exists :supersede)
           (write-sequence (png-bytes 6 4) out))
