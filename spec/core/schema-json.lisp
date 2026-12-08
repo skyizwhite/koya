@@ -263,6 +263,16 @@
                "webhook \"h\": url is missing"))
     (ok (equal (read-refusal "{\"koyaSchema\":1,\"webhooks\":[{}],\"models\":[]}")
                "a webhook's url is missing")))
+  (testing "a webhook without a label, which goes by its url, is refused for a bad url, not a bad label"
+    (ok (equal (read-refusal "{\"koyaSchema\":1,\"webhooks\":[{\"url\":5}],\"models\":[]}")
+               "a webhook's url must be a non-empty string, got 5"))
+    (ok (equal (read-refusal "{\"koyaSchema\":1,\"webhooks\":[{\"url\":\"\"}],\"models\":[]}")
+               "a webhook's url must be a non-empty string, got \"\"")))
+  (testing "a label that is false is a bad label, not one left out"
+    (ok (equal (read-refusal "{\"koyaSchema\":1,\"webhooks\":[{\"label\":false,\"url\":\"https://e.x/\"}],\"models\":[]}")
+               "webhook label must be a non-empty string, got false"))
+    (ok (equal (read-refusal "{\"koyaSchema\":1,\"webhooks\":[{\"label\":false,\"url\":5}],\"models\":[]}")
+               "webhook label must be a non-empty string, got false")))
   (testing "a Lisp option koya does not know is refused as one"
     (ok (equal (refusal (lambda () (make-field :a :text :max-length-2 3)))
                "option max-length-2 is not allowed on text field \"a\""))))
