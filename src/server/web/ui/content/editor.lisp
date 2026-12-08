@@ -186,7 +186,7 @@
                           :commandfor dialog :command (and dialog "close")
                           :data-action (edit-content :space space :model model :id id :op op)
                           :n-on-click "$post(action, $refs.form)"
-                          :n-bind-disabled (and (equal op "save") "unchanged()")
+                          :n-bind-disabled (if (equal op "save") "unchanged() || $fetching" "$fetching")
                     (when icon (hsx (~icon :name icon)))
                     children))))
       (if dialog
@@ -288,7 +288,7 @@
        (when original (hsx (~duplicating :space space-name :model model :original original)))
        (form :id "editor-form" :class "space-y-6" :n-ref "form"
              :method "post" :action (edit-content :space space-name :model model-name :id id :op "save")
-             :n-on-submit.prevent "$submit(e)"
+             :n-on-submit.prevent "$fetching || $submit(e)"
              :n-on-input "track()" :n-on-change "track()"
          (when content
            (hsx (input :type "hidden" :name "updated-at" :value (content-updated-at content))))

@@ -1,6 +1,6 @@
 # A form posts to its action, and another element asks in its own markup
 
-*2026-12-08, restating a decision of 2026-12-05*
+*2026-12-09, restating a decision of 2026-12-08*
 
 ## Context
 
@@ -14,6 +14,13 @@ and in the browser's history (koya#257).
 Nagi 0.10.0 sends a form with `$submit`, to its `action` with its `method`, as
 the browser would send it without Nagi. The address and the method are then
 written once, in the form's own attributes.
+
+This was decided on 2026-12-08, with the consequence that the same write was
+not sent again while it was in flight, which Nagi 0.10.0 did. Nagi 0.11.0 sends
+a request on every call, so that no longer holds; what keeps a write from being
+sent twice is decided apart
+(`adr/2026-12-09-a-button-that-writes-waits-for-its-answer.md`). The rest of
+the decision holds.
 
 ## Decision
 
@@ -38,8 +45,7 @@ written once, in the form's own attributes.
 - Without JavaScript, a form posts to its action, which refuses a request Nagi
   did not send: nothing happens, and nothing typed goes into a URL.
 - A read is cancelled by a newer request from the same scope, so a search that
-  is overtaken is not drawn; a write is never cancelled, and the same write is
-  not sent again while it is in flight.
+  is overtaken is not drawn; a write is never cancelled.
 - An editor with unsaved changes asks before a move the server sends, as it
   asks before any other, unless the move is one the page asked for on purpose:
   the editor says with `n-on-fetchredirect.window` that a move the server sends

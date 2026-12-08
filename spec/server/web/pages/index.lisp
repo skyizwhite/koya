@@ -114,8 +114,8 @@
           "and its form posts the name")
       (ok (search "n-bind-value=\"typed\" n-on-input=\"typed = $el.value\"" body) "what is typed is the field's own value")
       (ok (search "<input type=\"text\" id=\"delete-phrase-blog\"" body))
-      (ok (search "type=\"submit\" class=\"btn btn-danger\" disabled n-bind-disabled=\"!confirmed()\"" body)
-          "its button waits for the phrase")))
+      (ok (search "type=\"submit\" class=\"btn btn-danger\" disabled n-bind-disabled=\"!confirmed() || $fetching\"" body)
+          "its button waits for the phrase, and for the answer once it is pressed")))
   (testing "a missing or wrong phrase deletes nothing"
     (dolist (confirm '(nil "delete" "Delete blog" "delete blog " "delete shop"))
       (ok (= 422 (call-action :post (delete-space)

@@ -56,9 +56,9 @@
                           (td :class "py-2 pl-4 pr-4 text-right"
                             (form :method "post" :action (delete-key :space space :kind kind)
                                   :data-confirm-text "Delete this key? Whatever uses it stops working."
-                                  :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
+                                  :n-scope t :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
                               (input :type "hidden" :name "id" :value (key-id key))
-                              (button :type "submit" :class "btn btn-danger btn-icon" :aria-label "Delete key"
+                              (button :type "submit" :class "btn btn-danger btn-icon" :aria-label "Delete key" :n-bind-disabled "$fetching"
                                 (~icon :name :delete)))))))))))))
 
 (defcomp ~key-section (&key space kind new-key)
@@ -69,13 +69,13 @@
        (p :class "mb-4 text-sm text-muted" (getf k :lead))
        (when new-key (hsx (~new-key :key new-key)))
        (~key-table :space space :kind kind :keys (funcall (getf k :list) space))
-       (form :method "post" :action (create-key :space space :kind kind) :n-on-submit.prevent "$submit(e)"
+       (form :method "post" :action (create-key :space space :kind kind) :n-scope t :n-on-submit.prevent "$submit(e)"
              :class "mt-4 flex items-end gap-3"
          (div :class "flex-1"
            (label :for (format nil "~a-label" (section-id kind)) :class "label" "Label")
            (input :type "text" :id (format nil "~a-label" (section-id kind)) :name "label" :class "input mt-1.5"
                   :placeholder (getf k :placeholder)))
-         (button :type "submit" :class "btn btn-primary" (~icon :name :plus) "Create key"))))))
+         (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :plus) "Create key"))))))
 
 (defcomp ~webhook-secret (&key space)
   (hsx
@@ -88,8 +88,8 @@
          (space-webhook-secret space))
        (form :method "post" :action (rotate-secret :space space)
              :data-confirm-text "Rotate the webhook secret? Receivers checking the old one start refusing."
-             :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
-         (button :type "submit" :class "btn" (~icon :name :rotate) "Rotate"))))))
+             :n-scope t :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
+         (button :type "submit" :class "btn" :n-bind-disabled "$fetching" (~icon :name :rotate) "Rotate"))))))
 
 (defcomp ~keys-page (&key space)
   (hsx

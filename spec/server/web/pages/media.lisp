@@ -103,7 +103,7 @@
       (let ((body (nth-value 1 (request :get "/s/website/media"))))
         (ok (search (searching (browse-media :space "website")) body)
             "the box searches as the typing stops")
-        (ok (cl-ppcre:scan (format nil "method=\"post\" action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
+        (ok (cl-ppcre:scan (format nil "method=\"post\" action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" n-scope ~a"
                                    (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $submit(e)")))
                            body)
             "a card deletes its file once it is asked")
@@ -192,7 +192,7 @@
           (ok (search "value=\"\"" body) "with its alt text")
           (ok (search (submitting (save-alt :space "website" :id id) "$submit(e)") body)
               "which its form posts")
-          (ok (cl-ppcre:scan (format nil "method=\"post\" action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" ~a"
+          (ok (cl-ppcre:scan (format nil "method=\"post\" action=\"[^\"]*/actions/delete-media-[^\"]+\" data-confirm-text=\"Delete [^\"]+\?\" n-scope ~a"
                                      (cl-ppcre:quote-meta-chars (bound "n-on-submit.prevent" "confirm(confirmText) && $submit(e)")))
                              body)
               "and a file is deleted from it once it is asked"))

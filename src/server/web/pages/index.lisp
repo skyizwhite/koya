@@ -56,7 +56,7 @@
          (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
            (~dialog-close :dialog id "Cancel")
            (button :type "submit" :class "btn btn-danger" :disabled t
-                   :n-bind-disabled "!confirmed()"
+                   :n-bind-disabled "!confirmed() || $fetching"
              (~icon :name :delete) "Delete space")))))))
 
 (defun space-menu-id (name) (format nil "space-menu-~a" name))
@@ -72,7 +72,7 @@
         (input (duplicate-name-id name)))
     (hsx
      (dialog :id id :closedby "any" :class "koya-dialog max-w-sm"
-       (form :method "post" :action (copy-space) :n-on-submit.prevent "$submit(e)"
+       (form :method "post" :action (copy-space) :n-scope t :n-on-submit.prevent "$submit(e)"
          (input :type "hidden" :name "source" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
            (h2 :class "font-semibold" "Duplicate space")
@@ -97,7 +97,7 @@
            (~duplicate-error :name name))
          (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
            (~dialog-close :dialog id "Cancel")
-           (button :type "submit" :class "btn btn-primary"
+           (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching"
              (~icon :name :duplicate) "Duplicate")))))))
 
 (defcomp ~space-row (&key space)
@@ -140,7 +140,7 @@
 (defcomp ~new-space-dialog ()
   (hsx
    (dialog :id "new-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :method "post" :action (add-space) :n-on-submit.prevent "$submit(e)"
+     (form :method "post" :action (add-space) :n-scope t :n-on-submit.prevent "$submit(e)"
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "New space")
          (button :type "button" :commandfor "new-space" :command "close" :class "btn btn-icon" :aria-label "Close"
@@ -155,7 +155,7 @@
          (~new-space-error))
        (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
          (~dialog-close :dialog "new-space" "Cancel")
-         (button :type "submit" :class "btn btn-primary" (~icon :name :plus) "Create space"))))))
+         (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :plus) "Create space"))))))
 
 (defparameter +import-piece-bytes+ (* 16 1024 1024))
 
