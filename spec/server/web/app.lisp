@@ -14,7 +14,6 @@
   (:import-from #:koya-server/usecases/lib/totp #:totp)
   (:import-from #:koya-server/usecases/duplicate #:duplicate-space)
   (:import-from #:koya-server/usecases/spaces #:remove-space)
-  (:import-from #:koya-server/domain/key #:key-id)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes)
   (:import-from #:koya-server/usecases/ports/media #:list-media)
   (:import-from #:koya-server/domain/media #:media-id)
@@ -22,8 +21,7 @@
   (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:koya-server/web/pages/index #:add-space)
   (:import-from #:koya-spec/server/logs #:logged)
-  (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key #:list-delivery-keys
-                #:remove-delivery-key)
+  (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key #:remove-delivery-key)
   (:import-from #:ningle #:route)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:*db*)
   (:import-from #:alexandria #:alist-hash-table)
@@ -171,7 +169,7 @@
 (defun scoped-p (body start form)
   (or (cl-ppcre:scan " n-scope[ =>]" form)
       (search "$fetching || $submit(" form)
-      (cl-ppcre:scan "<[a-z]+\\b[^>]* n-scope[ =>][^>]*>$" body :start (max 0 (- start 1000)) :end start)))
+      (cl-ppcre:scan "<[a-z]+\\b[^>]* n-scope(?=[ =>])[^>]*>$" body :start (max 0 (- start 1000)) :end start)))
 
 (defun forms-scoped-p (body)
   (let ((scoped t))
@@ -198,10 +196,9 @@
 (deftest every-button-that-writes-waits-for-its-answer
   (call-action :post (upload-media :space "website")
                :multipart (list (list "file" "waits.png" "image/png" (png-bytes 4 4))))
-  (create-delivery-key "website" :label "waits")
   (duplicate-space "website" "waits-fork" :sync t)
   (let* ((media (media-id (first (list-media "website"))))
-         (key (key-id (first (list-delivery-keys "website"))))
+         (key (nth-value 1 (create-delivery-key "website" :label "waits")))
          (moved (moved-to (nth-value 2 (edit "/s/website/m/blog/new" :form '(("action" . "save") ("f-title" . "Waits"))))))
          (content (subseq moved 0 (position #\? moved))))
     (unwind-protect
