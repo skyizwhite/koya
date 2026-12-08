@@ -18,7 +18,7 @@
                 #:delete-delivery-key #:webhook-secret #:list-media #:get-media #:upload-media
                 #:update-media #:delete-media #:deploy #:admin-get-object #:admin-update-object
                 #:admin-publish-object #:admin-unpublish-object #:admin-discard-object-draft
-                #:admin-object-draft-key)
+                #:admin-object-draft-key #:me #:*management-key*)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes #:*media-root*)
   (:import-from #:usocket #:socket-connect #:socket-close #:socket-error
                 #:socket-listen #:socket-accept #:socket-stream #:get-local-port)
@@ -259,6 +259,12 @@
         (ok (= (length (list-delivery-keys)) 2))
         (delete-delivery-key id)
         (ok (= (length (list-delivery-keys)) 1))))))
+
+(deftest me-names-the-keys-space-and-the-servers-version
+  (ok (equal (me) (list :space "website" :version (asdf:component-version (asdf:find-system "koya-server")))))
+  (let ((*management-key* "koya_mgmt_unknown"))
+    (let ((e (handler-case (progn (me) nil) (koya-error (e) e))))
+      (ok (and e (= (koya-error-status e) 401)) "a key the server does not know is refused"))))
 
 (deftest a-missing-setting-names-its-variable
   (let ((saved (uiop:getenv "KOYA_URL"))

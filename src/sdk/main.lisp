@@ -5,7 +5,7 @@
                 #:defmodel #:defcustomfield #:defwebhooks #:webhook #:current-schema #:clear-schema #:find-model)
   (:import-from #:koya-sdk/client
                 #:*base-url* #:*space* #:*delivery-key* #:*management-key* #:configure
-                #:plan #:deploy #:pull
+                #:me #:plan #:deploy #:pull
                 #:get-list #:get-list-content #:get-list-content-by-slug #:get-object
                 #:admin-get-list #:admin-get-list-content #:admin-get-list-content-by-slug
                 #:admin-create-list-content
@@ -20,7 +20,7 @@
   (:import-from #:koya-core/time #:now-iso #:format-iso #:parse-iso)
   (:export #:defmodel #:defcustomfield #:defwebhooks #:webhook #:current-schema #:clear-schema #:find-model
            #:*base-url* #:*space* #:*delivery-key* #:*management-key* #:configure
-           #:plan #:deploy #:pull
+           #:me #:plan #:deploy #:pull
            #:get-list #:get-list-content #:get-list-content-by-slug #:get-object
            #:admin-get-list #:admin-get-list-content #:admin-get-list-content-by-slug
            #:admin-create-list-content

@@ -66,7 +66,7 @@ call time:
 | Variable | Environment | Used by |
 |---|---|---|
 | `koya-sdk:*base-url*` | `KOYA_URL` | everything |
-| `koya-sdk:*management-key*` | `KOYA_MANAGEMENT_KEY` | `plan`, `deploy`, `pull`, content/keys/media management |
+| `koya-sdk:*management-key*` | `KOYA_MANAGEMENT_KEY` | `me`, `plan`, `deploy`, `pull`, content/keys/media management |
 | `koya-sdk:*delivery-key*` | `KOYA_DELIVERY_KEY` | `get-list`, `get-list-content`, `get-list-content-by-slug`, `get-object` |
 | `koya-sdk:*space*` | `KOYA_SPACE` | the default for every `:space` argument |
 
@@ -79,6 +79,13 @@ both can sit in one `.env` without colliding. A missing setting, or a server URL
 that is not `http://` or `https://` and a host, signals an error naming what to
 set. Calls that take `:space` accept a symbol or
 a string and downcase it, and default to `koya-sdk:*space*`.
+
+```lisp
+(koya-sdk:me)   ; => (:space "website" :version "0.26.0")
+```
+
+`me` gives the space the management key belongs to and the version of the
+server, which confirms both settings before anything else is called.
 
 ## Defining the schema
 

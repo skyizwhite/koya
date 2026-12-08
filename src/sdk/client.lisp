@@ -15,7 +15,7 @@
            #:configure
            #:koya-error #:koya-error-status #:koya-error-code #:koya-error-message #:koya-error-details
            #:koya-unreachable #:koya-unreachable-cause
-           #:plan #:deploy #:pull
+           #:me #:plan #:deploy #:pull
            #:get-list #:get-list-content #:get-list-content-by-slug #:get-object
            #:admin-get-list #:admin-get-list-content #:admin-get-list-content-by-slug
            #:admin-create-list-content
@@ -124,6 +124,10 @@ what comes back is not HTTP. KOYA-UNREACHABLE-CAUSE is the condition underneath.
               (jobject)))
       (dexador:http-request-failed (e)
         (error-answer (dexador:response-status e) (error-object (dexador:response-body e)))))))
+
+(defun me ()
+  "The space the management key belongs to and the server's version, as (:space … :version …)."
+  (jvalue->lisp (request :get "/admin/api/v1/me" :auth :management)))
 
 (defun print-changes (changes stream)
   (if (null changes)
