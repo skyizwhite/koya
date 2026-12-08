@@ -66,6 +66,7 @@
                "koya-spec/server/web/pages/editor"
                "koya-spec/server/web/pages/space-import"
                "koya-spec/server/usecases/ports/main"
+               "koya-spec/server/cli/commands"
                "koya-spec/server/main"
                "koya-spec/server/layers"
                "koya-spec/sdk/client")

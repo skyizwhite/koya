@@ -81,7 +81,7 @@
         "even when the thread is slow to end, as it is while its queue is held, so that the image can be saved")
     (bt2:join-thread held)))
 
-(deftest the-executable-backs-up-and-restores
+(deftest the-executable-serves-or-hands-a-command-on
   (let ((root (uiop:ensure-directory-pathname
                (format nil "~a/koya-command-spec-~a-~a/" (or (uiop:getenv "TMPDIR") "/tmp")
                        (get-universal-time) (random 1000000)))))
@@ -92,12 +92,9 @@
            (open-store (namestring (merge-pathnames "data/koya.db" root)))
            (close-store)
            (let ((backup (namestring (merge-pathnames "backup/" root))))
-             (ok (eql 0 (run-command (list "backup" backup))))
+             (ok (eql 0 (run-command (list "backup" backup))) "a command is run")
              (ok (probe-file (merge-pathnames "backup/koya.db" root)))
-             (ok (eql 0 (run-command (list "restore" backup))))
-             (testing "a refusal or a failure exits with 1"
-               (ok (eql 1 (run-command (list "backup" backup))))
-               (ok (eql 1 (run-command (list "restore" (namestring (merge-pathnames "nowhere/" root)))))))
+             (ok (eql 2 (run-command '("nope"))) "and one it does not know is refused")
              (testing "a database a newer koya migrated is not served"
                (let ((connection (dbi:connect :sqlite3 :database-name (namestring (merge-pathnames "data/koya.db" root)))))
                  (unwind-protect
@@ -112,9 +109,5 @@
                      "the refusal is logged")
                  (ok (eql 1 code) "and it exits with 1 rather than serving"))
                (ok (eql 0 (run-command (list "restore" backup)))
-                   "and leaves the database to itself, so a backup can be put back"))
-             (testing "a command it does not know, or one without its one directory, exits with 2"
-               (ok (eql 2 (run-command '("nope"))))
-               (ok (eql 2 (run-command '("backup"))))
-               (ok (eql 2 (run-command (list "restore" backup "more")))))))
+                   "and leaves the database to itself, so a backup can be put back"))))
       (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))

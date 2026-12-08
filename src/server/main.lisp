@@ -6,14 +6,13 @@
   (:import-from #:koya-server/infra/main
                 #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot #:newer-database
                 #:check-settings #:setting-error #:setting-error-problems
-                #:backup-instance #:restore-instance #:load-timezones #:setting-warnings #:dev-mode)
+                #:load-timezones #:setting-warnings #:dev-mode)
   (:import-from #:koya-server/web/app #:app #:*app* #:install-routes)
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
-  (:import-from #:koya-server/domain/totp #:totp)
   (:import-from #:org.shirakumo.verbose)
   (:import-from #:piping #:find-place)
   (:import-from #:koya-server/log #:log-info #:log-warn #:log-error)
-  (:import-from #:koya-server/usecases/settings #:totp-secret)
+  (:import-from #:koya-server/cli/commands #:run-operator-command #:backup #:restore #:totp-code)
   (:export #:start
            #:stop
            #:reload
@@ -89,27 +88,10 @@
   (log-info :koya.server "server stopped")
   0)
 
-(defun backup (directory)
-  (backup-instance directory))
-
-(defun restore (directory)
-  (restore-instance directory))
-
 (defun run-command (arguments)
-  (destructuring-bind (&optional command directory &rest more) arguments
-    (cond ((null command) (serve))
-          ((and (member command '("backup" "restore") :test #'equal) directory (null more))
-           (handler-case
-               (progn
-                 (if (equal command "backup")
-                     (log-info :koya.backup "backed up to ~a" (backup directory))
-                     (log-info :koya.backup "restored from ~a" (restore directory)))
-                 0)
-             (error (e)
-               (log-error :koya.backup "~a" e)
-               1)))
-          (t (log-error :koya.server "usage: koya, koya backup <directory> or koya restore <directory>")
-             2))))
+  (if (null arguments)
+      (serve)
+      (run-operator-command arguments)))
 
 (defun main ()
   (start-logging)
@@ -130,6 +112,3 @@
 
 (defun write-schema-snapshot ()
   (write-snapshot))
-
-(defun totp-code (&optional (secret (totp-secret)))
-  (totp secret))
