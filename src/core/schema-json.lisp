@@ -63,6 +63,8 @@
   (let ((label (jget obj "label")) (url (jget obj "url")) (only (jget obj "only")))
     (unless (nth-value 1 (jget obj "url"))
       (if label (fail "webhook ~a: url is missing" (shown label)) (fail "a webhook's url is missing")))
+    (unless (or label (and (stringp url) (plusp (length url))))
+      (fail "a webhook's url must be a non-empty string, got ~a" (shown url)))
     (when (json-null-p only) (fail "webhook ~a: only is null" (shown (or label url))))
     (refuse-unknown-keys strict obj '("label" "url" "only") (format nil "webhook ~a" (shown (or label url))))
     (make-webhook (or label url) url :only (if (array-p only) (coerce only 'list) only))))
