@@ -169,11 +169,10 @@
                           :collect (misfit content version name "must be unique")))))
 
 (defun labelled (misfits contents model)
-  (let ((labels (make-hash-table :test 'equal)))
-    (dolist (content contents)
-      (setf (gethash (content-id content) labels) (content-label content model)))
-    (mapcar (lambda (misfit) (list* :id (getf misfit :id) :label (gethash (getf misfit :id) labels) (cddr misfit)))
-            misfits)))
+  (mapcar (lambda (misfit)
+            (list* :label (content-label (find (getf misfit :id) contents :key #'content-id :test #'equal) model)
+                   misfit))
+          misfits))
 
 (defun with-misfits (space before schema changes)
   (let ((contents (space-contents space)))
