@@ -3,9 +3,7 @@
   (:import-from #:koya-server/infra/db/connection #:*db* #:connect-db #:disconnect-db #:fetch #:col)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
   (:import-from #:koya-server/log #:log-info)
-  (:export #:snapshot
-           #:migrated-snapshot
-           #:snapshot-path
+  (:export #:migrated-snapshot
            #:read-snapshot
            #:write-snapshot))
 (in-package #:koya-server/infra/db/schema-dump)

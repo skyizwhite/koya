@@ -1,7 +1,7 @@
 (defpackage #:koya-server/infra/db/webhook-deliveries
   (:use #:cl)
   (:import-from #:koya-core/data #:blank-p)
-  (:import-from #:koya-server/infra/db/connection #:exec #:fetch #:fetch-one #:fetch-value #:col)
+  (:import-from #:koya-server/infra/db/connection #:exec #:fetch #:fetch-value #:col)
   (:import-from #:koya-server/infra/db/sql #:sql #:bound #:fragment #:all-of)
   (:import-from #:koya-server/domain/webhook-delivery
                 #:make-delivery)
@@ -10,7 +10,7 @@
   (:import-from #:koya-core/time
                 #:now-iso)
   (:import-from #:koya-server/usecases/ports/webhooks
-                #:+deliveries-kept+ #:record-delivery #:list-deliveries #:count-deliveries #:find-delivery
+                #:+deliveries-kept+ #:record-delivery #:list-deliveries #:count-deliveries
                 #:delivery-labels #:delivery-models)
   (:export #:+max-response-chars+))
 (in-package #:koya-server/infra/db/webhook-deliveries)
@@ -73,7 +73,3 @@
 
 (defmethod delivery-models (space)
   (distinct-column space (sql "model")))
-
-(defmethod find-delivery (space id)
-  (let ((row (fetch-one "SELECT * FROM webhook_deliveries WHERE space = ? AND id = ?" space id)))
-    (and row (row->delivery row))))

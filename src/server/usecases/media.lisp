@@ -8,7 +8,7 @@
                 #:+max-upload-bytes+)
   (:import-from #:koya-server/usecases/ports/media
                 #:insert-media #:delete-media #:find-media #:find-media-by-ids #:list-media #:count-media #:update-media
-                #:space-media #:write-media-file #:delete-media-file #:delete-space-media-files
+                #:write-media-file #:delete-media-file #:delete-space-media-files
                 #:media-file-path #:media-file-exists-p)
   (:import-from #:koya-server/domain/references #:media-fields #:mentioned-ids #:referrers)
   (:import-from #:koya-server/usecases/ports/spaces #:load-schema)
@@ -24,7 +24,6 @@
            #:list-media
            #:count-media
            #:update-media
-           #:space-media
            #:media-references
            #:media-reference-counts
            #:stored-file))

@@ -11,7 +11,6 @@
   (:export #:+schema-version+
            #:+system-fields+
            #:*field-types*
-           #:field-type-p
            #:field-type-options
            #:+option-keys+
            #:field
@@ -38,13 +37,11 @@
            #:custom-field-name
            #:custom-field-fields
            #:schema-custom-fields
-           #:schema-custom-field
            #:field-required-p
            #:field-unique-p
            #:field-many-p
            #:field-was
            #:forget-rename
-           #:field-forget-rename
            #:model
            #:make-model
            #:model-name
@@ -75,8 +72,7 @@
            #:schema-errors
            #:check-schema
            #:check-deployable
-           #:slug-name-p
-           #:field-name-p))
+           #:slug-name-p))
 (in-package #:koya-core/schema)
 
 (defparameter +schema-version+ 1)

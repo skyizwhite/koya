@@ -14,7 +14,6 @@
            #:setting-warnings
            #:secret-setting
            #:dev-mode
-           #:koya-env
            #:db-path
            #:media-dir
            #:archive-dir

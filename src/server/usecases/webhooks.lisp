@@ -7,7 +7,7 @@
   (:import-from #:koya-server/domain/lib/address #:addresses-reach)
   (:import-from #:koya-server/usecases/ports/webhooks
                 #:record-delivery #:send-webhook #:resolve-host #:list-deliveries #:count-deliveries
-                #:find-delivery #:delivery-labels #:delivery-models #:+deliveries-kept+)
+                #:delivery-labels #:delivery-models #:+deliveries-kept+)
   (:import-from #:koya-server/usecases/ports/presenters #:webhook-payload)
   (:import-from #:bordeaux-threads-2 #:make-thread)
   (:import-from #:koya-server/log #:log-error #:log-warn)
@@ -16,7 +16,6 @@
            #:*webhook-async*
            #:list-deliveries
            #:count-deliveries
-           #:find-delivery
            #:delivery-labels
            #:delivery-models
            #:+deliveries-kept+))

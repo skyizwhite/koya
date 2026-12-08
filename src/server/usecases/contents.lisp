@@ -29,8 +29,7 @@
   (:import-from #:koya-server/domain/references #:reference-fields #:refers-p #:referrers #:held-references)
   (:import-from #:koya-server/usecases/held #:read-referenced #:usable-id-p)
   (:import-from #:koya-core/data #:data-equal)
-  (:export #:check-content
-           #:create
+  (:export #:create
            #:update-draft
            #:publish
            #:unpublish

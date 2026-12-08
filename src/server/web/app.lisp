@@ -31,7 +31,6 @@
   (:export #:app
            #:*app*
            #:*api-app*
-           #:*admin-api-app*
            #:*page-app*
            #:install-routes
            #:build-app))

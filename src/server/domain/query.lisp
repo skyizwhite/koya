@@ -15,8 +15,7 @@
            #:query-search
            #:search-filters
            #:sortable-field-p
-           #:sortable-p
-           #:+system-fields+))
+           #:sortable-p))
 (in-package #:koya-server/domain/query)
 
 (define-condition query-error (invalid-input) ()

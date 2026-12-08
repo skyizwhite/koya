@@ -13,7 +13,6 @@
   (:export #:form->data
            #:field-param-name
            #:row-prefix
-           #:form-value
            #:value->string
            #:number->string))
 (in-package #:koya-server/web/lib/forms)
