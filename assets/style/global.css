@@ -118,11 +118,7 @@ dialog.koya-dialog {
 dialog.koya-dialog::backdrop {
   background: rgb(31 29 26 / 0.4);
 }
-/* The page behind a modal dialog does not scroll. The room for the scrollbar
-   stays, so that the page does not shift when the scrollbar goes. */
-html {
-  scrollbar-gutter: stable;
-}
+/* The page behind a modal dialog does not scroll. */
 html:has(dialog:modal) {
   overflow: hidden;
 }

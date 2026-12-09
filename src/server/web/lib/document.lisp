@@ -12,7 +12,7 @@
 
 (defcomp ~document (&key title children)
   (hsx
-   (html :lang "en"
+   (html :lang "en" :class "[scrollbar-gutter:stable]"
      (head
        (meta :charset "utf-8")
        (meta :name "viewport" :content "width=device-width, initial-scale=1")
