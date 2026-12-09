@@ -340,12 +340,6 @@
         this.$get(action, detail.query ?? {});
         dialog.showModal();
       },
-      close() {
-        this.onpick = null;
-        this.chosen = [];
-        items.clear();
-        dialog.close();
-      },
       has(id) {
         return this.chosen.includes(id);
       },
@@ -364,16 +358,12 @@
           }
           return;
         }
-        const onpick = this.onpick;
-        const picked = itemOf(item);
-        this.close();
-        onpick?.(picked);
+        dialog.close();
+        this.onpick?.(itemOf(item));
       },
       done() {
-        const onpick = this.onpick;
-        const chosen = this.chosen.map((id) => items.get(id));
-        this.close();
-        onpick?.(chosen);
+        dialog.close();
+        this.onpick?.(this.chosen.map((id) => items.get(id)));
       },
     };
   };

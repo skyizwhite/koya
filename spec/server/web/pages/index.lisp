@@ -25,6 +25,8 @@
   (multiple-value-bind (status body) (request :get "/")
     (ok (= status 200))
     (ok (search "<html lang=\"en\"" body) "the admin UI is in English")
+    (ok (search "<html lang=\"en\" class=\"[scrollbar-gutter:stable]\">" body)
+        "and keeps room for the scrollbar, so the page does not shift when a dialog stops it scrolling")
     (ok (search "website" body))
     (ok (search "<ul class=\"tiles tiles-3\">" body) "the spaces in tiles, three to a row on a wide screen")
     (ok (search "commandfor=\"new-space\"" body) "the form is behind a button")
