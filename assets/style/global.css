@@ -121,6 +121,43 @@ dialog.koya-dialog::backdrop {
   background: rgb(31 29 26 / 0.4);
 }
 
+/* A dialog fades and rises in as it opens, and fades and sinks out as it closes:
+   display and overlay keep it on top until the fade is over. */
+dialog.koya-dialog,
+dialog.koya-dialog::backdrop {
+  opacity: 0;
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out,
+    display 150ms allow-discrete,
+    overlay 150ms allow-discrete;
+}
+dialog.koya-dialog {
+  transform: translateY(0.5rem) scale(0.98);
+}
+dialog.koya-dialog[open],
+dialog.koya-dialog[open]::backdrop {
+  opacity: 1;
+}
+dialog.koya-dialog[open] {
+  transform: none;
+}
+@starting-style {
+  dialog.koya-dialog[open],
+  dialog.koya-dialog[open]::backdrop {
+    opacity: 0;
+  }
+  dialog.koya-dialog[open] {
+    transform: translateY(0.5rem) scale(0.98);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.koya-dialog,
+  dialog.koya-dialog::backdrop {
+    transition: none;
+  }
+}
+
 /* A card's menu: a popover under the button that opens it, closed by a click
    anywhere else or by the dialog an item opens. */
 .space-menu[popover] {

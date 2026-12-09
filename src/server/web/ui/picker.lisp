@@ -6,12 +6,11 @@
 
 (defcomp ~picker-dialog (&key id class title scope url add-label)
   (hsx
-   (dialog :id id :class (clsx "koya-dialog koya-dialog-wide" class)
-           :n-scope scope :data-action url
-           :n-on-click "e.target === $el && close()" :n-on-openpicker "open(e.detail)"
+   (dialog :id id :closedby "any" :class (clsx "koya-dialog koya-dialog-wide" class)
+           :n-scope scope :data-action url :n-on-openpicker "open(e.detail)"
      (div :class "flex items-center justify-between border-b border-line px-4 py-3"
        (h2 :class "font-semibold" title)
-       (button :type "button" :class "btn btn-icon" :n-on-click "close()" :aria-label "Close"
+       (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label "Close"
          (~icon :name :close)))
      (div :id (format nil "~a-content" id) :class "max-h-[70vh] overflow-y-auto p-4"
        (div :id (format nil "~a-body" id) :class "text-sm text-muted" "Loading…"))

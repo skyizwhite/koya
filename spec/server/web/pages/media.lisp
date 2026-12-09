@@ -127,12 +127,14 @@
         (ok (search "n-on-click=\"choose()\"" body))
         (ok (search "</svg>Select</button>" body) "its button says what it does, with no ellipsis")
         (ok (search "${chosen.length} selected" body) "the picker counts what is selected")
-        (ok (search "<dialog id=\"media-picker\"" body))
+        (ok (search "<dialog id=\"media-picker\" closedby=\"any\"" body)
+            "the picker closes on Escape or a click outside it, as every dialog does")
         (ok (search (format nil "n-scope=\"koya.mediaPicker($el, { action })\" data-action=\"~a\"" (escaped (media-picker :space "website"))) body)
             "and the picker who opened it")
-        (ok (search "n-on-click=\"e.target === $el &amp;&amp; close()\" n-on-openpicker=\"open(e.detail)\""
-                    body)
+        (ok (search (format nil "data-action=\"~a\" n-on-openpicker=\"open(e.detail)\">" (escaped (media-picker :space "website"))) body)
             "the picker opens itself, from whichever control asks")
+        (ok (search "<button type=\"button\" commandfor=\"media-picker\" command=\"close\" class=\"btn btn-icon\" aria-label=\"Close\">" body)
+            "and its close button closes it as every dialog's does")
         (ok (search (media-picker :space "website") body) "dialog knows the picker URL")))
     (testing "picker fragment"
       (multiple-value-bind (status body) (call-action :get (media-picker :space "website"))
