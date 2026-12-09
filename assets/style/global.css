@@ -104,16 +104,14 @@ summary.row-toggle::-webkit-details-marker {
 }
 
 /* Dialogs (media picker, image preview) */
+/* Preflight zeroes the margin a modal dialog centres itself with. The layout
+   holds without [open] too, so that a closing dialog fades out where it was. */
 dialog.koya-dialog {
-  @apply w-full rounded-md border border-line bg-base p-0 text-fg shadow;
-}
-/* Preflight zeroes the margin a modal dialog centres itself with. */
-dialog.koya-dialog[open] {
-  @apply m-auto;
+  @apply m-auto w-full rounded-md border border-line bg-base p-0 text-fg shadow;
 }
 /* A library-sized dialog takes the whole of a phone's screen rather than a sliver of it. */
 @media (width < 40rem) {
-  dialog.koya-dialog-wide[open] {
+  dialog.koya-dialog-wide {
     @apply m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto rounded-none border-0;
   }
 }
