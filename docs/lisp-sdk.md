@@ -81,7 +81,7 @@ set. Calls that take `:space` accept a symbol or
 a string and downcase it, and default to `koya-sdk:*space*`.
 
 ```lisp
-(koya-sdk:me)   ; => (:space "website" :version "0.27.0")
+(koya-sdk:me)   ; => (:space "website" :version "0.27.1")
 ```
 
 `me` gives the space the management key belongs to and the version of the
