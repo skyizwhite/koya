@@ -5,7 +5,7 @@
   (:import-from #:ningle-fbr
                 #:set-routes)
   (:import-from #:ningle-actions
-                #:*actions-app*)
+                #:actions-app #:actions-middleware)
   (:import-from #:lack/app/file
                 #:lack-app-file)
   (:import-from #:lack-mw
@@ -57,7 +57,7 @@
         (call-next-method app (and result (hsx:render-to-string
                                            (hsx:hsx (~document :title (page-title) result))))))))
 
-(defmethod process-response :around ((app (eql *actions-app*)) result)
+(defmethod process-response :around ((app actions-app) result)
   (set-response-header :content-type "text/html; charset=utf-8")
   (call-next-method app (and result (hsx:render-to-string (hsx:hsx result)))))
 
@@ -87,10 +87,6 @@
 (defun admin-api-app ()
   (lack:builder (api-recovery) *mw-error-log* *mw-admin-auth* *admin-api-app*))
 
-(defun actions-app (session)
-  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* *mw-readable-body* session *mw-session-cookie-renewal* *mw-actions-auth*
-                *actions-app*))
-
 (defun pages-app (session)
   (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* *mw-readable-body* session *mw-session-cookie-renewal* *mw-pages-auth*
                 *page-app*))
@@ -115,7 +111,8 @@
      (with-args *mw-mount* "/media" #'media-app)
      (with-args *mw-mount* "/api" (delivery-api-app))
      (with-args *mw-mount* "/admin/api" (admin-api-app))
-     (with-args *mw-mount* "/actions" (actions-app session))
+     (actions-middleware (admin-ui-headers) *mw-trim-trailing-slash* *mw-readable-body* session
+                         *mw-session-cookie-renewal* *mw-actions-auth*)
      (pages-app session))))
 
 (defvar *app* nil)
