@@ -9,22 +9,24 @@
   (:import-from #:lack/app/file
                 #:lack-app-file)
   (:import-from #:lack-mw
-                #:with-args #:*mw-trim-trailing-slash* #:*mw-recovery*
-                #:*mw-mount* #:*mw-session* #:mw-except)
+                #:trim-trailing-slash-middleware #:recovery-middleware
+                #:mount-middleware #:session-middleware #:mw-except)
   (:import-from #:koya-server/usecases/system #:dev-mode-p #:public-url)
   (:import-from #:koya-server/web/lib/media #:media-app)
   (:import-from #:koya-server/web/lib/health #:health-app)
   (:import-from #:koya-server/web/lib/http
                 #:make-json-app #:set-response-header #:internal-error)
-  (:import-from #:koya-server/web/lib/request-log #:*mw-error-log* #:*mw-access-log*)
+  (:import-from #:koya-server/web/lib/request-log #:error-log-middleware #:access-log-middleware)
   (:import-from #:koya-server/web/lib/middlewares
-                #:*mw-temporary-file* #:*mw-max-body* #:*mw-session-cookie-renewal* #:*mw-plain-printing*
-                #:*mw-default-cache-control* #:*mw-nosniff* #:adding-headers #:*mw-delivery-cors* #:+max-body-bytes+
-                #:*mw-readable-body* #:*mw-public-body* #:make-cookie-header-state)
+                #:temporary-file-middleware #:max-body-middleware #:session-cookie-renewal-middleware
+                #:plain-printing-middleware #:default-cache-control-middleware #:nosniff-middleware
+                #:headers-middleware #:delivery-cors-middleware #:+max-body-bytes+
+                #:readable-body-middleware #:public-body-middleware #:make-cookie-header-state)
   (:import-from #:smart-buffer)
   (:import-from #:koya-server/usecases/auth #:make-session-store #:+session-seconds+)
   (:import-from #:koya-server/web/lib/auth
-                #:*mw-delivery-auth* #:*mw-admin-auth* #:*mw-actions-auth* #:*mw-pages-auth*
+                #:delivery-auth-middleware #:admin-auth-middleware #:actions-auth-middleware
+                #:pages-auth-middleware
                 #:session-env-owner-p)
   (:import-from #:koya-server/web/lib/presenters)
   (:import-from #:koya-server/web/lib/document
@@ -71,52 +73,54 @@
                             :expires +session-seconds+
                             :secure (over-https-p)))
 
-(defun admin-ui-headers ()
-  (apply #'adding-headers
+(defun admin-ui-headers-middleware ()
+  (apply #'headers-middleware
          :content-security-policy "frame-ancestors 'none'"
          :x-frame-options "DENY"
          :referrer-policy "same-origin"
          (and (over-https-p) (list :strict-transport-security "max-age=15552000"))))
 
-(defun api-recovery ()
-  (with-args *mw-recovery* :logger nil
-                           :on-error (lambda (condition env) (declare (ignore env)) (internal-error condition))))
+(defun api-recovery-middleware ()
+  (recovery-middleware :logger nil
+                       :on-error (lambda (condition env) (declare (ignore env)) (internal-error condition))))
 
 (defun delivery-api-app ()
-  (lack:builder *mw-delivery-cors* *mw-public-body* (api-recovery) *mw-error-log* *mw-delivery-auth* *api-app*))
+  (lack:builder (delivery-cors-middleware) (public-body-middleware) (api-recovery-middleware)
+                (error-log-middleware) (delivery-auth-middleware) *api-app*))
 
 (defun admin-api-app ()
-  (lack:builder (api-recovery) *mw-error-log* *mw-admin-auth* *admin-api-app*))
+  (lack:builder (api-recovery-middleware) (error-log-middleware) (admin-auth-middleware) *admin-api-app*))
 
-(defun guest-body ()
-  (mw-except #'session-env-owner-p *mw-public-body*))
+(defun guest-body-middleware ()
+  (mw-except #'session-env-owner-p (public-body-middleware)))
 
 (defun pages-app (session)
-  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-pages-auth*
-                (guest-body) *mw-readable-body* *page-app*))
+  (lack:builder (admin-ui-headers-middleware) (trim-trailing-slash-middleware) session
+                (session-cookie-renewal-middleware) (pages-auth-middleware)
+                (guest-body-middleware) (readable-body-middleware) *page-app*))
 
 (defun build-app ()
   (setf smart-buffer:*default-disk-limit* +max-body-bytes+)
-  (let ((session (with-args *mw-session*
-                   :store (make-session-store)
-                   :state (session-cookie-state)
-                   :keep-empty nil)))
+  (let ((session (session-middleware :store (make-session-store)
+                                     :state (session-cookie-state)
+                                     :keep-empty nil)))
     (lack:builder
-     *mw-plain-printing*
-     *mw-nosniff*
-     (with-args *mw-mount* "/health" #'health-app)
-     *mw-temporary-file*
-     *mw-access-log*
-     *mw-default-cache-control*
-     (with-args *mw-recovery* :dev-mode (dev-mode-p) :logger nil)
-     *mw-error-log*
-     *mw-max-body*
-     (with-args *mw-mount* "/assets" (make-instance 'lack-app-file :root #p"assets/"))
-     (with-args *mw-mount* "/media" #'media-app)
-     (with-args *mw-mount* "/api" (delivery-api-app))
-     (with-args *mw-mount* "/admin/api" (admin-api-app))
-     (actions-middleware (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal*
-                         *mw-actions-auth* (guest-body) *mw-readable-body*)
+     (plain-printing-middleware)
+     (nosniff-middleware)
+     (mount-middleware "/health" #'health-app)
+     (temporary-file-middleware)
+     (access-log-middleware)
+     (default-cache-control-middleware)
+     (recovery-middleware :dev-mode (dev-mode-p) :logger nil)
+     (error-log-middleware)
+     (max-body-middleware)
+     (mount-middleware "/assets" (make-instance 'lack-app-file :root #p"assets/"))
+     (mount-middleware "/media" #'media-app)
+     (mount-middleware "/api" (delivery-api-app))
+     (mount-middleware "/admin/api" (admin-api-app))
+     (actions-middleware (admin-ui-headers-middleware) (trim-trailing-slash-middleware) session
+                         (session-cookie-renewal-middleware) (actions-auth-middleware)
+                         (guest-body-middleware) (readable-body-middleware))
      (pages-app session))))
 
 (defvar *app* nil)

@@ -65,7 +65,7 @@
 ("lack-mw" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/skyizwhite/lack-mw.git")
-  :version "git-517fa5d235540e71e38f4b71e3ddef8dc592d254"))
+  :version "git-8ac69522b58ef352261752c1f3ae062f5d58c657"))
 ("local-time" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)

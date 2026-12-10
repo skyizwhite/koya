@@ -16,15 +16,15 @@ decides whether they can be found.
 
 - **Every app is guarded by a middleware where it is mounted**, and a route
   added later is covered without doing anything:
-  - the pages by `*mw-pages-auth*`, which sends a request without the owner's
-    session to `/login?next=…`; a path that is no page is sent there too, so
-    only the owner is told that it does not exist;
-  - the actions by `*mw-actions-auth*`, which answers a request that is not the
-    admin UI's (`n-request`) with 400, one without the owner's session with 401
-    and a toast that links to the login page in a new tab, and a write from
-    another origin with 403;
-  - the admin API by `*mw-admin-auth*`, which takes a management key;
-  - the delivery API by `*mw-delivery-auth*`, inside CORS, which takes a
+  - the pages by `pages-auth-middleware`, which sends a request without the
+    owner's session to `/login?next=…`; a path that is no page is sent there
+    too, so only the owner is told that it does not exist;
+  - the actions by `actions-auth-middleware`, which answers a request that is
+    not the admin UI's (`n-request`) with 400, one without the owner's session
+    with 401 and a toast that links to the login page in a new tab, and a write
+    from another origin with 403;
+  - the admin API by `admin-auth-middleware`, which takes a management key;
+  - the delivery API by `delivery-auth-middleware`, inside CORS, which takes a
     delivery key for the space its path names.
 - **A handler does nothing about who is asking.** It checks only what it is
   about, such as whether the space or content it names exists.
