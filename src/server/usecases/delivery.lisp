@@ -24,8 +24,12 @@
            #:delivered-object))
 (in-package #:koya-server/usecases/delivery)
 
-(defstruct (delivered (:constructor make-delivered (content model data)))
-  content model data)
+(defstruct (delivered (:constructor make-delivered (content model data embedded)))
+  content model data (embedded 0))
+
+(defparameter +max-include-levels+ 3)
+
+(defparameter +max-embedded+ 1000)
 
 (defun next-fields (space field)
   (case (field-type field)
@@ -45,7 +49,11 @@
                                  fields)
           :for reached :from 1
           :unless field
-            :do (bad-query "include: ~s is not a reference field" (format nil "~{~a~^.~}" (subseq path 0 reached))))))
+            :do (bad-query "include: ~s is not a reference field" (format nil "~{~a~^.~}" (subseq path 0 reached)))
+          :count (eq (field-type field) :reference) :into levels
+          :when (> levels +max-include-levels+)
+            :do (bad-query "include: ~s embeds more than ~a levels" (format nil "~{~a~^.~}" (subseq path 0 reached))
+                            +max-include-levels+))))
 
 (defun check-fields (model fields)
   (dolist (name fields)
@@ -109,17 +117,31 @@
                  (setf (gethash group found) (if ids (delivered-references space group ids) (make-hash-table :test 'equal))))
                groups)
       (mapcar (lambda (content data)
-                (make-delivered
-                 content model
-                 (map-data-fields (model-fields model) data
-                                  (lambda (field value present object outer)
-                                    (let ((kind (slot-kind field outer include)))
-                                      (when (and kind present value (not (eq value :null)))
-                                        (setf (field-value object field)
-                                              (filled value (field-many-p field)
-                                                      (if (eq kind :media) media (gethash kind found))))))
-                                    object))))
+                (let ((embedded 0))
+                  (make-delivered
+                   content model
+                   (map-data-fields (model-fields model) data
+                                    (lambda (field value present object outer)
+                                      (let ((kind (slot-kind field outer include)))
+                                        (when (and kind present value (not (eq value :null)))
+                                          (let ((filled (filled value (field-many-p field)
+                                                                (if (eq kind :media) media (gethash kind found)))))
+                                            (unless (eq kind :media)
+                                              (incf embedded (embedded-under filled)))
+                                            (setf (field-value object field) filled))))
+                                      object))
+                   embedded)))
               contents datas))))
+
+(defun embedded-under (filled)
+  (reduce #'+ (if (vectorp filled) filled (and (delivered-p filled) (list filled)))
+          :key (lambda (delivered) (1+ (delivered-embedded delivered)))
+          :initial-value 0))
+
+(defun within-bound (delivered)
+  (when (> (reduce #'+ delivered :key #'delivered-embedded) +max-embedded+)
+    (bad-query "include: the answer would embed more than ~a contents" +max-embedded+))
+  delivered)
 
 (defun deliver (content model space &key draft include)
   (first (deliver-all (list content) model space :draft draft :include include)))
@@ -131,12 +153,12 @@
   (let ((draft (draft-key-p content draft-key)))
     (unless (or draft (content-published-p content))
       (fail 'not-found "Content does not exist"))
-    (deliver content model space :draft draft :include (query-include query))))
+    (first (within-bound (list (deliver content model space :draft draft :include (query-include query)))))))
 
 (defun delivered-list (space model query)
   (check-query space model query)
   (multiple-value-bind (contents total) (list-contents space (model-name model) model query)
-    (values (deliver-all contents model space :include (query-include query))
+    (values (within-bound (deliver-all contents model space :include (query-include query)))
             total)))
 
 (defun delivered-list-content (space model id query &key draft-key)

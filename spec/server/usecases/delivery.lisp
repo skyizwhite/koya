@@ -5,7 +5,7 @@
   (:import-from #:koya-server/usecases/schema #:replace-schema #:find-model)
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-server/usecases/spaces #:create-space)
-  (:import-from #:koya-server/usecases/contents #:create #:update-draft #:draft-key)
+  (:import-from #:koya-server/usecases/contents #:create #:update-draft #:draft-key #:publish)
   (:import-from #:koya-server/usecases/delivery
                 #:deliver #:delivered-data #:delivered-p #:delivered-content
                 #:delivered-list-content #:delivered-list #:delivered-object
@@ -128,6 +128,49 @@
       (ok (refused (lambda () (delivered-list-content "site" (model "post") "nothing-here" (query "include" "title"))))
           "a bad query, not a missing content")
       (ok (refused (lambda () (delivered-object "site" (model "about") (query "include" "body"))))))))
+
+(defun with-notes ()
+  (make-schema :custom-fields (list (make-custom-field "link" (list (make-field :to :reference :model "note" :many t))))
+               :models (list (make-model "note" :list (list (make-field :title :text)
+                                                            (make-field :related :reference :model "note" :many t)
+                                                            (make-field :link :custom :custom-field "link"))))))
+
+(defun notes-relating-to-each-other (count)
+  (let ((ids (loop :repeat count :collect (content-id (make "note" (list "title" "Note") :publish t)))))
+    (dolist (id ids ids)
+      (publish "site" (model "note") id
+               :data (let ((others (coerce (remove id ids :test #'string=) 'vector)))
+                       (data-from (list "title" "Note" "related" others "link" (list :to others))))))))
+
+(deftest an-include-is-bounded
+  (with-schema ("site" (with-notes))
+    (flet ((refused (include &rest params)
+             (handler-case (progn (delivered-list "site" (model "note") (apply #'query "include" include params)) nil)
+               (query-error (e) (princ-to-string e))))
+           (related (levels) (format nil "~{~a~^.~}" (make-list levels :initial-element "related"))))
+      (testing "a path embeds at most three levels"
+        (ok (null (refused (related 3))))
+        (let ((message (refused (related 4))))
+          (ok message "a fourth is a bad query")
+          (ok (search "more than 3 levels" message) "which says so"))
+        (ok (refused (related 8000)) "however long the path")
+        (ok (null (refused "link.to.link.to.link.to")) "a custom field on the way is no level")
+        (ok (refused "link.to.link.to.link.to.link.to")))
+      (testing "an answer embeds at most 1000 contents"
+        (let* ((others (coerce (notes-relating-to-each-other 101) 'vector))
+               (hub (make "note" (list "title" "All" "related" others "link" (list :to others)) :publish t)))
+          (dolist (include '("related" "link.to"))
+            (testing include
+              (ok (null (refused include "orders" "-title" "limit" "10"))
+                  "ten notes each embedding a hundred others make 1000 in all")
+              (let ((message (refused include "orders" "title" "limit" "10")))
+                (ok message "the note embedding all 101 in the place of one makes 1001")
+                (ok (search "more than 1000 contents" message) "which says so"))))
+          (ok (delivered-list-content "site" (model "note") (content-id hub) (query "include" "related"))
+              "one content is held to the bound by what it embeds")
+          (ok (signals (delivered-list-content "site" (model "note") (content-id hub) (query "include" "related.related"))
+                       'query-error)
+              "101 and 101 times 100 more"))))))
 
 (deftest fields-names-the-models-fields
   (flet ((refused (thunk)
