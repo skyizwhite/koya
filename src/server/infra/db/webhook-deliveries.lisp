@@ -33,6 +33,7 @@
              (concatenate 'string (subseq text 0 +max-response-chars+)
                           (format nil "~%… (only the first ~a characters are kept)" +max-response-chars+))
              text))
+        ((and (typep text 'sequence) (zerop (length text))) "")
         ((typep text 'sequence) "<not text>")
         (t (princ-to-string text))))
 
