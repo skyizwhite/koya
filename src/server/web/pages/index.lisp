@@ -1,6 +1,5 @@
 (defpackage #:koya-server/web/pages/index
   (:use #:cl #:hsx)
-  (:import-from #:ningle #:context)
   (:import-from #:ningle-actions #:defaction)
   (:import-from #:koya-server/web/lib/http #:param #:integer-param #:set-response-status #:uploaded-files #:send-to)
   (:import-from #:koya-server/web/lib/urls #:space-url)
@@ -160,6 +159,9 @@
 
 (defparameter +import-piece-bytes+ (* 16 1024 1024))
 
+(defcomp ~import-id (&key id)
+  (hsx (input :type "hidden" :id "import-id" :n-ref "id" :value id)))
+
 (defcomp ~import-space-dialog ()
   (hsx
    (dialog :id "import-space" :closedby "any" :class "koya-dialog max-w-sm"
@@ -168,6 +170,7 @@
            :data-next (send-import-piece)
            :data-finish (end-import)
            :data-piece-bytes (princ-to-string +import-piece-bytes+)
+       (~import-id)
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "Import space")
          (button :type "button" :commandfor "import-space" :command "close" :class "btn btn-icon" :aria-label "Close"
@@ -260,25 +263,19 @@
 
 (defaction start-import :post (params)
   (declare (ignore params))
-  (setf (gethash "import" (context :session)) (begin-import))
-  (hsx (<>)))
+  (hsx (~import-id :id (begin-import))))
 
 (defaction send-import-piece :post (params)
   (let ((pieces (uploaded-files params "piece")))
     (if (/= (length pieces) 1)
         (action-refusal "Send one piece of the archive." 400)
         (handler-case
-            (progn (continue-import (gethash "import" (context :session))
-                                    (integer-param params "offset")
-                                    (first (first pieces)))
+            (progn (continue-import (param params "id") (integer-param params "offset") (first (first pieces)))
                    (hsx (<>)))
           (koya-error (e) (action-refused e))))))
 
 (defaction end-import :post (params)
-  (declare (ignore params))
-  (let ((id (gethash "import" (context :session))))
-    (remhash "import" (context :session))
-    (send-to (import-archive id))))
+  (send-to (import-archive (param params "id"))))
 
 (defun @get (params)
   (declare (ignore params))

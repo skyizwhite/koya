@@ -223,8 +223,8 @@
 
 (defvar *uploads-lock* (bordeaux-threads-2:make-lock :name "koya-uploads"))
 
-(defun no-such-import ()
-  (error 'not-found :message "There is no import in progress; start again"))
+(defun no-such-import (id)
+  (error 'not-found :message (format nil "There is no import ~a; start again" id)))
 
 (defun begin-import ()
   (purge-stale-archives)
@@ -232,16 +232,15 @@
 
 (defun continue-import (id offset octets)
   (bordeaux-threads-2:with-lock-held (*uploads-lock*)
-    (let ((size (or (upload-size id) (no-such-import))))
+    (let ((size (or (upload-size id) (no-such-import id))))
       (unless (eql offset size)
         (error 'conflict :message (format nil "The import has ~a bytes; a piece at ~a does not follow them"
                                           size offset)))
-      (append-to-upload id octets)
-      (+ size (length octets)))))
+      (append-to-upload id octets))))
 
 (defun finish-import (id &key (by *actor*))
   (bordeaux-threads-2:with-lock-held (*uploads-lock*)
-    (unless (upload-size id) (no-such-import))
+    (unless (upload-size id) (no-such-import id))
     (unwind-protect (call-with-upload id (lambda (archive) (import-from-archive archive :by by)))
       (delete-upload id))))
 

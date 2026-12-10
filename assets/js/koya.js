@@ -480,15 +480,16 @@
         this.sent = 0;
         this.busy = true;
         let answer = await this.$post(begin);
+        const id = this.$refs.id.value;
         for (let offset = 0; succeeded(answer) && offset < file.size; offset += pieceBytes) {
           this.status = `Uploading ${megabytes(offset)} of ${megabytes(file.size)}`;
-          answer = await this.$post(next, { offset, piece: file.slice(offset, offset + pieceBytes) });
+          answer = await this.$post(next, { id, offset, piece: file.slice(offset, offset + pieceBytes) });
           if (succeeded(answer)) this.sent = Math.min(offset + pieceBytes, file.size);
         }
         if (succeeded(answer)) {
           this.$refs.bar.removeAttribute("value");
           this.status = "Making the space. The server answers nothing else until it is done.";
-          answer = await this.$post(finish);
+          answer = await this.$post(finish, { id });
         }
         this.error = reasonOf(answer) || `The import was refused (${answer.status}).`;
         this.busy = false;

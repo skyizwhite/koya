@@ -27,5 +27,5 @@ in the toast, as the layout's `toast-failed` draws it.
 
 - An action answers with its real status, and nothing on the element that asks
   says what happens to a refusal.
-- Every request the admin UI sends is a Nagi request, so every failure reaches
-  the toast.
+- Every request the admin UI sends is a Nagi request, so what any of them
+  cannot draw reaches the toast.
