@@ -116,7 +116,7 @@ to:
 | `was` | string | optional; the name this model had, see [Renames](#renames) |
 
 The URL templates substitute `{CONTENT_ID}`, `{CONTENT_SLUG}` and
-`{DRAFT_KEY}`. `{CONTENT_SLUG}` is the value of the model's `slug` field: the
+`{DRAFT_KEY}`, which is empty in `publicUrl`. `{CONTENT_SLUG}` is the value of the model's `slug` field: the
 published one in `publicUrl`, the draft's in `previewUrl`. While it is blank
 the link is not shown, and a template that uses it on a model without a slug
 field is refused when the schema is deployed. Optional keys are omitted from

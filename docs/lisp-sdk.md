@@ -38,10 +38,11 @@ koya is not in Quicklisp; depend on the repository with qlot. In the site's
 `qlfile`:
 
 ```
-git koya https://github.com/skyizwhite/koya.git
+git koya https://github.com/skyizwhite/koya.git :tag v1.0.0
 ```
 
-then `qlot install` (and `qlot update koya` to pick up later changes). Add
+then `qlot install`. To move to a later release, change the tag and run
+`qlot update koya`. Add
 `koya-sdk` to the site's `.asd` `:depends-on`, and `(ql:quickload :koya-sdk)` in
 the REPL.
 
@@ -81,7 +82,7 @@ set. Calls that take `:space` accept a symbol or
 a string and downcase it, and default to `koya-sdk:*space*`.
 
 ```lisp
-(koya-sdk:me)   ; => (:space "website" :version "0.27.2")
+(koya-sdk:me)   ; => (:space "website" :version "1.0.0")
 ```
 
 `me` gives the space the management key belongs to and the version of the
@@ -138,7 +139,7 @@ the same name, so the schema can be edited live from the REPL.
   [Renaming a model or a field](#renaming-a-model-or-a-field).
 - **`:preview-url` / `:public-url`** are templates for the editor's two links.
   They start with `http://` or `https://`, and `{CONTENT_ID}`, `{CONTENT_SLUG}`
-  and `{DRAFT_KEY}` are substituted. `{CONTENT_SLUG}` is the model's `:slug`
+  and `{DRAFT_KEY}` are substituted, `{DRAFT_KEY}` by nothing in `:public-url`. `{CONTENT_SLUG}` is the model's `:slug`
   field, the published value in `:public-url` and the draft's in
   `:preview-url`; a template using it needs the model to have one, and the link
   is not shown while it is blank.
@@ -303,8 +304,7 @@ content whose stored value does not fit, and `deploy` is refused with
 `contents_do_not_fit`, `:force` or not, until they are changed to fit.
 
 Every deploy that changed something is recorded — what it changed, and the label
-of the management key that sent it — and is read afterwards in the admin UI at
-`/s/{space}/deploys`.
+of the management key that sent it — and is read afterwards on the space's Deploys page in the admin UI.
 
 ## Reading content
 

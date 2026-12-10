@@ -1,6 +1,6 @@
 (defsystem "koya-sdk"
-  :version "0.27.2"
-  :description "koya - a small headless CMS in Common Lisp (SDK: the schema DSL and the HTTP client)"
+  :version "1.0.0"
+  :description "koya - self-hosted headless CMS optimized for personal use (SDK: the schema DSL and the HTTP client)"
   :author "Akira Tempaku <paku@skyizwhite.dev>"
   :license "MIT"
   :homepage "https://github.com/skyizwhite/koya"

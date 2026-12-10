@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: koya
-  version: 0.27.2
+  version: 1.0.0
   summary: Delivery and admin APIs of a koya server
   description: |
     Two JSON APIs on one server.
@@ -1174,7 +1174,7 @@ components:
       required: [space, version]
       properties:
         space: { type: string, description: "the space the management key is limited to" }
-        version: { type: string, examples: ["0.27.2"] }
+        version: { type: string, examples: ["1.0.0"] }
 
     Schema:
       type: object
@@ -1226,7 +1226,7 @@ components:
         publicUrl:
           type: string
           pattern: "^[Hh][Tt][Tt][Pp][Ss]?://."
-          description: Template for the editor's published page link, starting with `http://` or `https://`; `{CONTENT_ID}` and `{CONTENT_SLUG}` (the published one) are substituted. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank.
+          description: Template for the editor's published page link, starting with `http://` or `https://`; `{CONTENT_ID}` and `{CONTENT_SLUG}` (the published one) are substituted, and `{DRAFT_KEY}` by nothing. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank.
         label:
           type: string
           description: |
@@ -1680,7 +1680,7 @@ components:
       required: [id, url, filename, mime, size, width, height, alt, createdAt]
       properties:
         id: { type: string, description: "12 lowercase letters and digits; a ULID for a media from before" }
-        url: { type: string, description: "Absolute: KOYA_BASE_URL + /media/{space}/{id}.{ext}" }
+        url: { type: string, description: "Absolute: KOYA_BASE_URL + /media/{space}/{id}.{ext}. It is served to anyone, with no key, whether or not a content using it is published, with `Cache-Control: public, max-age=31536000, immutable`." }
         filename: { type: string, description: The uploaded file's base name }
         mime: { type: string, enum: [image/png, image/jpeg, image/gif, image/webp] }
         size: { type: integer, description: "Bytes, as stored" }

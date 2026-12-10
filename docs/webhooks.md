@@ -48,7 +48,7 @@ What to act on is up to the receiver.
 A deploy is sent once for every model it changes the delivery API's answers of:
 one renamed, removed or turned from `list` to `object` or back, or one with a
 field renamed, removed or given another type. `id` is `null`, and `changes`
-lists that model's changes in the shape of a plan (see
+lists those of that model's changes, in the shape of a plan (see
 [schema.md](schema.md#changes)). A removed model is sent to the
 webhooks the deploy leaves that cover every model or that covered it until that
 deploy, a webhook being the same one across it while its label is. A deploy that only adds, or changes options, sends
