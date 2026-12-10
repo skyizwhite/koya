@@ -31,9 +31,10 @@
         ((stringp text)
          (if (> (length text) +max-response-chars+)
              (concatenate 'string (subseq text 0 +max-response-chars+)
-                          (format nil "~%… (~a characters in all)" (length text)))
+                          (format nil "~%… (only the first ~a characters are kept)" +max-response-chars+))
              text))
-        ((typep text 'sequence) (format nil "<~a bytes, not text>" (length text)))
+        ((and (typep text 'sequence) (zerop (length text))) "")
+        ((typep text 'sequence) "<not text>")
         (t (princ-to-string text))))
 
 (defmethod record-delivery (space &key label url model event content-id ok status response error duration-ms)

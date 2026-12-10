@@ -94,7 +94,9 @@ failed call, with the address it pointed to, if it gave one, unless the receiver
 is at a loopback or private address. Events arrive in no set order, even those of
 two writes in a row, such as a `draft` and the `publish` after it; a receiver that
 needs what a content is now reads it from the delivery API, or its draft from
-the admin API, rather than from the order of its calls. What each call answered —
-its status and body, or the error when it never arrived — is kept for the
+the admin API, rather than from the order of its calls. A call whose answer,
+body included, has not arrived 15 seconds after it began is given up, as one
+that never arrived. What each call answered — its status and the first 4000
+characters of its body, or the error when it never arrived — is kept for the
 space's newest 20 deliveries and shown in the admin UI; the body only from a
 public address (see [schema.md](schema.md#webhook)).
