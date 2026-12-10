@@ -529,9 +529,14 @@
                                   :headers (and key `(("authorization" . ,(format nil "Bearer ~a" key)))))))
       (ok (= 200 (sent :get "/api/v1/website/lists/blog" (create-delivery-key "website")))
           "the delivery API takes an empty body sent as JSON as no body")
-      (ok (= 200 (sent :get "/admin/api/v1/me" (create-management-key "website")))
-          "and so does the admin API")
-      (ok (= 200 (sent :get "/s/website")) "and the admin UI"))))
+      (let ((management (create-management-key "website")))
+        (ok (= 200 (sent :get "/admin/api/v1/me" management)) "and so does the admin API")
+        (multiple-value-bind (status body) (sent :post "/admin/api/v1/website/lists/blog" management)
+          (ok (= status 400) "where a route that needs a body is given none")
+          (ok (search "\"bad_request\"" body) "and says what is missing, not that the body cannot be read")))
+      (ok (= 200 (sent :get "/s/website")) "and so does a page of the admin UI")
+      (ok (= 422 (call-action :post (add-space) :body empty :content-type "application/json"))
+          "and an action, which goes on to say what is missing"))))
 
 (deftest a-body-anyone-can-send-is-small
   (flet ((form-of (bytes)
