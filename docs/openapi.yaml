@@ -1063,8 +1063,8 @@ components:
         are missing or unpublished are dropped from a `many` field and `null` in a
         single one. A path names at most 3 references, the custom fields and
         repeaters on its way not counted, and an answer embeds at most 1000
-        contents, each counted as often as it is embedded; past either is
-        `bad_query`.
+        contents, each counted as often as it is embedded and before `fields`
+        leaves any out; past either is `bad_query`.
     draftKey:
       name: draftKey
       in: query

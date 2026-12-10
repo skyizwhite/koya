@@ -25,7 +25,7 @@
 (in-package #:koya-server/usecases/delivery)
 
 (defstruct (delivered (:constructor make-delivered (content model data embedded)))
-  content model data (embedded 0))
+  content model data embedded)
 
 (defparameter +max-include-levels+ 3)
 
