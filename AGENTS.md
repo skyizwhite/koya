@@ -108,9 +108,10 @@ the app rather than by calling handlers.
   imports, as `add-space` beside `create-space`.
 - **`docs/openapi.yaml` changes with the API** — the TypeScript client is
   generated from it.
-- **`koya-core` and `koya-sdk` are MIT, `koya-server` is AGPL.** Moving a file
-  across that line is a licensing change (see the ADR for which files). The
-  server and the SDK share `koya-core` and do not use each other.
+- **`koya-core`, `koya-sdk` and `docs/openapi.yaml` are MIT, `koya-server` is
+  AGPL.** Moving a file across that line is a licensing change (see the ADR for
+  which files). The server and the SDK share `koya-core` and do not use each
+  other.
 - **`src/`, `spec/` and `assets/js/koya.js` have no comments, and `src/` and
   `spec/` no docstrings.** What the code must keep doing is a spec; why it is
   this way is an ADR. In `spec/`, what a check
