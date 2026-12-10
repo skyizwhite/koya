@@ -3,7 +3,7 @@
   (:import-from #:hsx #:hsx)
   (:import-from #:ningle
                 #:*request* #:*response* #:process-response)
-  (:import-from #:lack/request #:request-content #:request-body-parameters #:request-method)
+  (:import-from #:lack/request #:request-content #:request-body-parameters)
   (:import-from #:lack/response #:response-status #:response-headers)
   (:import-from #:koya-core/json
                 #:parse-json #:to-json #:jobject #:json-null #:json-null-p)
@@ -28,8 +28,9 @@
   (:export #:internal-error
            #:make-json-app
            #:fail-api
+           #:read-json-object
            #:read-json-body
-           #:refuse-unknown-keys
+           #:refuse-unknown-parts
            #:path-param
            #:param
            #:integer-param
@@ -103,12 +104,6 @@
                             (return-from answered (internal-error e)))))
       (answer-known-errors (lambda () (call-next-method))))))
 
-(defmethod lack/component:call ((app json-app) env)
-  (declare (ignore env))
-  (when (member (request-method *request*) '(:get :head :delete))
-    (refuse-unknown-keys))
-  (call-next-method))
-
 (defun answer-known-errors (call)
   (handler-case (let ((answer (funcall call)))
                   (if (equal answer '(400 () ("Bad Request")))
@@ -155,7 +150,7 @@
   (set-response-header :content-type "application/json; charset=utf-8")
   (call-next-method app (if (stringp result) result (to-json result))))
 
-(defun read-json-body (&rest keys)
+(defun read-json-object ()
   (let* ((text (handler-case (octets-to-string (request-octets) :encoding :utf-8)
                  (error () (fail-api 400 "bad_json" "Request body is not valid JSON"))))
          (value (if (zerop (length (string-trim '(#\Space #\Newline #\Return #\Tab) text)))
@@ -164,8 +159,11 @@
                       (error () (fail-api 400 "bad_json" "Request body is not valid JSON"))))))
     (unless (hash-table-p value)
       (fail-api 400 "bad_json" "Request body must be a JSON object"))
-    (when keys
-      (refuse-unknown (loop :for key :being :the :hash-keys :of value :collect key) keys))
+    value))
+
+(defun read-json-body (&rest keys)
+  (let ((value (read-json-object)))
+    (refuse-unknown (loop :for key :being :the :hash-keys :of value :collect key) keys)
     value))
 
 (defun refuse-unknown (given taken)
@@ -173,7 +171,7 @@
     (unless (member name taken :test #'equal)
       (fail-api 400 "bad_request" (format nil "~s is not a key this request takes" name)))))
 
-(defun refuse-unknown-keys (&rest names)
+(defun refuse-unknown-parts (&rest names)
   (refuse-unknown (mapcar #'car (request-body-parameters *request*)) names))
 
 (defun path-param (params key)

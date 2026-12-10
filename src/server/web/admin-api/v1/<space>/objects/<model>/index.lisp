@@ -9,6 +9,7 @@
 
 (defun @get (params)
   (with-route-model (space model :object) params
+    (read-json-body)
     (admin-content->jobject (object-content space model) model)))
 
 (defun @patch (params)

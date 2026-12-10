@@ -13,6 +13,7 @@
   (jobject "id" (key-id key) "label" (key-label key) "createdAt" (key-created-at key)))
 
 (defun @get (params)
+  (read-json-body)
   (let ((space (resolve-space (path-param params :space))))
     (jobject "keys" (map 'vector #'key->jobject (list-delivery-keys space))
              "webhookSecret" (space-webhook-secret space))))
