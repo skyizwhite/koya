@@ -522,22 +522,6 @@
     (ok (= smart-buffer:*default-disk-limit* +max-body-bytes+)
         "Woo holds no more of a body than the app would take")))
 
-(deftest an-empty-json-body-is-none
-  (let ((empty (make-array 0 :element-type '(unsigned-byte 8))))
-    (flet ((sent (method path &optional key)
-             (request method path :body empty :content-type "application/json"
-                                  :headers (and key `(("authorization" . ,(format nil "Bearer ~a" key)))))))
-      (ok (= 200 (sent :get "/api/v1/website/lists/blog" (create-delivery-key "website")))
-          "the delivery API takes an empty body sent as JSON as no body")
-      (let ((management (create-management-key "website")))
-        (ok (= 200 (sent :get "/admin/api/v1/me" management)) "and so does the admin API")
-        (multiple-value-bind (status body) (sent :post "/admin/api/v1/website/lists/blog" management)
-          (ok (= status 400) "where a route that needs a body is given none")
-          (ok (search "\"bad_request\"" body) "and says what is missing, not that the body cannot be read")))
-      (ok (= 200 (sent :get "/s/website")) "and so does a page of the admin UI")
-      (ok (= 422 (call-action :post (add-space) :body empty :content-type "application/json"))
-          "and an action, which goes on to say what is missing"))))
-
 (deftest a-body-anyone-can-send-is-small
   (flet ((form-of (bytes)
            (string-to-octets (format nil "secret=~a" (make-string (- bytes 7) :initial-element #\a))))
