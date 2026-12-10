@@ -304,7 +304,7 @@ content whose stored value does not fit, and `deploy` is refused with
 `contents_do_not_fit`, `:force` or not, until they are changed to fit.
 
 Every deploy that changed something is recorded — what it changed, and the label
-of the management key that sent it — and is read afterwards on the space's Deploys page in the admin UI.
+of the management key that sent it — and is read afterwards on the space's Schema Deploys page in the admin UI.
 
 ## Reading content
 

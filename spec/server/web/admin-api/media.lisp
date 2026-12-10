@@ -45,7 +45,7 @@
       (multiple-value-bind (status headers path) (request :get (format nil "/media/website/~a.png" id))
         (ok (= status 200))
         (ok (string= (getf headers :content-type) "image/png"))
-        (ok (search "immutable" (getf headers :cache-control)))
+        (ok (string= (getf headers :cache-control) "public, max-age=31536000, immutable"))
         (ok (pathnamep path))
         (ok (= (with-open-file (in path :element-type '(unsigned-byte 8)) (file-length in))
                (length (png-bytes 3 2)))))
