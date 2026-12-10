@@ -22,8 +22,9 @@
     obj))
 
 (defun @get (params)
-  (read-json-body)
-  (with-references (require-media params)))
+  (let ((media (require-media params)))
+    (read-json-body)
+    (with-references media)))
 
 (defun @patch (params)
   (let ((media (require-media params))
@@ -33,7 +34,7 @@
                                   (media-id media) :alt alt))))
 
 (defun @delete (params)
-  (read-json-body)
   (let ((media (require-media params)))
+    (read-json-body)
     (remove-media media)
     (jobject "deleted" t)))
