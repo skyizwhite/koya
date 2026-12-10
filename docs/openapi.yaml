@@ -852,6 +852,7 @@ paths:
         together, decided by the file's leading bytes; the part's Content-Type is
         ignored. The whole request body is limited to 21 MB. A JPEG, PNG or WebP
         is stored without its metadata but its orientation and colour profile.
+        A file refused stores none of them.
       security: [{ managementKey: [] }]
       requestBody:
         required: true

@@ -119,6 +119,18 @@
         (multiple-value-bind (status json) (admin :get (format nil "/admin/api/v1/website/lists/blog/~a" (jget json "id")))
           (ok (= status 200))
           (ok (search "src=\"/media/website/" (jget json "published" "body")) "stored and admin-visible as a path"))))
+    (testing "several files are stored all or none"
+      (let ((before (jget (nth-value 1 (admin :get "/admin/api/v1/website/media")) "totalCount")))
+        (loop :for (bad code) :in (list (list (list "file" "notes.txt" "text/plain" (string-to-octets "hello")) "unsupported_type")
+                                        (list (list "file" "empty.png" "image/png" (string-to-octets "")) "empty_file"))
+              :do (multiple-value-bind (status json)
+                      (admin-upload "/admin/api/v1/website/media"
+                                    (list (list "file" "a.png" "image/png" (png-bytes)) bad
+                                          (list "file" "c.png" "image/png" (png-bytes))))
+                    (ok (= status 422) (format nil "a file refused as ~a among good ones" code))
+                    (ok (string= (jget json "error" "code") code))))
+        (ok (= before (jget (nth-value 1 (admin :get "/admin/api/v1/website/media")) "totalCount"))
+            "stores none of them, not the ones before it")))
     (testing "rejections"
       (multiple-value-bind (status json)
           (admin-upload "/admin/api/v1/website/media" (list (list "file" "notes.txt" "text/plain" (string-to-octets "hello"))))
