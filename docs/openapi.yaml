@@ -26,9 +26,10 @@ info:
     carries `WWW-Authenticate: Bearer`. Sent with a valid key, a path outside `v1`, or
     too short to name a space, answers `404`, not `403`.
 
-    Bodies use camelCase keys. A delivery or admin API request body holding a
-    key or a part its operation does not take is refused with `400 bad_request`, except the
-    schema document, whose unknown keys are `invalid_schema`. A delivery or
+    Bodies use camelCase keys. A delivery or admin API JSON body holding a key
+    its operation does not take, or a media upload holding a part it does not
+    take, is refused with `400 bad_request`, except the schema document, whose
+    unknown keys are `invalid_schema`. A delivery or
     admin API route that takes no body takes none or `{}`. One that takes a
     JSON body, or none, answers `400 bad_json` to a body that is not a JSON
     object, such as a form. Timestamps are ISO 8601 in UTC with milliseconds
