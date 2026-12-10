@@ -29,8 +29,9 @@ info:
     Bodies use camelCase keys. A delivery or admin API request body holding a
     key or a part its operation does not take is refused with `400 bad_request`, except the
     schema document, whose unknown keys are `invalid_schema`. A delivery or
-    admin API route that takes no body takes none or `{}`, and answers
-    `400 bad_json` to a body that is not a JSON object, such as a form. Timestamps are ISO 8601 in UTC with milliseconds
+    admin API route that takes no body takes none or `{}`. One that takes a
+    JSON body, or none, answers `400 bad_json` to a body that is not a JSON
+    object, such as a form. Timestamps are ISO 8601 in UTC with milliseconds
     (`2026-09-20T05:04:03.123Z`). Every error is
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. An admin API route given a request body over 21 MB,
