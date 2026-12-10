@@ -36,7 +36,7 @@ info:
     Any route given a JSON or multipart
     body it cannot read, such as JSON that is not well formed or nests more
     than 128 levels deep, answers `400 bad_json`; a body of no bytes is no body,
-    whatever its `Content-Type`. The
+    even one said to be JSON. The
     schema document is specified in schema.md, and what a webhook is sent in
     webhooks.md. koya-ts-sdk (https://github.com/skyizwhite/koya-ts-sdk) wraps them.
   license:
