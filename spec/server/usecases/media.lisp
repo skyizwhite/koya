@@ -262,6 +262,27 @@
       (remove-method #'delete-media-file cleanup)
       (when left (apply #'delete-media-file left)))))
 
+(deftest several-files-that-fail-to-store-leave-none
+  (flet ((files () (directory (merge-pathnames "website/*.*" (media-root)))))
+    (let* ((before (count-media "website"))
+           (files-before (length (files)))
+           (calls 0)
+           (insert (defmethod insert-media :around (media)
+                     (declare (ignore media))
+                     (if (= (incf calls) 2)
+                         (error "The row is not written")
+                         (call-next-method)))))
+      (unwind-protect
+           (ok (equal (handler-case (progn (store-uploads "website" (list (list (png-bytes) "a.png")
+                                                                          (list (png-bytes) "b.png")))
+                                           nil)
+                        (error (e) (princ-to-string e)))
+                      "The row is not written")
+               "the second file's error is told")
+        (remove-method #'insert-media insert))
+      (ok (= (count-media "website") before) "and the first file's row is taken away")
+      (ok (= (length (files)) files-before) "with its file"))))
+
 (deftest removing-each-reads-what-the-selection-needs-once
   (let ((used (store-upload "website" (png-bytes) :filename "used.png"))
         (free (loop :for name :in '("a.png" "b.png" "c.png")

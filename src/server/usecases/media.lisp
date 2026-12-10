@@ -78,8 +78,19 @@
 (defun store-uploads (space files &key (alt ""))
   (when (> (reduce #'+ files :key (lambda (file) (length (first file)))) +max-upload-bytes+)
     (fail 'too-large (upload-limit-message)))
-  (let ((images (mapcar (lambda (file) (checked-image (first file))) files)))
-    (mapcar (lambda (file image) (store-image space image :filename (second file) :alt alt)) files images)))
+  (let ((images (mapcar (lambda (file) (checked-image (first file))) files))
+        (stored '())
+        (done nil))
+    (unwind-protect
+         (progn
+           (loop :for file :in files
+                 :for image :in images
+                 :do (push (store-image space image :filename (second file) :alt alt) stored))
+           (setf done t)
+           (reverse stored))
+      (unless done
+        (dolist (media stored)
+          (handler-case (remove-unused media 0) (error () nil)))))))
 
 (defun remove-unused (media references)
   (when (plusp references)
