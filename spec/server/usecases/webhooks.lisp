@@ -182,7 +182,7 @@
       (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Chatty") "publish" t)))
     (let ((d (first (list-deliveries "website"))))
       (ok (< (length (delivery-response d)) (* 2 +max-response-chars+)) "stored clipped, not whole")
-      (ok (search "characters in all" (delivery-response d)) "and says it was clipped"))
+      (ok (search "only the first 4000 characters are kept" (delivery-response d)) "and says it was clipped"))
     (exec "DELETE FROM webhook_deliveries")
     (dotimes (i 25)
       (declare (ignorable i))

@@ -78,6 +78,23 @@
                         (values lines closed)))
                  (socket-close listener)))))))
 
+(defun serve-once (answer)
+  (let* ((listener (socket-listen "127.0.0.1" 0 :reuse-address t :element-type 'character))
+         (port (get-local-port listener)))
+    (values port
+            (make-thread
+             (lambda ()
+               (unwind-protect
+                    (let* ((connection (socket-accept listener))
+                           (stream (socket-stream connection)))
+                      (read-request stream)
+                      (handler-case (funcall answer stream) (error () nil))
+                      (socket-close connection))
+                 (socket-close listener)))))))
+
+(defun send-to (port)
+  (send-webhook (format nil "http://receiver.invalid:~a/hook" port) "{}" '(("X-KOYA-WEBHOOK-KEY" . "k")) #(127 0 0 1)))
+
 (defun ipv6-here-p ()
   (let ((listener (handler-case (socket-listen "::1" 0) (error () nil))))
     (when listener (socket-close listener) t)))
@@ -186,9 +203,59 @@
           (ok (null status) "is given up")
           (ok (null body))
           (ok (and (stringp failure) (plusp (length failure))) "as a failure")
-          (ok (<= (- (get-universal-time) start) 12) "once the wait for an answer runs out, not left to hang")
+          (ok (<= (- (get-universal-time) start) 18) "once the call's 15 seconds run out, not left to hang")
           (ok (join-thread receiver) "and the connection is closed"))))))
 
 (deftest a-name-that-does-not-resolve-has-no-address
   (let ((*webhook-sender* nil))
     (ok (null (resolve-host "nowhere.invalid")))))
+
+(deftest a-long-answer-is-read-only-to-64-kb
+  (let ((*webhook-sender* nil)
+        (line (make-string 1000 :initial-element #\x)))
+    (dolist (framing '(:until-close :chunked))
+      (multiple-value-bind (port receiver)
+          (serve-once (lambda (stream)
+                        (crlf stream "HTTP/1.1 200 OK")
+                        (crlf stream "Content-Type: text/plain")
+                        (when (eq framing :chunked) (crlf stream "Transfer-Encoding: chunked"))
+                        (crlf stream "")
+                        (loop (if (eq framing :chunked)
+                                  (progn (crlf stream "~x" (length line)) (crlf stream "~a" line))
+                                  (write-string line stream))
+                              (force-output stream))))
+        (multiple-value-bind (status body failure) (send-to port)
+          (join-thread receiver)
+          (testing (format nil "an answer that never ends, ~(~a~)" framing)
+            (ok (null failure) "is an answer")
+            (ok (eql status 200))
+            (ok (= (length body) (* 64 1024)) "of its first 64 KB, the rest never read")))))))
+
+(deftest a-call-is-given-up-after-15-seconds
+  (let ((*webhook-sender* nil)
+        (start (get-universal-time)))
+    (flet ((drip (stream text)
+             (loop :for char :across text
+                   :do (write-char char stream) (force-output stream) (sleep 1))
+             (loop (write-char #\x stream) (force-output stream) (sleep 1))))
+      (let ((calls
+              (mapcar (lambda (answer)
+                        (multiple-value-bind (port receiver) (serve-once answer)
+                          (list (make-thread (lambda () (multiple-value-list (send-to port)))) receiver)))
+                      (list (lambda (stream)
+                              (crlf stream "HTTP/1.1 200 OK")
+                              (crlf stream "Content-Type: text/plain")
+                              (crlf stream "")
+                              (drip stream ""))
+                            (lambda (stream)
+                              (drip stream (format nil "HTTP/1.1 200 OK~c~cX-Slow: " #\Return #\Newline)))))))
+        (loop :for (caller receiver) :in calls
+              :for case :in '("an answer whose body never ends" "an answer whose head never ends")
+              :do (destructuring-bind (status body failure &rest more) (join-thread caller)
+                    (declare (ignore more))
+                    (join-thread receiver)
+                    (testing (format nil "~a, a byte a second" case)
+                      (ok (null status) "has no status")
+                      (ok (null body))
+                      (ok (and (stringp failure) (plusp (length failure))) "and is a failure")
+                      (ok (<= 15 (- (get-universal-time) start) 18) "15 seconds after it began, however often bytes come"))))))))
