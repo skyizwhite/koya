@@ -50,7 +50,7 @@
               (handler-bind ((http-request-failed #'ignore-and-continue))
                 (dexador:request target :method :post
                                         :headers (list* '("Content-Type" . "application/json") '("User-Agent" . "koya") headers)
-                                        :content payload :connect-timeout 5 :max-redirects 0
+                                        :content payload :connect-timeout +call-seconds+ :read-timeout +call-seconds+ :max-redirects 0
                                         :want-stream t :force-binary t :use-connection-pool nil))
             (values status (answer-body stream status response-headers) nil (redirection url status response-headers)))))
     (sb-sys:deadline-timeout ()
