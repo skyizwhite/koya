@@ -3,7 +3,7 @@
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-spec/server/web/api-support
                 #:*webhooks* #:admin #:delivery #:webhook-events #:setup-api #:reset-api
-                #:test-schema)
+                #:test-schema #:request #:admin-upload #:*api-key*)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:schema-webhooks #:schema-models
                 #:make-custom-field)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
@@ -305,10 +305,12 @@
       (ok (= status 200))
       (ok (string= (jget json "status") "published"))))
   (testing "a list model has no content of its own"
-    (dolist (call '((:get "") (:patch "") (:post "/publish") (:post "/unpublish") (:post "/discard-draft") (:post "/draft-key")))
-      (destructuring-bind (method suffix) call
+    (dolist (call `((:get "") (:patch "" ,(jobject "data" (jobject "title" "Mine")))
+                    (:post "/publish" ,(jobject "data" (jobject "title" "Mine")))
+                    (:post "/unpublish") (:post "/discard-draft") (:post "/draft-key")))
+      (destructuring-bind (method suffix &optional body) call
         (multiple-value-bind (status json) (admin method (format nil "/admin/api/v1/website/objects/blog~a" suffix)
-                                                  :body (jobject "data" (jobject "title" "Mine")))
+                                                  :body body)
           (ok (= status 404) (format nil "~a blog~a" method suffix))
           (ok (string= (jget json "error" "code") "not_found")))))
     (ok (zerop (jget (nth-value 1 (admin :get "/admin/api/v1/website/lists/blog")) "totalCount")) "and nothing is made")))
@@ -485,6 +487,44 @@
                                      "publishedAt" "2026-01-01T00:00:00Z" "revisedAt" "2026-01-01T00:00:00Z")))
         "while every key a create takes is taken")))
 
+(deftest a-route-that-takes-no-body-refuses-one-with-a-key
+  (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog"
+                                      :body (jobject "data" (jobject "title" "Kept") "publish" t)))
+                  "id")))
+    (admin :patch "/admin/api/v1/website/objects/about" :body (jobject "data" (jobject "body" "<p>About</p>")))
+    (admin :post "/admin/api/v1/website/objects/about/publish")
+    (loop :for (method path) :in `((:post ,(format nil "/admin/api/v1/website/lists/blog/~a/unpublish" id))
+                                   (:post ,(format nil "/admin/api/v1/website/lists/blog/~a/discard-draft" id))
+                                   (:post ,(format nil "/admin/api/v1/website/lists/blog/~a/draft-key" id))
+                                   (:post "/admin/api/v1/website/objects/about/unpublish")
+                                   (:post "/admin/api/v1/website/objects/about/discard-draft")
+                                   (:post "/admin/api/v1/website/objects/about/draft-key")
+                                   (:delete ,(format nil "/admin/api/v1/website/lists/blog/~a" id))
+                                   (:get "/admin/api/v1/website/lists/blog")
+                                   (:get ,(format nil "/admin/api/v1/website/lists/blog/~a" id))
+                                   (:get "/admin/api/v1/website/schema")
+                                   (:get "/admin/api/v1/me"))
+          :do (multiple-value-bind (status json) (admin method path :body (jobject "pubish" t))
+                (ok (= status 400) (format nil "~a ~a refuses a body with a key" method path))
+                (ok (string= (jget json "error" "code") "bad_request"))
+                (ok (search "\"pubish\"" (jget json "error" "message")) "and names it")))
+    (multiple-value-bind (status json)
+        (request :get "/api/v1/website/lists/blog" :body (jobject "pubish" t)
+                                                  :headers `(("authorization" . ,(format nil "Bearer ~a" *api-key*))))
+      (ok (= status 400) "so does the delivery API")
+      (ok (string= (jget json "error" "code") "bad_request")))
+    (multiple-value-bind (status json)
+        (admin-upload (format nil "/admin/api/v1/website/lists/blog/~a/unpublish" id) (list (list "alt" "Cover")))
+      (ok (= status 400) "and a body with a part")
+      (ok (search "\"alt\"" (jget json "error" "message"))))
+    (let ((json (nth-value 1 (admin :get (format nil "/admin/api/v1/website/lists/blog/~a" id)))))
+      (ok (string= (jget json "status") "published") "nothing is unpublished or deleted"))
+    (ok (= 200 (admin :get "/admin/api/v1/website/objects/about")) "the object is still there")
+    (ok (= 200 (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/draft-key" id) :body (jobject)))
+        "while an empty object is no key")
+    (ok (= 200 (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/unpublish" id)))
+        "and no body is none")))
+
 (deftest rich-text-is-delivered-as-it-was-sent
   (let* ((html "<p onclick=\"steal()\">Hi</p><script>alert(1)</script><img src=x onerror=\"alert(2)\"><a href=\"javascript:alert(3)\">x</a><p><b>unclosed")
          (id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog"
@@ -494,11 +534,6 @@
       (ok (= status 200))
       (ok (string= (jget json "body") html)
           "koya neither cleans nor checks it: a site that renders it as HTML sanitises it"))))
-
-(deftest a-list-query-value-that-is-not-text-is-none
-  (multiple-value-bind (status json) (admin :get "/admin/api/v1/website/lists/blog" :body (jobject "orders" 1 "q" 1))
-    (ok (= status 200) "a value that is not text, here from a JSON body, is no part of the query")
-    (ok (jget json "contents"))))
 
 (defun with-pages (thunk)
   (with-schema ("website"

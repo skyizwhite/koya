@@ -3,7 +3,7 @@
   (:import-from #:hsx #:hsx)
   (:import-from #:ningle
                 #:*request* #:*response* #:process-response)
-  (:import-from #:lack/request #:request-content #:request-body-parameters)
+  (:import-from #:lack/request #:request-content #:request-body-parameters #:request-method)
   (:import-from #:lack/response #:response-status #:response-headers)
   (:import-from #:koya-core/json
                 #:parse-json #:to-json #:jobject #:json-null #:json-null-p)
@@ -29,7 +29,7 @@
            #:make-json-app
            #:fail-api
            #:read-json-body
-           #:refuse-unknown-parts
+           #:refuse-unknown-keys
            #:path-param
            #:param
            #:integer-param
@@ -103,6 +103,12 @@
                             (return-from answered (internal-error e)))))
       (answer-known-errors (lambda () (call-next-method))))))
 
+(defmethod lack/component:call ((app json-app) env)
+  (declare (ignore env))
+  (when (member (request-method *request*) '(:get :head :delete))
+    (refuse-unknown-keys))
+  (call-next-method))
+
 (defun answer-known-errors (call)
   (handler-case (let ((answer (funcall call)))
                   (if (equal answer '(400 () ("Bad Request")))
@@ -167,7 +173,7 @@
     (unless (member name taken :test #'equal)
       (fail-api 400 "bad_request" (format nil "~s is not a key this request takes" name)))))
 
-(defun refuse-unknown-parts (&rest names)
+(defun refuse-unknown-keys (&rest names)
   (refuse-unknown (mapcar #'car (request-body-parameters *request*)) names))
 
 (defun path-param (params key)
