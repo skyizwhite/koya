@@ -33,7 +33,7 @@
           (:main            :log :version :infra :web :cli))
   (:isolated :pages :api :admin-api)
   (:libraries ("cl-dbi" :infra) ("sb-posix" :infra) ("zippy" :infra) ("dexador" :infra) ("usocket" :infra) ("cl-dotenv" :infra)
-              ("clack" :main) ("lack" :web) ("lack-middleware-session" :infra) ("lack-mw" :web)
+              ("clack" :main) ("lack" :web) ("lack-middleware-session" :infra :web) ("lack-mw" :web)
               ("ningle" :web :ui :pages)
               ("ningle-actions" :web :ui :pages) ("ningle-fbr" :web) ("smart-buffer" :web)
               ("hsx" :web :ui :pages) ("piping" :main) ("verbose" :log :main)

@@ -4,6 +4,7 @@
                 #:with-args #:*mw-cache-control* #:*mw-cors* #:*mw-body-limit*)
   (:import-from #:lack/util #:funcall-with-cb)
   (:import-from #:lack/request #:make-request)
+  (:import-from #:lack/middleware/session/state/cookie #:cookie-state #:extract-sid)
   (:import-from #:koya-server/domain/media #:+max-upload-bytes+)
   (:export #:+temporary-file-header+
            #:*mw-temporary-file*
@@ -12,10 +13,13 @@
            #:adding-headers
            #:*mw-delivery-cors*
            #:*mw-max-body*
+           #:*mw-public-body*
            #:*mw-readable-body*
            #:*mw-session-cookie-renewal*
            #:*mw-plain-printing*
-           #:+max-body-bytes+))
+           #:make-cookie-header-state
+           #:+max-body-bytes+
+           #:+max-public-body-bytes+))
 (in-package #:koya-server/web/lib/middlewares)
 
 (defparameter *mw-plain-printing*
@@ -31,6 +35,11 @@
         (when (and session (plusp (hash-table-count session)))
           (setf (getf (getf env :lack.session.options) :new-session) t)))
       (funcall app env))))
+
+(defstruct (cookie-header-state (:include cookie-state)))
+
+(defmethod extract-sid ((state cookie-header-state) env)
+  (call-next-method state (list :headers (getf env :headers))))
 
 (defparameter *mw-default-cache-control*
   (with-args *mw-cache-control*
@@ -56,6 +65,8 @@
 
 (defparameter +max-body-bytes+ (+ +max-upload-bytes+ (* 1024 1024)))
 
+(defparameter +max-public-body-bytes+ (* 64 1024))
+
 (defun refusal (env status message content-type body)
   (flet ((answer (content-type body)
            (list status (list :content-type content-type :cache-control "no-store") (list body))))
@@ -63,14 +74,23 @@
         (answer "text/html; charset=utf-8" (format nil "<p class=\"text-sm text-danger\">~a</p>" message))
         (answer content-type body))))
 
-(defun too-large-response (env)
-  (let ((message (format nil "Request body is limited to ~a MB"
-                         (floor +max-body-bytes+ (* 1024 1024)))))
-    (refusal env 413 message "application/json; charset=utf-8"
-             (format nil "{\"error\":{\"code\":\"too_large\",\"message\":\"~a\"}}" message))))
+(defun size-text (bytes)
+  (if (zerop (mod bytes (* 1024 1024)))
+      (format nil "~a MB" (floor bytes (* 1024 1024)))
+      (format nil "~a KB" (floor bytes 1024))))
 
-(defparameter *mw-max-body*
-  (with-args *mw-body-limit* :max-size +max-body-bytes+ :on-error #'too-large-response))
+(defun too-large-response (bytes)
+  (lambda (env)
+    (let ((message (format nil "Request body is limited to ~a" (size-text bytes))))
+      (refusal env 413 message "application/json; charset=utf-8"
+               (format nil "{\"error\":{\"code\":\"too_large\",\"message\":\"~a\"}}" message)))))
+
+(defun body-limit (bytes)
+  (with-args *mw-body-limit* :max-size bytes :on-error (too-large-response bytes)))
+
+(defparameter *mw-max-body* (body-limit +max-body-bytes+))
+
+(defparameter *mw-public-body* (body-limit +max-public-body-bytes+))
 
 (defun unreadable-body-response (env)
   (let ((message "Request body could not be read"))
