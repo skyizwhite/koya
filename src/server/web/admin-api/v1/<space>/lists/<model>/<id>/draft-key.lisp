@@ -1,7 +1,7 @@
 (defpackage #:koya-server/web/admin-api/v1/<space>/lists/<model>/<id>/draft-key
   (:use #:cl)
   (:import-from #:koya-core/json #:jobject)
-  (:import-from #:koya-server/web/lib/http #:path-param)
+  (:import-from #:koya-server/web/lib/http #:path-param #:read-json-body)
   (:import-from #:koya-server/usecases/contents #:draft-key)
   (:import-from #:koya-server/web/lib/route #:with-route-model)
   (:export #:@post))
@@ -9,4 +9,5 @@
 
 (defun @post (params)
   (with-route-model (space model :list) params
+    (read-json-body)
     (jobject "draftKey" (draft-key space model (path-param params :id)))))

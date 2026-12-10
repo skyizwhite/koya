@@ -11,6 +11,7 @@
 
 (defun @get (params)
   (with-route-model (space model :list) params
+    (read-json-body)
     (admin-content->jobject (resolve-content space (model-name model) (path-param params :id)) model)))
 
 (defun @patch (params)
@@ -19,5 +20,6 @@
 
 (defun @delete (params)
   (with-route-model (space model :list) params
+    (read-json-body)
     (destroy space model (path-param params :id))
     (jobject "deleted" t)))

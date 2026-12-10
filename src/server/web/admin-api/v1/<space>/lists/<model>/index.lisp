@@ -12,6 +12,7 @@
 
 (defun @get (params)
   (with-route-model (space model :list) params
+    (read-json-body)
     (let ((query (parse-query params)))
       (multiple-value-bind (contents total) (all-contents space model query)
         (jobject "contents" (map 'vector (lambda (c) (admin-content->jobject c model)) contents)

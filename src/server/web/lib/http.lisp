@@ -28,6 +28,7 @@
   (:export #:internal-error
            #:make-json-app
            #:fail-api
+           #:read-json-object
            #:read-json-body
            #:refuse-unknown-parts
            #:path-param
@@ -149,7 +150,7 @@
   (set-response-header :content-type "application/json; charset=utf-8")
   (call-next-method app (if (stringp result) result (to-json result))))
 
-(defun read-json-body (&rest keys)
+(defun read-json-object ()
   (let* ((text (handler-case (octets-to-string (request-octets) :encoding :utf-8)
                  (error () (fail-api 400 "bad_json" "Request body is not valid JSON"))))
          (value (if (zerop (length (string-trim '(#\Space #\Newline #\Return #\Tab) text)))
@@ -158,8 +159,11 @@
                       (error () (fail-api 400 "bad_json" "Request body is not valid JSON"))))))
     (unless (hash-table-p value)
       (fail-api 400 "bad_json" "Request body must be a JSON object"))
-    (when keys
-      (refuse-unknown (loop :for key :being :the :hash-keys :of value :collect key) keys))
+    value))
+
+(defun read-json-body (&rest keys)
+  (let ((value (read-json-object)))
+    (refuse-unknown (loop :for key :being :the :hash-keys :of value :collect key) keys)
     value))
 
 (defun refuse-unknown (given taken)

@@ -4,18 +4,19 @@
   (:import-from #:koya-core/json #:jobject)
   (:import-from #:koya-server/domain/errors
                 #:conflict #:koya-error-code #:koya-error-message #:koya-error-details)
-  (:import-from #:koya-server/web/lib/http #:read-json-body #:path-param #:param #:fail-api)
+  (:import-from #:koya-server/web/lib/http #:read-json-object #:path-param #:param #:fail-api #:read-json-body)
   (:import-from #:koya-server/web/lib/presenters #:changes->jarray)
   (:import-from #:koya-server/usecases/schema #:space-schema #:deploy)
   (:export #:@get #:@put))
 (in-package #:koya-server/web/admin-api/v1/<space>/schema/index)
 
 (defun @get (params)
+  (read-json-body)
   (schema->jobject (space-schema (path-param params :space))))
 
 (defun @put (params)
   (let* ((space (path-param params :space))
-         (changes (handler-case (deploy space (jobject->schema (read-json-body) :strict t)
+         (changes (handler-case (deploy space (jobject->schema (read-json-object) :strict t)
                                         :force (equal (param params "force") "true"))
                     (conflict (e)
                       (if (member (koya-error-code e) '("destructive_changes" "contents_do_not_fit") :test #'equal)

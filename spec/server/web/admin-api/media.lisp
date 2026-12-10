@@ -140,10 +140,11 @@
         (ok (= status 403) "a key of another space is refused before the route is reached")))))
 
 (deftest a-media-the-space-does-not-hold-is-not-found
-  (dolist (call (list (list :get nil) (list :patch (jobject "alt" "x")) (list :delete nil)))
+  (dolist (call (list (list :get nil) (list :patch (jobject "alt" "x")) (list :delete nil)
+                      (list :get (jobject "x" 1)) (list :patch (jobject "x" 1)) (list :delete (jobject "x" 1))))
     (destructuring-bind (method body) call
       (multiple-value-bind (status json) (admin method "/admin/api/v1/website/media/abcdefghijkl" :body body)
-        (ok (= status 404) (format nil "~a" method))
+        (ok (= status 404) (format nil "~a~:[~;, whatever its body~]" method (and body (gethash "x" body))))
         (ok (string= (jget json "error" "code") "not_found"))))))
 
 (defun uploaded (filename &key (alt ""))

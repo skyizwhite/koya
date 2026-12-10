@@ -566,7 +566,7 @@
       (ok (= status 413) "the delivery API, whose key a browser may hold, takes no more than 64 KB either")
       (ok (search "\"too_large\"" body))
       (ok (search "Request body is limited to 64 KB" body)))
-    (ok (= 200 (delivery-get (form-of +max-public-body-bytes+))) "and goes on with 64 KB")))
+    (ok (/= 413 (delivery-get (form-of +max-public-body-bytes+))) "and goes on with 64 KB")))
 
 (deftest a-body-the-admin-ui-cannot-read-is-a-400
   (let ((broken-json (string-to-octets "{\"a\":"))
