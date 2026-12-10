@@ -92,8 +92,8 @@
   (mw-except #'session-env-owner-p *mw-public-body*))
 
 (defun pages-app (session)
-  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal* (guest-body)
-                *mw-pages-auth* *mw-readable-body* *page-app*))
+  (lack:builder (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal* *mw-pages-auth*
+                (guest-body) *mw-readable-body* *page-app*))
 
 (defun build-app ()
   (setf smart-buffer:*default-disk-limit* +max-body-bytes+)
@@ -116,7 +116,7 @@
      (with-args *mw-mount* "/api" (delivery-api-app))
      (with-args *mw-mount* "/admin/api" (admin-api-app))
      (actions-middleware (admin-ui-headers) *mw-trim-trailing-slash* session *mw-session-cookie-renewal*
-                         (guest-body) *mw-actions-auth* *mw-readable-body*)
+                         *mw-actions-auth* (guest-body) *mw-readable-body*)
      (pages-app session))))
 
 (defvar *app* nil)
