@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: koya
-  version: 0.27.2
+  version: 1.0.0
   summary: Delivery and admin APIs of a koya server
   description: |
     Two JSON APIs on one server.
@@ -26,14 +26,18 @@ info:
     carries `WWW-Authenticate: Bearer`. Sent with a valid key, a path outside `v1`, or
     too short to name a space, answers `404`, not `403`.
 
-    Bodies use camelCase keys. A request body holding a key or a part its
-    operation does not take is refused with `400 bad_request`, except the
-    schema document, whose unknown keys are `invalid_schema`. Timestamps are ISO 8601 in UTC with milliseconds
+    Bodies use camelCase keys. A delivery or admin API JSON body holding a key
+    its operation does not take, or a media upload holding a part it does not
+    take, is refused with `400 bad_request`, except the schema document, whose
+    unknown keys are `invalid_schema`. A delivery or
+    admin API route that takes no body takes none or `{}`. One that takes a
+    JSON body, or none, answers `400 bad_json` to a body that is not a JSON
+    object, such as a form. Timestamps are ISO 8601 in UTC with milliseconds
     (`2026-09-20T05:04:03.123Z`). Every error is
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. An admin API route given a request body over 21 MB,
     or a delivery API route given one over 64 KB, answers `413 too_large`.
-    Any route given a JSON or multipart
+    A delivery or admin API route given a JSON or multipart
     body it cannot read, such as JSON that is not well formed or nests more
     than 128 levels deep, answers `400 bad_json`. The
     schema document is specified in schema.md, and what a webhook is sent in
@@ -1174,7 +1178,7 @@ components:
       required: [space, version]
       properties:
         space: { type: string, description: "the space the management key is limited to" }
-        version: { type: string, examples: ["0.27.2"] }
+        version: { type: string, examples: ["1.0.0"] }
 
     Schema:
       type: object
@@ -1226,7 +1230,7 @@ components:
         publicUrl:
           type: string
           pattern: "^[Hh][Tt][Tt][Pp][Ss]?://."
-          description: Template for the editor's published page link, starting with `http://` or `https://`; `{CONTENT_ID}` and `{CONTENT_SLUG}` (the published one) are substituted. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank.
+          description: Template for the editor's published page link, starting with `http://` or `https://`; `{CONTENT_ID}` and `{CONTENT_SLUG}` (the published one) are substituted, and `{DRAFT_KEY}` by nothing. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank.
         label:
           type: string
           description: |
@@ -1680,7 +1684,7 @@ components:
       required: [id, url, filename, mime, size, width, height, alt, createdAt]
       properties:
         id: { type: string, description: "12 lowercase letters and digits; a ULID for a media from before" }
-        url: { type: string, description: "Absolute: KOYA_BASE_URL + /media/{space}/{id}.{ext}" }
+        url: { type: string, description: "Absolute: KOYA_BASE_URL + /media/{space}/{id}.{ext}. It is served to anyone, with no key, whether or not a content using it is published, with `Cache-Control: public, max-age=31536000, immutable`." }
         filename: { type: string, description: The uploaded file's base name }
         mime: { type: string, enum: [image/png, image/jpeg, image/gif, image/webp] }
         size: { type: integer, description: "Bytes, as stored" }

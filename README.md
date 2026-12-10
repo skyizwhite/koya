@@ -89,7 +89,7 @@ KOYA_MANAGEMENT_KEY=koya_mgmt_…
 ### 3. Define your models
 
 ```sh
-npm install github:skyizwhite/koya-ts-sdk#v0.11.0
+npm install koya-ts-sdk
 ```
 
 ```ts
