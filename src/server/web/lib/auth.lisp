@@ -17,10 +17,10 @@
   (:import-from #:hsx #:hsx #:render-to-string)
   (:import-from #:koya-server/web/lib/toast #:~toast)
   (:export #:calling-space
-           #:*mw-admin-auth*
-           #:*mw-actions-auth*
-           #:*mw-pages-auth*
-           #:*mw-delivery-auth*
+           #:admin-auth-middleware
+           #:actions-auth-middleware
+           #:pages-auth-middleware
+           #:delivery-auth-middleware
            #:public-path
            #:local-path-p
            #:session-login
@@ -83,14 +83,14 @@
     (and (member (getf env :request-method) '(:post :put :patch :delete))
          (not (origin-allowed-p (gethash "origin" headers) (gethash "referer" headers) (gethash "host" headers))))))
 
-(defun same-origin-writes (reject)
+(defun same-origin-writes-middleware (reject)
   (lambda (app)
     (lambda (env)
       (if (cross-origin-write-p env)
           (funcall reject)
           (funcall app env)))))
 
-(defparameter *management-key*
+(defun admin-auth-middleware ()
   (lambda (app)
     (lambda (env)
       (let* ((key (bearer-token env))
@@ -106,8 +106,6 @@
               (t (let ((*actor* (let ((label (management-key-label key)))
                                   (if label (key-actor label) "unknown"))))
                    (funcall app env))))))))
-
-(defparameter *mw-admin-auth* *management-key*)
 
 (defun html-forbidden (message)
   (list 403 (list :content-type "text/html; charset=utf-8")
@@ -139,7 +137,7 @@
                 (character-decoding-error () nil))))
     (and path (public-path-p path))))
 
-(defparameter *page-requests-only*
+(defun page-requests-only-middleware ()
   (lambda (app)
     (lambda (env)
       (if (page-request-p env)
@@ -154,7 +152,7 @@
                                      "Log in in a new tab")
                                   ", then try again here."))))))
 
-(defparameter *action-session*
+(defun action-session-middleware ()
   (lambda (app)
     (lambda (env)
       (if (session-env-owner-p env)
@@ -162,7 +160,7 @@
           (list 401 (list :content-type "text/html; charset=utf-8")
                 (list (session-ended (login-location env))))))))
 
-(defparameter *action-actor*
+(defun action-actor-middleware ()
   (lambda (app)
     (lambda (env)
       (if (session-env-owner-p env)
@@ -170,13 +168,13 @@
             (funcall app env))
           (funcall app env)))))
 
-(defparameter *mw-actions-auth*
-  (mw-every *page-requests-only*
-            (mw-except #'public-request-p *action-session*)
-            (same-origin-writes (lambda () (html-forbidden "Cross-origin request rejected.")))
-            *action-actor*))
+(defun actions-auth-middleware ()
+  (mw-every (page-requests-only-middleware)
+            (mw-except #'public-request-p (action-session-middleware))
+            (same-origin-writes-middleware (lambda () (html-forbidden "Cross-origin request rejected.")))
+            (action-actor-middleware)))
 
-(defparameter *mw-delivery-auth*
+(defun delivery-auth-middleware ()
   (lambda (app)
     (lambda (env)
       (let* ((key (bearer-token env))
@@ -208,12 +206,12 @@
         (render-uri (make-uri :path "/login" :query `(("next" . ,next))))
         "/login")))
 
-(defparameter *page-session*
+(defun page-session-middleware ()
   (lambda (app)
     (lambda (env)
       (if (session-env-owner-p env)
           (funcall app env)
           (list 302 (list :location (page-login-location env)) '())))))
 
-(defparameter *mw-pages-auth*
-  (mw-except #'public-request-p *page-session*))
+(defun pages-auth-middleware ()
+  (mw-except #'public-request-p (page-session-middleware)))

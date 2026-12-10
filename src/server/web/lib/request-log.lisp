@@ -1,11 +1,11 @@
 (defpackage #:koya-server/web/lib/request-log
   (:use #:cl)
-  (:import-from #:lack-mw #:with-args #:*mw-accesslog* #:default-formatter)
+  (:import-from #:lack-mw #:accesslog-middleware #:default-formatter)
   (:import-from #:alexandria #:copy-hash-table)
   (:import-from #:koya-server/log #:log-info #:log-error)
   (:export #:log-unhandled
-           #:*mw-error-log*
-           #:*mw-access-log*))
+           #:error-log-middleware
+           #:access-log-middleware))
 (in-package #:koya-server/web/lib/request-log)
 
 (defparameter +frames-logged+ 40)
@@ -35,7 +35,7 @@
   (log-error :koya.http "~a ~a: ~a~%~{  ~a~%~}"
              (getf env :request-method) (request-path env) (condition-text condition) (frame-names)))
 
-(defparameter *mw-error-log*
+(defun error-log-middleware ()
   (lambda (app)
     (lambda (env)
       (handler-bind ((error (lambda (condition) (log-unhandled condition env))))
@@ -50,7 +50,7 @@
     (setf (getf env :headers) headers)
     env))
 
-(defparameter *mw-access-log*
-  (with-args *mw-accesslog*
-    :formatter (lambda (env response now) (default-formatter (without-queries env) response now))
-    :logger (lambda (line) (log-info :koya.access "~a" line))))
+(defun access-log-middleware ()
+  (accesslog-middleware
+   :formatter (lambda (env response now) (default-formatter (without-queries env) response now))
+   :logger (lambda (line) (log-info :koya.access "~a" line))))
