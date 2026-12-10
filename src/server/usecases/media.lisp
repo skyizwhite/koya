@@ -51,28 +51,46 @@
   (let ((mb (floor +max-upload-bytes+ (* 1024 1024))))
     (format nil "Images are limited to ~a MB each, and ~a MB per upload" mb mb)))
 
-(defun store-upload (space bytes &key filename (alt ""))
+(defun checked-image (bytes)
   (when (zerop (length bytes)) (fail 'rejected "The uploaded file is empty" :code "empty_file"))
   (when (> (length bytes) +max-upload-bytes+)
     (fail 'too-large (upload-limit-message)))
   (multiple-value-bind (mime width height) (sniff-image bytes)
     (unless mime (fail 'rejected "Only PNG, JPEG, GIF and WebP images are accepted" :code "unsupported_type"))
-    (let ((bytes (strip-metadata bytes mime)))
-      (loop :for id := (new-id)
-            :when (write-media-file space id mime bytes)
-              :do (let ((media nil))
-                    (unwind-protect
-                         (setf media (insert-media (make-media :id id :space space :filename (safe-filename filename)
-                                                               :mime mime :size (length bytes) :width width :height height
-                                                               :alt alt)))
-                      (unless media
-                        (handler-case (delete-media-file space id mime) (error () nil))))
-                    (when media (return media)))))))
+    (list (strip-metadata bytes mime) mime width height)))
+
+(defun store-image (space image &key filename alt)
+  (destructuring-bind (bytes mime width height) image
+    (loop :for id := (new-id)
+          :when (write-media-file space id mime bytes)
+            :do (let ((media nil))
+                  (unwind-protect
+                       (setf media (insert-media (make-media :id id :space space :filename (safe-filename filename)
+                                                             :mime mime :size (length bytes) :width width :height height
+                                                             :alt alt)))
+                    (unless media
+                      (handler-case (delete-media-file space id mime) (error () nil))))
+                  (when media (return media))))))
+
+(defun store-upload (space bytes &key filename (alt ""))
+  (store-image space (checked-image bytes) :filename filename :alt alt))
 
 (defun store-uploads (space files &key (alt ""))
   (when (> (reduce #'+ files :key (lambda (file) (length (first file)))) +max-upload-bytes+)
     (fail 'too-large (upload-limit-message)))
-  (mapcar (lambda (file) (store-upload space (first file) :filename (second file) :alt alt)) files))
+  (let ((images (mapcar (lambda (file) (checked-image (first file))) files))
+        (stored '())
+        (done nil))
+    (unwind-protect
+         (progn
+           (loop :for file :in files
+                 :for image :in images
+                 :do (push (store-image space image :filename (second file) :alt alt) stored))
+           (setf done t)
+           (reverse stored))
+      (unless done
+        (dolist (media stored)
+          (handler-case (remove-unused media 0) (error () nil)))))))
 
 (defun remove-unused (media references)
   (when (plusp references)
