@@ -7,9 +7,10 @@ it logs, its data, and upgrading it.
 
 The image is `ghcr.io/skyizwhite/koya` for `linux/amd64` and `linux/arm64`.
 `1` is the newest 1.x release, which an upgrade can follow without a change
-that breaks anything (see [compatibility.md](compatibility.md)); `X.Y.Z` and
-`X.Y` pin a release. `latest` is the newest release of any major version, and
-moves to 2.0.0 when there is one. `edge` follows `master`.
+that breaks anything (see [compatibility.md](compatibility.md)); `X.Y` follows
+that minor version's patch releases, and `X.Y.Z` pins one release. `latest` is
+the newest release of any major version, and moves to 2.0.0 when there is one.
+`edge` follows `master`.
 
 The server runs as the user `koya`, uid and gid 10001, not as root. A named
 volume on `/data` is made with that owner; a directory of yours mounted on
