@@ -1061,7 +1061,10 @@ components:
         contents' published data, even when the request carries a `draftKey`;
         an embedded content carries no draft key. Referenced contents that
         are missing or unpublished are dropped from a `many` field and `null` in a
-        single one.
+        single one. A path names at most 3 references, the custom fields and
+        repeaters on its way not counted, and an answer embeds at most 1000
+        contents, each counted as often as it is embedded and before `fields`
+        leaves any out; past either is `bad_query`.
     draftKey:
       name: draftKey
       in: query
@@ -1075,7 +1078,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
     BadQuery:
-      description: "`bad_query`: a malformed `filters`, an unknown field in `filters`/`orders`/`include`/`fields`, an unknown operator, an operator or an order a custom field, a field inside one or a repeater does not take, an order on a field that does not sort, a value that is not a number for a `number` field or not `true`/`false` for a `boolean` one, an `include` path with a segment that is not a reference (or, on the way to one, a custom field or a repeater), or a bad integer"
+      description: "`bad_query`: a malformed `filters`, an unknown field in `filters`/`orders`/`include`/`fields`, an unknown operator, an operator or an order a custom field, a field inside one or a repeater does not take, an order on a field that does not sort, a value that is not a number for a `number` field or not `true`/`false` for a `boolean` one, an `include` path with a segment that is not a reference (or, on the way to one, a custom field or a repeater), an `include` path naming more than 3 references or an answer embedding more than 1000 contents, or a bad integer"
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
