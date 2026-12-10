@@ -12,7 +12,7 @@ does not is a script injected into the admin UI. A `data-*` attribute needs
 only the HTML escaping every attribute gets.
 
 A form now posts to its own `action`, which Nagi's `$submit` reads
-(`adr/2026-12-09-a-form-posts-to-its-action-and-another-element-asks-in-its-own-markup.md`):
+(`adr/2026-12-10-a-form-posts-to-its-action-and-another-element-asks-in-its-own-markup.md`):
 the form's URL is a string the server writes that no code of koya's reads.
 
 Nagi reads the `data-*` of a scope's element as names of the scope, and those

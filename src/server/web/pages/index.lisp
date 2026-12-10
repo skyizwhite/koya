@@ -1,7 +1,8 @@
 (defpackage #:koya-server/web/pages/index
   (:use #:cl #:hsx)
+  (:import-from #:ningle #:context)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/http #:param #:integer-param #:set-response-status #:request-octets #:send-to)
+  (:import-from #:koya-server/web/lib/http #:param #:integer-param #:set-response-status #:uploaded-files #:send-to)
   (:import-from #:koya-server/web/lib/urls #:space-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout)
@@ -185,11 +186,6 @@
            (p :class "mt-1 text-xs text-muted" :n-bind-textcontent "status")))
        (p :class "px-4 pb-3 text-sm text-danger" :hidden t
           :n-bind-hidden "!error" :n-bind-textcontent "error")
-       (p :class "px-4 pb-3 text-sm" :hidden t :n-bind-hidden "!login"
-         (a :target "_blank" :rel "noopener" :class "font-semibold text-danger underline"
-            :n-bind-href "login"
-            "Log in in a new tab")
-         ", then import again.")
        (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
          (~dialog-close :dialog "import-space" "Cancel")
          (button :type "submit" :class "btn btn-primary" :n-bind-disabled "busy"
@@ -264,17 +260,25 @@
 
 (defaction start-import :post (params)
   (declare (ignore params))
-  (hsx (<> (begin-import))))
+  (setf (gethash "import" (context :session)) (begin-import))
+  (hsx (<>)))
 
 (defaction send-import-piece :post (params)
-  (let ((offset (integer-param params "offset")))
-    (handler-case
-        (hsx (<> (princ-to-string (continue-import (param params "id") offset
-                                                   (request-octets)))))
-      (koya-error (e) (action-refused e)))))
+  (let ((pieces (uploaded-files params "piece")))
+    (if (/= (length pieces) 1)
+        (action-refusal "Send one piece of the archive." 400)
+        (handler-case
+            (progn (continue-import (gethash "import" (context :session))
+                                    (integer-param params "offset")
+                                    (first (first pieces)))
+                   (hsx (<>)))
+          (koya-error (e) (action-refused e))))))
 
 (defaction end-import :post (params)
-  (send-to (import-archive (param params "id"))))
+  (declare (ignore params))
+  (let ((id (gethash "import" (context :session))))
+    (remhash "import" (context :session))
+    (send-to (import-archive id))))
 
 (defun @get (params)
   (declare (ignore params))

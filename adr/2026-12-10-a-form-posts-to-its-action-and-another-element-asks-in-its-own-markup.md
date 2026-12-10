@@ -1,6 +1,6 @@
 # A form posts to its action, and another element asks in its own markup
 
-*2026-12-09, restating a decision of 2026-12-08*
+*2026-12-10, restating a decision of 2026-12-09*
 
 ## Context
 
@@ -15,12 +15,14 @@ Nagi 0.10.0 sends a form with `$submit`, to its `action` with its `method`, as
 the browser would send it without Nagi. The address and the method are then
 written once, in the form's own attributes.
 
-This was decided on 2026-12-08, with the consequence that the same write was
-not sent again while it was in flight, which Nagi 0.10.0 did. Nagi 0.11.0 sends
-a request on every call, so that no longer holds; what keeps a write from being
-sent twice is decided apart
-(`adr/2026-12-09-a-button-that-writes-waits-for-its-answer.md`). The rest of
-the decision holds.
+This was decided on 2026-12-08, and restated on 2026-12-09 when Nagi 0.11.0
+sent a request on every call; what keeps a write from being sent twice is
+decided apart (`adr/2026-12-09-a-button-that-writes-waits-for-its-answer.md`).
+It had the consequence that what must wait for one answer before it sends the
+next, the import's pieces and the images of an upload, was sent by `koya.js`
+with a fetch of its own. Nagi 0.12.0's helpers return a promise that resolves
+once the request is over, so those are sent with them too. The rest of the
+decision holds.
 
 ## Decision
 
@@ -53,5 +55,5 @@ the decision holds.
   again since, and Log out says so with `n-on-fetchredirect`.
 - A page the browser brings back from its history asks again.
 - What must wait for one answer before it sends the next, the import's pieces
-  and the images of an upload, is sent by `koya.js` with a fetch of its own
-  (`adr/2026-11-27-the-admin-ui-sends-each-image-on-its-own.md`).
+  and the images of an upload, is sent by `koya.js` with Nagi's `$post`, which
+  it awaits (`adr/2026-12-10-the-admin-ui-sends-each-image-on-its-own.md`).

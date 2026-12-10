@@ -49,8 +49,7 @@
            #:set-response-status
            #:set-response-header
            #:send-to
-           #:replace-url
-           #:request-octets))
+           #:replace-url))
 (in-package #:koya-server/web/lib/http)
 
 (define-condition api-error (error)

@@ -9,6 +9,10 @@
 
   const unreachable = () => document.getElementById("toast-failed")?.content.textContent.trim() ?? "";
 
+  const succeeded = (answer) => answer.status >= 200 && answer.status < 300;
+
+  const reasonOf = (answer) => (answer.text === undefined ? unreachable() : textOf(answer.text));
+
   const drawToast = (templateId, message) => {
     const toast = document.getElementById("toast");
     const template = document.getElementById(templateId);
@@ -56,16 +60,6 @@
 
   koya.uploader = ({ action, limit: limitBytes, limitMessage, redraw, search }) => {
     const limit = Number(limitBytes);
-    const send = async (file) => {
-      const body = new FormData();
-      body.append("file", file);
-      try {
-        const response = await fetch(action, { method: "POST", body, headers: { "n-request": "true" } });
-        return { status: response.status, reason: textOf(await response.text()) };
-      } catch {
-        return { status: 0, reason: unreachable() };
-      }
-    };
     const refusedFile = (status) => status === 413 || status === 422;
     return {
       busy: false,
@@ -85,15 +79,17 @@
         let done = 0;
         const refused = [];
         let stopped = null;
+        let drawn = false;
         for (const [i, file] of files.entries()) {
           this.status = `Uploading ${file.name} (${i + 1} of ${files.length})`;
           if (file.size > limit) refused.push(`${file.name}: ${limitMessage}`);
           else {
-            const answer = await send(file);
-            if (answer.status >= 200 && answer.status < 300) done++;
-            else if (refusedFile(answer.status)) refused.push(`${file.name}: ${answer.reason}`);
+            const answer = await this.$post(action, { file });
+            if (succeeded(answer)) done++;
+            else if (refusedFile(answer.status)) refused.push(`${file.name}: ${reasonOf(answer)}`);
             else {
-              stopped = `The rest were not sent: ${answer.reason || `the upload was refused (${answer.status})`}`;
+              stopped = `The rest were not sent: ${reasonOf(answer) || `the upload was refused (${answer.status})`}`;
+              drawn = answer.swapped;
               break;
             }
           }
@@ -105,7 +101,7 @@
           const reasons = [...refused, ...(stopped ? [stopped] : [])];
           this.status = message;
           this.error = reasons.join("\n");
-          if (!this.$refs.dialog.open) drawToast("toast-failed", `${message} ${reasons.join(" ")}`);
+          if (!this.$refs.dialog.open && !drawn) drawToast("toast-failed", `${message} ${reasons.join(" ")}`);
         } else {
           this.$refs.dialog.close();
           drawToast("toast-done", `Uploaded ${done} file${done === 1 ? "" : "s"}.`);
@@ -469,17 +465,6 @@
 
   koya.importer = ({ begin, next, finish, pieceBytes: piece }) => {
     const pieceBytes = Number(piece);
-    const post = async (url, body) => {
-      const response = await fetch(url, {
-        method: "POST",
-        body,
-        headers: { "Content-Type": "application/octet-stream", "n-request": "true" },
-      });
-      const text = await response.text();
-      const redirect = response.headers.get("n-redirect");
-      if (!response.ok) throw Object.assign(new Error(textOf(text)), { answer: text, redirect });
-      return { text, redirect };
-    };
     const megabytes = (n) => `${(n / 1048576).toFixed(1)} MB`;
     return {
       busy: false,
@@ -487,43 +472,26 @@
       total: 0,
       status: "",
       error: "",
-      login: "",
       async start() {
         const file = this.$refs.file.files[0];
         if (!file || this.busy) return;
         this.error = "";
-        this.login = "";
         this.total = file.size;
         this.sent = 0;
         this.busy = true;
-        try {
-          const id = (await post(begin)).text.trim();
-          for (let offset = 0; offset < file.size; offset += pieceBytes) {
-            this.status = `Uploading ${megabytes(offset)} of ${megabytes(file.size)}`;
-            const url = `${next}?id=${encodeURIComponent(id)}&offset=${offset}`;
-            await post(url, file.slice(offset, offset + pieceBytes));
-            this.sent = Math.min(offset + pieceBytes, file.size);
-          }
+        let answer = await this.$post(begin);
+        for (let offset = 0; succeeded(answer) && offset < file.size; offset += pieceBytes) {
+          this.status = `Uploading ${megabytes(offset)} of ${megabytes(file.size)}`;
+          answer = await this.$post(next, { offset, piece: file.slice(offset, offset + pieceBytes) });
+          if (succeeded(answer)) this.sent = Math.min(offset + pieceBytes, file.size);
+        }
+        if (succeeded(answer)) {
           this.$refs.bar.removeAttribute("value");
           this.status = "Making the space. The server answers nothing else until it is done.";
-          const { redirect } = await post(`${finish}?id=${encodeURIComponent(id)}`);
-          if (redirect) window.location.assign(redirect);
-        } catch (e) {
-          if (e.redirect) {
-            window.location.assign(e.redirect);
-            return;
-          }
-          const answer = e.answer && new DOMParser().parseFromString(e.answer, "text/html");
-          const login = answer && answer.querySelector("#toast a[href]");
-          if (login) {
-            this.error = "The session has ended.";
-            this.login = login.getAttribute("href");
-            this.busy = false;
-            return;
-          }
-          this.error = e.message || "The import could not be sent.";
-          this.busy = false;
+          answer = await this.$post(finish);
         }
+        this.error = reasonOf(answer) || `The import was refused (${answer.status}).`;
+        this.busy = false;
       },
     };
   };
