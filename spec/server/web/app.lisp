@@ -522,7 +522,7 @@
     (ok (= smart-buffer:*default-disk-limit* +max-body-bytes+)
         "Woo holds no more of a body than the app would take")))
 
-(deftest an-empty-body-is-none-whatever-it-is-said-to-be
+(deftest an-empty-json-body-is-none
   (let ((empty (make-array 0 :element-type '(unsigned-byte 8))))
     (flet ((sent (method path &optional key)
              (request method path :body empty :content-type "application/json"
