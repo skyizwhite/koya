@@ -27,7 +27,7 @@
   (:import-from #:alexandria #:alist-hash-table)
   (:import-from #:babel #:string-to-octets)
   (:import-from #:flexi-streams #:make-in-memory-input-stream)
-  (:import-from #:koya-server/web/lib/middlewares #:+max-body-bytes+))
+  (:import-from #:koya-server/web/lib/middlewares #:+max-body-bytes+ #:+max-public-body-bytes+))
 (in-package #:koya-spec/server/web/app)
 
 (setup (setup-pages) (log-in))
@@ -522,6 +522,42 @@
     (ok (= smart-buffer:*default-disk-limit* +max-body-bytes+)
         "Woo holds no more of a body than the app would take")))
 
+(deftest a-body-anyone-can-send-is-small
+  (flet ((form-of (bytes)
+           (string-to-octets (format nil "secret=~a" (make-string (- bytes 7) :initial-element #\a))))
+         (delivery-get (octets)
+           (request :get "/api/v1/website/lists/blog" :body octets :content-type "application/x-www-form-urlencoded"
+                    :headers `(("authorization" . ,(format nil "Bearer ~a" (create-delivery-key "website")))))))
+    (let ((*cookie* nil))
+      (multiple-value-bind (status body)
+          (call-action :post (koya-server/web/pages/login:log-in) :body (form-of (1+ +max-public-body-bytes+))
+                       :content-type "application/x-www-form-urlencoded")
+        (ok (= status 413) "the log-in action takes no more than 64 KB from one who has not logged in")
+        (ok (search "Request body is limited to 64 KB" body)))
+      (ok (= 401 (call-action :post (koya-server/web/pages/login:log-in) :body (form-of +max-public-body-bytes+)
+                              :content-type "application/x-www-form-urlencoded"))
+          "and goes on with 64 KB")
+      (ok (= 413 (call-action :post (add-space) :body (form-of (1+ +max-public-body-bytes+))
+                              :content-type "application/x-www-form-urlencoded"))
+          "nor does any other action")
+      (ok (= 413 (request :post "/s/website" :body (form-of (1+ +max-public-body-bytes+))
+                          :content-type "application/x-www-form-urlencoded"))
+          "nor a page")
+      (let ((broken (string-to-octets "{\"a\":")))
+        (ok (= 401 (call-action :post (add-space) :body broken :content-type "application/json"))
+            "an action that needs the session does not read the body of a request without one")
+        (ok (string= "/login?next=%2Fs%2Fwebsite"
+                     (location (nth-value 2 (request :get "/s/website" :body broken :content-type "application/json"))))
+            "nor does a page")))
+    (ok (/= 413 (call-action :post (add-space) :body (form-of (* 1024 1024))
+                             :content-type "application/x-www-form-urlencoded"))
+        "the owner sends more")
+    (multiple-value-bind (status body) (delivery-get (form-of (1+ +max-public-body-bytes+)))
+      (ok (= status 413) "the delivery API, whose key a browser may hold, takes no more than 64 KB either")
+      (ok (search "\"too_large\"" body))
+      (ok (search "Request body is limited to 64 KB" body)))
+    (ok (= 200 (delivery-get (form-of +max-public-body-bytes+))) "and goes on with 64 KB")))
+
 (deftest a-body-the-admin-ui-cannot-read-is-a-400
   (let ((broken-json (string-to-octets "{\"a\":"))
         (long-boundary (make-string 71 :initial-element #\x)))
@@ -544,7 +580,7 @@
           "while a body that can be read goes on to the action"))))
 
 (deftest json-nested-past-the-parsers-limit-is-a-400
-  (let ((deep (string-to-octets (make-string 200000 :initial-element #\[)))
+  (let ((deep (string-to-octets (make-string 10000 :initial-element #\[)))
         (delivery `(("authorization" . ,(format nil "Bearer ~a" (create-delivery-key "website")))))
         (management `(("authorization" . ,(format nil "Bearer ~a" (create-management-key "website"))))))
     (let ((*cookie* nil))

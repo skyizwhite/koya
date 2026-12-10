@@ -26,7 +26,8 @@
            #:session-login
            #:session-id
            #:session-logout
-           #:session-owner-p))
+           #:session-owner-p
+           #:session-env-owner-p))
 (in-package #:koya-server/web/lib/auth)
 
 (defun bearer-token (env)
