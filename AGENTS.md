@@ -133,7 +133,7 @@ same questions in the same place:
    licence of any of koya's files, says so here.
 2. `## Upgrading`, always, with these three, each said even when the answer
    is none:
-   - the image: "Pull `ghcr.io/skyizwhite/koya:X.Y.Z` (or `latest`).";
+   - the image: "Pull `ghcr.io/skyizwhite/koya:X.Y.Z` (or `X`).";
    - the migrations, each by number with what it does to existing data, or
      "There is no migration.";
    - a site: whether its schema, its queries or its SDK have to change, naming

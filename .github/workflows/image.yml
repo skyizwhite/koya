@@ -1,6 +1,6 @@
 name: Image
 
-# ghcr.io/skyizwhite/koya: a v* tag publishes X.Y.Z, X.Y and latest; master
+# ghcr.io/skyizwhite/koya: a v* tag publishes X.Y.Z, X.Y, X and latest; master
 # publishes edge. CI calls this once the test suite has passed on the same
 # commit. Each architecture is built on its own runner rather than under
 # emulation, and is started and asked for /health before anything is pushed.
@@ -105,6 +105,7 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+            type=semver,pattern={{major}}
             type=raw,value=edge,enable={{is_default_branch}}
           flavor: |
             latest=auto

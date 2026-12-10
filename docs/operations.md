@@ -5,8 +5,12 @@ it logs, its data, and upgrading it.
 
 ## The image
 
-The image is `ghcr.io/skyizwhite/koya` for `linux/amd64` and `linux/arm64`:
-`latest` and `X.Y.Z` / `X.Y` are releases, `edge` follows `master`.
+The image is `ghcr.io/skyizwhite/koya` for `linux/amd64` and `linux/arm64`.
+`1` is the newest 1.x release, which an upgrade can follow without a change
+that breaks anything (see [compatibility.md](compatibility.md)); `X.Y` follows
+that minor version's patch releases, and `X.Y.Z` pins one release. `latest` is
+the newest release of any major version, and moves to 2.0.0 when there is one.
+`edge` follows `master`.
 
 The server runs as the user `koya`, uid and gid 10001, not as root. A named
 volume on `/data` is made with that owner; a directory of yours mounted on
@@ -68,7 +72,7 @@ is finished by running it again:
 ```sh
 docker stop koya
 docker run --rm -v koya-data:/data -v /srv/koya-backups:/backups \
-  ghcr.io/skyizwhite/koya:latest restore /backups/2026-12-04
+  ghcr.io/skyizwhite/koya:1 restore /backups/2026-12-04
 docker start koya
 ```
 
@@ -93,7 +97,7 @@ from one, give it to uid 10001 once, before starting the new image:
 
 ```sh
 docker run --rm --user root --entrypoint chown -v koya-data:/data \
-  ghcr.io/skyizwhite/koya:latest -R 10001:10001 /data
+  ghcr.io/skyizwhite/koya:1 -R 10001:10001 /data
 ```
 
 To go back, restore a [backup](#data-and-backups) taken before with
