@@ -2,14 +2,23 @@
   (:use #:cl #:hsx)
   (:import-from #:koya-core/schema
                 #:field-name #:field-type #:field-option #:field-required-p #:field-many-p
-                #:field-row-kinds #:custom-field-name)
+                #:field-row-kinds #:custom-field-name #:model-name)
   (:import-from #:koya-core/data #:array-p #:blank-p)
   (:import-from #:koya-server/web/lib/forms #:field-param-name #:value->string)
   (:import-from #:koya-server/domain/media #:media-filename #:media-alt)
+  (:import-from #:koya-server/domain/content #:content-label #:content-published-p)
   (:import-from #:koya-server/web/lib/presenters #:media-url)
+  (:import-from #:koya-server/web/lib/http #:param #:form-list)
+  (:import-from #:koya-server/web/lib/urls #:editor-url)
+  (:import-from #:koya-server/web/lib/target #:target-model)
   (:import-from #:koya-server/usecases/settings #:display-timezone-name)
+  (:import-from #:koya-server/usecases/spaces #:find-space)
+  (:import-from #:koya-server/usecases/held #:read-media #:read-contents)
   (:import-from #:koya-server/web/ui/icon #:~icon)
-  (:export #:~field-input #:~custom-input #:~repeater-input #:~reference-card))
+  (:import-from #:koya-server/web/ui/toast #:action-refusal)
+  (:import-from #:ningle-actions #:defaction)
+  (:export #:~field-input #:~custom-input #:~repeater-input #:reference-entries
+           #:reference-cards #:media-entries))
 (in-package #:koya-server/web/ui/content/field-input)
 
 (defun present-p (value) (and value (not (eq value :null))))
@@ -21,9 +30,22 @@
           (equal option value))
       nil))
 
-(defcomp ~reference-card (&key name id label href many)
+(defun reference-entries (space model ids contents)
+  (loop :for id :in ids
+        :for content := (and model (gethash id contents))
+        :collect (cond ((null content)
+                        (list :id id :label (format nil "~a (missing)" id)))
+                       ((content-published-p content)
+                        (list :id id :label (content-label content model)
+                              :href (editor-url space model id)))
+                       (t
+                        (list :id id :label (format nil "~a (not published)" (content-label content model))
+                              :href (editor-url space model id))))))
+
+(defcomp ~reference-card (&key name id label href many fresh)
   (hsx
    (li :class "flex w-fit max-w-full items-center gap-2 rounded-md border border-line bg-panel px-3 py-2"
+       :n-on-init (and fresh "koya.rowAdded($el)")
      (when many
        (hsx (span :class "cursor-move select-none text-muted" :aria-hidden "true" :n-on-pointerdown "koya.grab($refs.list, $el)" "⠿")))
      (if href
@@ -38,20 +60,44 @@
        (~icon :name :close))
      (input :type "hidden" :name name :value id))))
 
-(defcomp ~reference-control (&key field name references)
-  (let ((many (field-many-p field)))
+(defcomp ~reference-cards (&key name many references fresh)
+  (hsx
+   (<> (loop :for reference :in references :collect
+         (hsx (~reference-card :name name :many many :fresh fresh
+                               :id (getf reference :id) :label (getf reference :label)
+                               :href (getf reference :href)))))))
+
+(defcomp ~reference-control (&key space field name references)
+  (let ((many (field-many-p field))
+        (target (field-option field :model)))
     (hsx
-     (div :class "space-y-2"
-          :n-scope (if many "koya.references({ model }, true)" "koya.references({ model }, false)")
-          :data-model (field-option field :model)
+     (div :class "space-y-2" :n-scope t
        (ul :id name :class "space-y-2 empty:hidden" :n-ref "list"
            :n-on-init (and many "koya.sortable($el)")
-         (loop :for reference :in references :collect
-           (hsx (~reference-card :name name :many many
-                                 :id (getf reference :id) :label (getf reference :label)
-                                 :href (getf reference :href)))))
-       (button :type "button" :class "btn" :n-on-click "choose()"
+         (~reference-cards :name name :many many :references references))
+       (button :type "button" :class "btn"
+               :data-action (reference-cards :space space :model target :name name :many (if many "true" "false"))
+               :data-model target
+               :n-on-click (if many
+                               "koya.pickReferences($refs.list, $el, { model }, true)"
+                               "koya.pickReferences($refs.list, $el, { model }, false)")
+               :n-on-picked "$get(action, { id: e.detail })"
+               :n-bind-disabled "$fetching"
          (~icon :name :plus) (if many "Add" "Select"))))))
+
+(defaction reference-cards :get (params)
+  (let ((model (target-model params))
+        (name (param params "name"))
+        (many (equal (param params "many") "true")))
+    (cond ((null model) (action-refusal "Unknown model." 404))
+          ((null name) (action-refusal "No field to add to." 400))
+          (t (let* ((space (param params "space"))
+                    (picked (form-list params "id"))
+                    (ids (if many picked (and picked (list (first picked))))))
+               (hsx (ul :id name :n-swap (if many "append" "inner")
+                      (~reference-cards :name name :many many :fresh t
+                                        :references (reference-entries space model ids
+                                                                       (read-contents space (model-name model) ids))))))))))
 
 (defcomp ~media-control (&key name value media)
   (let ((url (if media (media-url media :absolute nil) ""))
@@ -77,19 +123,15 @@
                    :n-on-click "clear()" :n-bind-hidden "!media.id"
              (~icon :name :close) "Clear")))))))
 
-(defcomp ~media-entry (&key name id media)
+(defcomp ~media-entry (&key name id media fresh)
   (let ((url (if media (media-url media :absolute nil) ""))
         (alt (if media (media-alt media) ""))
-        (label (cond (media (media-filename media)) (id (format nil "~a (missing)" id)) (t ""))))
+        (label (if media (media-filename media) (format nil "~a (missing)" id))))
     (hsx
-     (li :class "w-28 space-y-1"
-         :n-scope "{ media: { id, url, alt, name } }"
-         :data-id (or id "") :data-url url :data-alt alt :data-name label
-       (img :src url :alt alt :n-bind-src "media.url" :n-bind-alt "media.alt"
-            :draggable "false" :n-on-pointerdown "koya.grab($refs.list, $el)"
+     (li :class "w-28 space-y-1" :n-on-init (and fresh "koya.rowAdded($el)")
+       (img :src url :alt alt :draggable "false" :n-on-pointerdown "koya.grab($refs.list, $el)"
             :class "h-28 w-28 cursor-move rounded-md border border-line bg-panel object-contain")
-       (div :class "truncate text-xs text-muted" :title label :n-bind-title "media.name" :n-bind-textcontent "media.name"
-         label)
+       (div :class "truncate text-xs text-muted" :title label label)
        (div :class "flex gap-1"
          (button :type "button" :class "btn btn-icon py-1" :aria-label "Move image left" :n-on-click "koya.moveRow($refs.list, $el, -1)"
            (~icon :name :prev))
@@ -97,17 +139,31 @@
            (~icon :name :next))
          (button :type "button" :class "btn btn-icon py-1" :aria-label "Remove image" :n-on-click "koya.removeRow($refs.list, $el)"
            (~icon :name :close)))
-       (input :type "hidden" :name name :value (or id "") :n-bind-value "media.id")))))
+       (input :type "hidden" :name name :value id)))))
 
-(defcomp ~media-list-control (&key name entries)
+(defcomp ~media-list-control (&key space name entries)
   (hsx
-   (div :class "space-y-2" :n-scope "koya.mediaList()"
+   (div :class "space-y-2" :n-scope t
      (ul :id name :class "flex flex-wrap gap-3 empty:hidden" :n-ref "list"
          :n-on-init "koya.sortable($el, 'x')"
        (loop :for (id . media) :in entries :collect (hsx (~media-entry :name name :id id :media media))))
-     (template :n-ref "template" (~media-entry :name name))
-     (button :type "button" :class "btn" :n-on-click "add()"
+     (button :type "button" :class "btn"
+             :data-action (media-entries :space space :name name)
+             :n-on-click "koya.pickMedia($refs.list, $el)"
+             :n-on-picked "$get(action, { id: e.detail })"
+             :n-bind-disabled "$fetching"
        (~icon :name :media) "Add"))))
+
+(defaction media-entries :get (params)
+  (let ((space (param params "space"))
+        (name (param params "name")))
+    (cond ((not (and space (find-space space))) (action-refusal "Unknown space." 404))
+          ((null name) (action-refusal "No field to add to." 400))
+          (t (let* ((ids (form-list params "id"))
+                    (media (read-media space ids)))
+               (hsx (ul :id name :n-swap "append"
+                      (loop :for id :in ids :collect
+                        (hsx (~media-entry :name name :id id :media (gethash id media) :fresh t))))))))))
 
 (defcomp ~field-error (&key field parent error)
   (hsx (p :id (format nil "~a-error" (field-param-name field parent)) :class "text-xs text-danger" :hidden (null error) error)))
@@ -182,7 +238,7 @@
       (hsx (div :role "group" :aria-labelledby label children))
       (hsx (<> children))))
 
-(defcomp ~field-input (&key field parent value error references media)
+(defcomp ~field-input (&key space field parent value error references media)
   (let* ((name (field-param-name field parent))
          (id name)
          (label-id (format nil "~a-label" name))
@@ -231,10 +287,10 @@
                                      :checked (selected-p value option))
                               option)))))))
            (:reference
-            (hsx (~reference-control :field field :name name :references references)))
+            (hsx (~reference-control :space space :field field :name name :references references)))
            (:media
             (if (field-many-p field)
-                (hsx (~media-list-control :name name
+                (hsx (~media-list-control :space space :name name
                                           :entries (and (present-p value) (array-p value)
                                                         (map 'list (lambda (id) (cons id (cdr (assoc id media :test #'equal)))) value))))
                 (hsx (~media-control :name name :value (and (present-p value) (stringp value) value) :media media))))

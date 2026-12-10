@@ -217,26 +217,26 @@
     };
   }
 
-  koya.references = ({ model }, many) => ({
-    choose() {
-      const list = this.$refs.list;
-      openPicker("reference-picker", {
-        many,
-        held: many ? Array.from(list.querySelectorAll("input"), (input) => input.value) : [],
-        query: { model, many },
-        onpick: (picked) => {
-          const cards = many ? picked : [picked];
-          if (!cards.length) return;
-          for (const card of cards) card.querySelector("input").name = list.id;
-          if (!many) for (const card of list.children) nagi.destroy(card);
-          if (many) list.append(...cards);
-          else list.replaceChildren(...cards);
-          for (const card of cards) nagi.init(card);
-          changed(list);
-        },
-      });
-    },
-  });
+  const heldIn = (list) => Array.from(list.querySelectorAll("input"), (input) => input.value);
+
+  const picked = (button, ids) => {
+    if (ids.length) button.dispatchEvent(new CustomEvent("picked", { detail: ids }));
+  };
+
+  koya.pickReferences = (list, button, { model }, many) =>
+    openPicker("reference-picker", {
+      many,
+      held: many ? heldIn(list) : [],
+      query: { model },
+      onpick: (chosen) => picked(button, many ? chosen : [chosen.id]),
+    });
+
+  koya.pickMedia = (list, button) =>
+    openPicker("media-picker", {
+      many: true,
+      held: heldIn(list),
+      onpick: (ids) => picked(button, ids),
+    });
 
   koya.customField = (on) => ({
     on,
@@ -324,74 +324,37 @@
     });
   };
 
-  const picker = (dialog, action, itemOf) => {
-    const items = new Map();
-    return {
-      onpick: null,
-      many: false,
-      held: [],
-      chosen: [],
-      open(detail) {
-        this.many = Boolean(detail.many);
-        this.onpick = detail.onpick;
-        this.held = detail.held ?? [];
-        this.chosen = [];
-        items.clear();
-        this.$get(action, detail.query ?? {});
-        dialog.showModal();
-      },
-      has(id) {
-        return this.chosen.includes(id);
-      },
-      taken(id) {
-        return this.held.includes(id);
-      },
-      pick(item) {
-        const id = item.id;
-        if (this.many) {
-          if (this.has(id)) {
-            this.chosen = this.chosen.filter((chosen) => chosen !== id);
-            items.delete(id);
-          } else {
-            items.set(id, itemOf(item));
-            this.chosen = [...this.chosen, id];
-          }
-          return;
-        }
-        dialog.close();
-        this.onpick?.(itemOf(item));
-      },
-      done() {
-        dialog.close();
-        this.onpick?.(this.chosen.map((id) => items.get(id)));
-      },
-    };
-  };
-
-  koya.mediaPicker = (dialog, { action }) => picker(dialog, action, (item) => item);
-
-  koya.referencePicker = (dialog, { action }) =>
-    picker(dialog, action, ({ card }) => card.content.firstElementChild.cloneNode(true));
-
-  const addMedia = (list, template, item) => {
-    const entry = template.content.firstElementChild.cloneNode(true);
-    list.append(entry);
-    nagi.init(entry);
-    const { id, url, alt, name } = item;
-    nagi.scope(entry).media = { id, url, alt, name };
-  };
-
-  koya.mediaList = () => ({
-    add() {
-      const { list, template } = this.$refs;
-      openPicker("media-picker", {
-        many: true,
-        held: Array.from(list.querySelectorAll("input"), (input) => input.value),
-        onpick: (items) => {
-          for (const item of items) addMedia(list, template, item);
-          if (items.length) changed(list);
-        },
-      });
+  koya.picker = (dialog, { action }) => ({
+    onpick: null,
+    many: false,
+    held: [],
+    chosen: [],
+    open(detail) {
+      this.many = Boolean(detail.many);
+      this.onpick = detail.onpick;
+      this.held = detail.held ?? [];
+      this.chosen = [];
+      this.$get(action, detail.query ?? {});
+      dialog.showModal();
+    },
+    has(id) {
+      return this.chosen.includes(id);
+    },
+    taken(id) {
+      return this.held.includes(id);
+    },
+    pick(item) {
+      const id = item.id;
+      if (this.many) {
+        this.chosen = this.has(id) ? this.chosen.filter((chosen) => chosen !== id) : [...this.chosen, id];
+        return;
+      }
+      dialog.close();
+      this.onpick?.(item);
+    },
+    done() {
+      dialog.close();
+      this.onpick?.(this.chosen);
     },
   });
 

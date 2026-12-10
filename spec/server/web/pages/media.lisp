@@ -129,7 +129,7 @@
         (ok (search "${chosen.length} selected" body) "the picker counts what is selected")
         (ok (search "<dialog id=\"media-picker\" closedby=\"any\"" body)
             "the picker closes on Escape or a click outside it, as every dialog does")
-        (ok (search (format nil "n-scope=\"koya.mediaPicker($el, { action })\" data-action=\"~a\"" (escaped (media-picker :space "website"))) body)
+        (ok (search (format nil "n-scope=\"koya.picker($el, { action })\" data-action=\"~a\"" (escaped (media-picker :space "website"))) body)
             "and the picker who opened it")
         (ok (search (format nil "data-action=\"~a\" n-on-openpicker=\"open(e.detail)\">" (escaped (media-picker :space "website"))) body)
             "the picker opens itself, from whichever control asks")

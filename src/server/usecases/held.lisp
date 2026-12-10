@@ -8,6 +8,8 @@
   (:import-from #:koya-server/usecases/ports/media #:find-media-by-ids)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
   (:export #:read-held
+           #:read-media
+           #:read-contents
            #:read-referenced
            #:usable-id-p
            #:held-names
@@ -31,15 +33,21 @@
                          object)))
     (values media references)))
 
+(defun read-media (space ids)
+  (if ids (find-media-by-ids space ids) (make-hash-table :test 'equal)))
+
+(defun read-contents (space target ids)
+  (if ids (find-contents-by-ids space target ids) (make-hash-table :test 'equal)))
+
 (defun read-referenced (space references)
   (let ((contents (make-hash-table :test 'equal)))
-    (maphash (lambda (target ids) (setf (gethash target contents) (find-contents-by-ids space target ids)))
+    (maphash (lambda (target ids) (setf (gethash target contents) (read-contents space target ids)))
              references)
     contents))
 
 (defun read-held (space model datas &key (fields (model-fields model)))
   (multiple-value-bind (media references) (held-in fields datas)
-    (values (if media (find-media-by-ids space media) (make-hash-table :test 'equal))
+    (values (read-media space media)
             (read-referenced space references))))
 
 (defun held-names (space model datas &key (fields (model-fields model)))
