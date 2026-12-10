@@ -12,13 +12,13 @@ each reference field. The reference cards, picked from a picker that pages
 through the contents, cannot be drawn ahead at all.
 
 It was decided on 2026-11-21 that the server drew an entry in a `<template>`,
-which the field held for its own entries or each item of a picker carried
-with it, and that `koya.js` cloned it, set it up with Nagi and filled in the
-values of what was picked. Nagi expects an element to be made by an answer of
-the server, as the rest of what a field holds is; these entries needed code in
+which the field held for its own entries or each item of a picker carried with
+it, and that `koya.js` cloned it, set it up with Nagi and filled in the values
+of what was picked. Nagi expects an element to be made by an answer of the
+server, as the rest of what a field holds is; these entries needed code in
 `koya.js` that cloned, set up and filled an entry, a scope on each media entry
-to hold its values, and a card in every item of the reference picker. What the template saved was one request for
-each pick, of a few ids.
+to hold its values, and a card in every item of the reference picker. What the
+template saved was one request for each pick, of a few ids.
 
 ## Decision
 
