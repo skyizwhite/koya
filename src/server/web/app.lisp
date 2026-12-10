@@ -21,7 +21,7 @@
                 #:temporary-file-middleware #:max-body-middleware #:session-cookie-renewal-middleware
                 #:plain-printing-middleware #:default-cache-control-middleware #:nosniff-middleware
                 #:headers-middleware #:delivery-cors-middleware #:+max-body-bytes+
-                #:readable-body-middleware #:empty-body-middleware #:public-body-middleware #:make-cookie-header-state)
+                #:readable-body-middleware #:public-body-middleware #:make-cookie-header-state)
   (:import-from #:smart-buffer)
   (:import-from #:koya-server/usecases/auth #:make-session-store #:+session-seconds+)
   (:import-from #:koya-server/web/lib/auth
@@ -114,7 +114,6 @@
      (recovery-middleware :dev-mode (dev-mode-p) :logger nil)
      (error-log-middleware)
      (max-body-middleware)
-     (empty-body-middleware)
      (mount-middleware "/assets" (make-instance 'lack-app-file :root #p"assets/"))
      (mount-middleware "/media" #'media-app)
      (mount-middleware "/api" (delivery-api-app))

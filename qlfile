@@ -9,7 +9,7 @@ ql clack
 ql dexador
 ql fast-http
 git hsx https://github.com/skyizwhite/hsx.git
-git http-body https://github.com/skyizwhite/http-body.git :ref 04bac72a6ce972f246b3fff65accc5f100adf853
+git http-body https://github.com/skyizwhite/http-body.git :ref 30fe9ebe96fa43a393378eff86e1b5bccdf14950
 ql ironclad
 ql jzon
 ql lack

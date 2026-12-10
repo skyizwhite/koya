@@ -15,7 +15,6 @@
            #:max-body-middleware
            #:public-body-middleware
            #:readable-body-middleware
-           #:empty-body-middleware
            #:session-cookie-renewal-middleware
            #:plain-printing-middleware
            #:make-cookie-header-state
@@ -107,13 +106,6 @@
             (error () nil))
           (funcall app env)
           (unreadable-body-response env)))))
-
-(defun empty-body-middleware ()
-  (lambda (app)
-    (lambda (env)
-      (funcall app (if (and (eql (getf env :content-length) 0) (getf env :content-type))
-                       (list* :content-type nil env)
-                       env)))))
 
 (defparameter +temporary-file-header+ :x-koya-temporary-file)
 
