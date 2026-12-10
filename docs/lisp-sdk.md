@@ -38,11 +38,10 @@ koya is not in Quicklisp; depend on the repository with qlot. In the site's
 `qlfile`:
 
 ```
-git koya https://github.com/skyizwhite/koya.git :tag v1.0.0
+git koya https://github.com/skyizwhite/koya.git
 ```
 
-then `qlot install`. To move to a later release, change the tag and run
-`qlot update koya`. Add
+then `qlot install` (and `qlot update koya` to pick up later changes). Add
 `koya-sdk` to the site's `.asd` `:depends-on`, and `(ql:quickload :koya-sdk)` in
 the REPL.
 
