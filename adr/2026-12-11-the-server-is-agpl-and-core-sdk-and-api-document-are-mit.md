@@ -41,7 +41,8 @@ not reach.
 ## Consequences
 
 - Versions released before 2026-09-23 stay available under MIT, and
-  `docs/openapi.yaml` of every earlier release stays under the AGPL as released.
+  `docs/openapi.yaml` of each release from then until this decision stays under
+  the AGPL as released.
 - Outside contributions come under the licence of the part they touch.
 - Moving a file across the line is a licensing change as well as a code change.
   A file moved into `src/server/` becomes AGPL, and code the core, the SDK or the
