@@ -26,5 +26,5 @@ take an id it did not make.
 
 ## Consequences
 
-- The import dialog sends with Nagi's `$post` and draws nothing but the field.
+- The import dialog sends with Nagi's `$post`, as the rest of the admin UI does.
 - An import is the dialog's that began it, whatever else the session does.
