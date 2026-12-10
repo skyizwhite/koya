@@ -48,12 +48,12 @@
                                             (and more (member (field-type f) '(:custom :repeater))))))
                                  fields)
           :for reached :from 1
+          :for named := (format nil "~{~a~^.~}" (subseq path 0 reached))
           :unless field
-            :do (bad-query "include: ~s is not a reference field" (format nil "~{~a~^.~}" (subseq path 0 reached)))
+            :do (bad-query "include: ~s is not a reference field" named)
           :count (eq (field-type field) :reference) :into levels
           :when (> levels +max-include-levels+)
-            :do (bad-query "include: ~s embeds more than ~a levels" (format nil "~{~a~^.~}" (subseq path 0 reached))
-                            +max-include-levels+))))
+            :do (bad-query "include: ~s embeds more than ~a levels" named +max-include-levels+))))
 
 (defun check-fields (model fields)
   (dolist (name fields)
