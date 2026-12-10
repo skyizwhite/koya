@@ -46,7 +46,7 @@ docker run -d --name koya --restart unless-stopped \
   -v koya-data:/data \
   -e KOYA_SECRET=<your secret> \
   -e KOYA_BASE_URL=http://localhost:3100 \
-  ghcr.io/skyizwhite/koya:latest
+  ghcr.io/skyizwhite/koya:1
 ```
 
 or, next to your site in a compose file, with `KOYA_SECRET=<your secret>` in the
@@ -55,7 +55,7 @@ or, next to your site in a compose file, with `KOYA_SECRET=<your secret>` in the
 ```yaml
 services:
   koya:
-    image: ghcr.io/skyizwhite/koya:latest
+    image: ghcr.io/skyizwhite/koya:1
     restart: unless-stopped
     ports: ["3100:3100"]
     volumes: ["koya-data:/data"]
