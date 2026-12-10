@@ -212,3 +212,5 @@ in [docs/webhooks.md](docs/webhooks.md).
   by the AGPL: [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk), and the
   SDK files of this repository listed in
   [docs/lisp-sdk.md](docs/lisp-sdk.md#license) ([LICENSE-MIT](LICENSE-MIT)).
+- **[docs/openapi.yaml](docs/openapi.yaml)** is under the MIT License too, so a
+  client generated from it, such as koya-ts-sdk, can be.
