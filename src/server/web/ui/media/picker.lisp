@@ -66,5 +66,5 @@
         (unknown-space))))
 
 (defcomp ~media-picker-dialog (&key space)
-  (hsx (~picker-dialog :id "media-picker" :class "max-w-3xl" :title "Media" :scope "koya.mediaPicker($el, { action })"
+  (hsx (~picker-dialog :id "media-picker" :class "max-w-3xl" :title "Media"
                        :url (media-picker :space space) :add-label "Add")))

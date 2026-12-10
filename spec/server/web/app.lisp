@@ -111,7 +111,7 @@
   (list "/" "/settings" "/s/website" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
         "/s/website/keys" "/s/website/media" "/s/website/webhooks" "/s/website/deploys" "/login"
         (media-picker :space "website")
-        (reference-picker :space "website" :model "blog" :many "false")))
+        (reference-picker :space "website" :model "blog")))
 
 (defun page-body (path)
   (let ((*cookie* (if (string= path "/login") nil *cookie*)))

@@ -36,7 +36,8 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast
                 #:set-toast #:~toast #:action-refusal #:action-refused)
-  (:import-from #:koya-server/web/ui/content/field-input #:~field-input #:~field-error #:~custom-input #:~repeater-input)
+  (:import-from #:koya-server/web/ui/content/field-input
+                #:~field-input #:~field-error #:~custom-input #:~repeater-input #:reference-entries)
   (:import-from #:koya-server/usecases/revisions #:restore-data #:find-revision)
   (:import-from #:koya-server/web/ui/media/picker #:~media-picker-dialog)
   (:import-from #:koya-server/web/ui/content/reference-picker #:~reference-picker-dialog)
@@ -55,19 +56,10 @@
   (when (eq (field-type field) :reference)
     (let ((ids (held-ids value (field-many-p field))))
       (when ids
-        (let* ((target (field-option field :model))
-               (model (find-model (choices-space choices) target))
-               (found (gethash target (choices-contents choices))))
-          (loop :for id :in ids
-                :for content := (and model found (gethash id found))
-                :collect (cond ((null content)
-                                (list :id id :label (format nil "~a (missing)" id)))
-                               ((content-published-p content)
-                                (list :id id :label (content-label content model)
-                                      :href (editor-url (choices-space choices) model id)))
-                               (t
-                                (list :id id :label (format nil "~a (not published)" (content-label content model))
-                                      :href (editor-url (choices-space choices) model id))))))))))
+        (let ((target (field-option field :model))
+              (space (choices-space choices)))
+          (reference-entries space (find-model space target) ids
+                             (or (gethash target (choices-contents choices)) (make-hash-table :test 'equal))))))))
 
 (defun media-for (choices field value)
   (when (eq (field-type field) :media)
@@ -114,7 +106,7 @@
            (let ((inner-value (if (consp row)
                                   (field-value row inner)
                                   (and (eq (field-type inner) :boolean) (field-option inner :default) t))))
-             (hsx (~field-input :field inner :parent prefix :value inner-value
+             (hsx (~field-input :space (choices-space choices) :field inner :parent prefix :value inner-value
                                 :references (references-for choices inner inner-value)
                                 :media (media-for choices inner inner-value)
                                 :error (and index (field-error errors (row-path field index inner))))))))))))
@@ -138,12 +130,12 @@
                  (let ((inner-value (if (and found (listp value))
                                         (field-value value inner)
                                         (and (eq (field-type inner) :boolean) (field-option inner :default) t))))
-                   (hsx (~field-input :field inner :parent field :value inner-value
+                   (hsx (~field-input :space space :field inner :parent field :value inner-value
                                       :references (references-for choices inner inner-value)
                                       :media (media-for choices inner inner-value)
                                       :error (field-error errors (inner-path field inner)))))))))
       (t
-        (hsx (~field-input :field field :value value
+        (hsx (~field-input :space space :field field :value value
                            :references (references-for choices field value)
                            :media (media-for choices field value)
                            :error (field-error errors (field-name field))))))))
