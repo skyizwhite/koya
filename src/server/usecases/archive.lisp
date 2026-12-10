@@ -236,8 +236,7 @@
       (unless (eql offset size)
         (error 'conflict :message (format nil "The import has ~a bytes; a piece at ~a does not follow them"
                                           size offset)))
-      (append-to-upload id octets)
-      (+ size (length octets)))))
+      (append-to-upload id octets))))
 
 (defun finish-import (id &key (by *actor*))
   (bordeaux-threads-2:with-lock-held (*uploads-lock*)

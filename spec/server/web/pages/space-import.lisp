@@ -64,25 +64,32 @@
 
 (defparameter +from-the-page+ '(("origin" . "http://localhost:3000") ("n-request" . "true")))
 
-(defun post-piece (url &optional (octets (make-array 0 :element-type '(unsigned-byte 8))) (headers +from-the-page+))
-  (let ((q (position #\? url)))
-    (request :post (subseq url 0 q) :query (and q (subseq url (1+ q))) :headers headers
-                                    :body octets :content-type "application/octet-stream")))
+(defun post-action (url &optional parts (headers +from-the-page+))
+  (request :post url :headers headers :multipart parts))
 
 (defun begin ()
-  (string-trim '(#\Space #\Newline) (nth-value 1 (post-piece (start-import)))))
+  (let* ((body (nth-value 1 (post-action (start-import))))
+         (from (+ (search "value=\"" body) 7)))
+    (subseq body from (position #\" body :start from))))
 
-(defun piece-url (id offset)
-  (format nil "~a?id=~a&offset=~a" (send-import-piece) id offset))
+(defun piece (octets)
+  (list "piece" "blob" "application/octet-stream" octets))
+
+(defun send-piece (id offset octets)
+  (post-action (send-import-piece)
+               (list (list "id" id) (list "offset" (princ-to-string offset)) (piece octets))))
+
+(defun finish (id)
+  (multiple-value-bind (status body headers) (post-action (end-import) (list (list "id" id)))
+    (declare (ignore body))
+    (values status (moved-to headers))))
 
 (defun import-archive (octets &key (pieces 3))
   (let ((id (begin))
         (size (max 1 (ceiling (length octets) pieces))))
     (loop :for offset :from 0 :below (length octets) :by size
-          :do (post-piece (piece-url id offset) (subseq octets offset (min (length octets) (+ offset size)))))
-    (multiple-value-bind (status body headers) (post-piece (format nil "~a?id=~a" (end-import) id))
-      (declare (ignore body))
-      (values status (moved-to headers)))))
+          :do (send-piece id offset (subseq octets offset (min (length octets) (+ offset size)))))
+    (finish id)))
 
 (defun declare-sizes (octets size)
   (let ((copy (copy-seq octets)))
@@ -263,21 +270,34 @@
       (remove-space-media "archive"))
     (testing "pieces go where they say, in order"
       (let ((id (begin)))
-        (ok (= 409 (post-piece (piece-url id 5) (subseq octets 0 5))) "one that skips ahead is refused")
-        (ok (search "has 0 bytes" (nth-value 1 (post-piece (piece-url id 5) (subseq octets 0 5))))
+        (ok (= 409 (send-piece id 5 (subseq octets 0 5))) "one that skips ahead is refused")
+        (ok (search "has 0 bytes" (nth-value 1 (send-piece id 5 (subseq octets 0 5))))
             "and says where the import stands")
-        (ok (= 409 (request :post (send-import-piece) :query (format nil "id=~a" id) :headers +from-the-page+
-                            :multipart (list (list "offset" "offset.txt" "text/plain" (string-to-octets "0")))))
+        (ok (= 409 (post-action (send-import-piece)
+                                (list (list "id" id)
+                                      (list "offset" "offset.txt" "text/plain" (string-to-octets "0"))
+                                      (piece (subseq octets 0 5)))))
             "one whose offset is a file is refused too")
-        (ok (= 409 (post-piece (piece-url id "abc") (subseq octets 0 5))) "and one whose offset is not a number")
-        (ok (= 200 (post-piece (piece-url id 0) (subseq octets 0 5))))
-        (ok (= 409 (post-piece (piece-url id 0) (subseq octets 0 5))) "one sent twice is refused")
-        (ok (string= (string-trim '(#\Space) (nth-value 1 (post-piece (piece-url id 5) (subseq octets 5 9))))
-                     "9")
-            "the next one is taken, and the answer is how much has arrived")))
+        (ok (= 409 (send-piece id "abc" (subseq octets 0 5))) "and one whose offset is not a number")
+        (multiple-value-bind (status body) (post-action (send-import-piece) (list (list "id" id) (list "offset" "0")))
+          (ok (= status 400))
+          (ok (search "Send one piece of the archive." body) "and one with no piece, which says what is missing"))
+        (ok (= 400 (post-action (send-import-piece)
+                                (list (list "id" id) (list "offset" "0")
+                                      (piece (subseq octets 0 5)) (piece (subseq octets 5 9)))))
+            "and one with two")
+        (multiple-value-bind (status body) (send-piece id 0 (subseq octets 0 5))
+          (ok (= status 200))
+          (ok (string= body "") "a piece taken answers nothing to draw"))
+        (ok (= 409 (send-piece id 0 (subseq octets 0 5))) "one sent twice is refused")
+        (ok (= 200 (send-piece id 5 (subseq octets 5 9))) "the next one is taken")))
+    (testing "an import begins by drawing its id into the dialog"
+      (let ((body (nth-value 1 (post-action (start-import)))))
+        (ok (search "id=\"import-id\"" body) "in place of the dialog's own field")
+        (ok (search "n-ref=\"id\"" body) "which the dialog reads")))
     (testing "an import that was never begun is not found"
-      (ok (= 404 (post-piece (piece-url "01ARZ3NDEKTSV4RRFFQ69G5FAV" 0) (subseq octets 0 5))))
-      (ok (= 404 (post-piece (piece-url "../../etc/passwd" 0) (subseq octets 0 5))) "nor is a path"))
+      (ok (= 404 (send-piece "01ARZ3NDEKTSV4RRFFQ69G5FAV" 0 (subseq octets 0 5))))
+      (ok (= 404 (send-piece "../../etc/passwd" 0 (subseq octets 0 5))) "nor is a path"))
     (testing "an import is gone once it is finished, and one given up is cleared a day later"
       (let ((stale (begin))
             (count (length (archive-files ".upload"))))
@@ -318,8 +338,8 @@
       (delete-space "archive")
       (remove-space-media "archive"))
     (testing "an import from another site is refused"
-      (ok (= 403 (post-piece (start-import) nil '(("origin" . "https://evil.test") ("n-request" . "true")))))
-      (ok (= 400 (post-piece (start-import) nil '(("origin" . "http://localhost:3000"))))
+      (ok (= 403 (post-action (start-import) nil '(("origin" . "https://evil.test") ("n-request" . "true")))))
+      (ok (= 400 (post-action (start-import) nil '(("origin" . "http://localhost:3000"))))
           "nor is a plain post: an action answers the admin UI only")
       (ng (find-space "archive")))
     (testing "the import dialog is on the spaces page"
@@ -329,8 +349,8 @@
         (ok (search (format nil "data-next=\"~a\"" (send-import-piece)) page))
         (ok (search (format nil "data-finish=\"~a\"" (end-import)) page))
         (ok (search "data-piece-bytes=" page))
-        (ok (search "n-bind-href=\"login\"" page)
-            "and the dialog, which hides the page's toast, has its own way to log in again"))))))
+        (ok (search "<input type=\"hidden\" id=\"import-id\" n-ref=\"id\">" page)
+            "and the field an import's id is drawn into"))))))
 
 (deftest an-import-refuses-a-content-id-the-admin-ui-cannot-open
   (setf *cookie* nil)

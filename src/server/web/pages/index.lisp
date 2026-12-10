@@ -1,7 +1,7 @@
 (defpackage #:koya-server/web/pages/index
   (:use #:cl #:hsx)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/http #:param #:integer-param #:set-response-status #:request-octets #:send-to)
+  (:import-from #:koya-server/web/lib/http #:param #:integer-param #:set-response-status #:uploaded-files #:send-to)
   (:import-from #:koya-server/web/lib/urls #:space-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout)
@@ -159,6 +159,9 @@
 
 (defparameter +import-piece-bytes+ (* 16 1024 1024))
 
+(defcomp ~import-id (&key id)
+  (hsx (input :type "hidden" :id "import-id" :n-ref "id" :value id)))
+
 (defcomp ~import-space-dialog ()
   (hsx
    (dialog :id "import-space" :closedby "any" :class "koya-dialog max-w-sm"
@@ -167,6 +170,7 @@
            :data-next (send-import-piece)
            :data-finish (end-import)
            :data-piece-bytes (princ-to-string +import-piece-bytes+)
+       (~import-id)
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
          (h2 :class "font-semibold" "Import space")
          (button :type "button" :commandfor "import-space" :command "close" :class "btn btn-icon" :aria-label "Close"
@@ -185,11 +189,6 @@
            (p :class "mt-1 text-xs text-muted" :n-bind-textcontent "status")))
        (p :class "px-4 pb-3 text-sm text-danger" :hidden t
           :n-bind-hidden "!error" :n-bind-textcontent "error")
-       (p :class "px-4 pb-3 text-sm" :hidden t :n-bind-hidden "!login"
-         (a :target "_blank" :rel "noopener" :class "font-semibold text-danger underline"
-            :n-bind-href "login"
-            "Log in in a new tab")
-         ", then import again.")
        (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
          (~dialog-close :dialog "import-space" "Cancel")
          (button :type "submit" :class "btn btn-primary" :n-bind-disabled "busy"
@@ -264,14 +263,16 @@
 
 (defaction start-import :post (params)
   (declare (ignore params))
-  (hsx (<> (begin-import))))
+  (hsx (~import-id :id (begin-import))))
 
 (defaction send-import-piece :post (params)
-  (let ((offset (integer-param params "offset")))
-    (handler-case
-        (hsx (<> (princ-to-string (continue-import (param params "id") offset
-                                                   (request-octets)))))
-      (koya-error (e) (action-refused e)))))
+  (let ((pieces (uploaded-files params "piece")))
+    (if (/= (length pieces) 1)
+        (action-refusal "Send one piece of the archive." 400)
+        (handler-case
+            (progn (continue-import (param params "id") (integer-param params "offset") (first (first pieces)))
+                   (hsx (<>)))
+          (koya-error (e) (action-refused e))))))
 
 (defaction end-import :post (params)
   (send-to (import-archive (param params "id"))))
