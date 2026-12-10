@@ -48,8 +48,8 @@
   :version "git-6ee425e2e5dcecd730ba5738f9d9703dd0273b28"))
 ("http-body" .
  (:class qlot/source/git:source-git
-  :initargs (:remote-url "https://github.com/skyizwhite/http-body.git" :ref "04bac72a6ce972f246b3fff65accc5f100adf853")
-  :version "git-04bac72a6ce972f246b3fff65accc5f100adf853"))
+  :initargs (:remote-url "https://github.com/skyizwhite/http-body.git" :ref "30fe9ebe96fa43a393378eff86e1b5bccdf14950")
+  :version "git-30fe9ebe96fa43a393378eff86e1b5bccdf14950"))
 ("ironclad" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
