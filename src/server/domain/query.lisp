@@ -79,41 +79,17 @@
     (unless match (bad-query "malformed filter ~s" term))
     (list (aref groups 0) (aref groups 1) (aref groups 2))))
 
-(defun filter-separator-at (string position)
-  "The separator that starts at POSITION: :and, :or, or NIL."
-  (let ((length (length string)))
-    (when (and (char= (char string position) #\[)
-               (<= (+ position 5) length))
-      (cond ((string= string "and]" :start1 (1+ position) :end1 (+ position 5)) :and)
-            ((<= (+ position 4) length)
-             (and (string= string "or]" :start1 (1+ position) :end1 (+ position 4)) :or))))))
-
 (defun parse-filters (string)
-  "Split STRING into groups of filter terms.
-
-  One left-to-right pass over the string, and each term is copied once, so the
-  time grows with the length of STRING.  Scanning for the first separator and
-  copying the rest of the string at every step grew with the square of it: a
-  request of 20,001 terms took 11.4 s that way."
-  (let ((groups '())
-        (current '())
-        (start 0)
-        (length (length string))
-        (position 0))
-    (loop
-      (when (>= position length)
-        (push (parse-term (subseq string start)) current)
-        (push (nreverse current) groups)
-        (return (nreverse groups)))
-      (let ((separator (filter-separator-at string position)))
-        (cond (separator
-               (push (parse-term (subseq string start position)) current)
-               (when (eq separator :or)
-                 (push (nreverse current) groups)
-                 (setf current '()))
-               (setf start (if (eq separator :and) (+ position 5) (+ position 4)))
-               (setf position start))
-              (t (incf position)))))))
+  (destructuring-bind (first &rest rest)
+      (split "\\[(and|or)\\]" string :with-registers-p t :limit (1+ (length string)))
+    (let ((groups '())
+          (current (list (parse-term first))))
+      (loop :for (separator term) :on rest :by #'cddr
+            :do (when (string= separator "or")
+                  (push (nreverse current) groups)
+                  (setf current '()))
+                (push (parse-term term) current))
+      (nreverse (cons (nreverse current) groups)))))
 
 (defun parse-page (params)
   (values (parse-integer-param params "limit" +default-limit+ :min 0 :max +max-limit+)
