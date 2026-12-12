@@ -80,22 +80,16 @@
     (list (aref groups 0) (aref groups 1) (aref groups 2))))
 
 (defun parse-filters (string)
-  (let ((groups '())
-        (current '())
-        (rest string))
-    (loop
-      (multiple-value-bind (match parts) (scan-to-strings "^(.*?)\\[(and|or)\\](.*)$" rest)
-        (cond (match
-               (push (parse-term (aref parts 0)) current)
-               (when (string= (aref parts 1) "or")
-                 (push (nreverse current) groups)
-                 (setf current '()))
-               (setf rest (aref parts 2)))
-              (t
-               (push (parse-term rest) current)
-               (push (nreverse current) groups)
-               (return)))))
-    (nreverse groups)))
+  (destructuring-bind (first &rest rest)
+      (split "\\[(and|or)\\]" string :with-registers-p t :limit (1+ (length string)))
+    (let ((groups '())
+          (current (list (parse-term first))))
+      (loop :for (separator term) :on rest :by #'cddr
+            :do (when (string= separator "or")
+                  (push (nreverse current) groups)
+                  (setf current '()))
+                (push (parse-term term) current))
+      (nreverse (cons (nreverse current) groups)))))
 
 (defun parse-page (params)
   (values (parse-integer-param params "limit" +default-limit+ :min 0 :max +max-limit+)

@@ -1,6 +1,7 @@
 (defpackage #:koya-spec/server/domain/query
   (:use #:cl #:rove)
-  (:import-from #:koya-server/domain/query #:sortable-p)
+  (:import-from #:koya-server/domain/query
+                #:parse-query #:query-filters #:query-error #:sortable-p)
   (:import-from #:koya-core/schema #:make-field #:make-model))
 (in-package #:koya-spec/server/domain/query)
 
@@ -35,3 +36,27 @@
   (testing "nor a field the model does not have"
     (ng (sortable-p (model) "nope"))
     (ng (sortable-p (model) nil))))
+
+(defun filters (string)
+  (query-filters (parse-query (list (cons "filters" string)))))
+
+(deftest filters-are-terms-joined-by-and-in-groups-split-by-or
+  (testing "[and] joins terms in a group and [or] starts the next"
+    (ok (equal (filters "a[equals]1[or]b[equals]2[and]c[exists]")
+               '((("a" "equals" "1")) (("b" "equals" "2") ("c" "exists" ""))))))
+  (testing "a bracket that is not a separator stays in the value"
+    (ok (equal (filters "a[equals]x[or") '((("a" "equals" "x[or"))))))
+  (testing "a separator with no term on one side is malformed"
+    (dolist (string '("a[equals]1[and]" "a[equals]1[or]" "[and]a[equals]1" "[or]a[equals]1"
+                      "a[equals]1[and][or]b[equals]2" "[or]"))
+      (ok (signals (filters string) 'query-error) string))))
+
+(deftest many-filters-parse-in-time-growing-with-their-length
+  (testing "20,001 terms parse in a fraction of the seconds a scan of the rest at each term takes"
+    (let* ((string (format nil "~{~a~^[and]~}"
+                           (loop :for i :below 20001 :collect (format nil "title[equals]~a" i))))
+           (start (get-internal-real-time))
+           (groups (filters string)))
+      (ok (< (- (get-internal-real-time) start) (/ internal-time-units-per-second 2)))
+      (ok (= (length groups) 1))
+      (ok (= (length (first groups)) 20001)))))
