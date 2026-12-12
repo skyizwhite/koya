@@ -13,7 +13,7 @@
                 #:call-with-upload #:archive-document #:archive-entry-size #:archive-entry-bytes
                 #:purge-stale-archives)
   (:import-from #:koya-core/json
-                #:jobject #:jget #:parse-json #:to-json)
+                #:jobject #:jget #:parse-json #:json-values-within-p #:to-json)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:koya-core/case
                 #:jvalue->data #:data->jvalue #:data->jobject)
@@ -42,6 +42,8 @@
 (defparameter +archive-version+ 2)
 
 (defparameter +max-document-bytes+ (* 100 1024 1024))
+
+(defparameter +max-document-values+ (* 4 1000 1000))
 
 (defun version->jvalue (data)
   (if (eq data :null) 'null (data->jobject data)))
@@ -99,8 +101,12 @@
                   (loop :for revision :across revisions :do (false-as-null revision '("data"))))))))
 
 (defun json->document (octets)
-  (let ((document (handler-case (parse-json (octets-to-string octets :encoding :utf-8))
+  (let ((document (handler-case (let ((text (octets-to-string octets :encoding :utf-8)))
+                                  (if (json-values-within-p text +max-document-values+)
+                                      (parse-json text)
+                                      :too-many-values))
                     (error () (fail 'invalid-input "space.json is not valid JSON")))))
+    (when (eq document :too-many-values) (fail 'invalid-input "space.json has too many values"))
     (unless (hash-table-p document) (fail 'invalid-input "space.json must be an object"))
     (unless (member (jget document "koyaExport") (list 1 +archive-version+))
       (fail 'invalid-input (format nil "Unsupported archive version ~s (expected ~a)"

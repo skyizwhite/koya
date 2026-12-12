@@ -2,9 +2,12 @@
   (:use #:cl)
   (:import-from #:com.inuoe.jzon
                 #:parse
+                #:with-parser
+                #:parse-next
                 #:stringify
                 #:json-parse-error)
   (:export #:parse-json
+           #:json-values-within-p
            #:json-parse-error
            #:to-json
            #:json-null
@@ -23,6 +26,15 @@
 
 (defun parse-json (string)
   (parse string))
+
+(defun json-values-within-p (string limit)
+  (with-parser (parser string :key-fn nil)
+    (loop :with count := 0
+          :for event := (parse-next parser)
+          :while event
+          :unless (member event '(:end-array :end-object))
+            :do (when (> (incf count) limit) (return nil))
+          :finally (return t))))
 
 (defun to-json (value &key pretty)
   (stringify value :pretty pretty))

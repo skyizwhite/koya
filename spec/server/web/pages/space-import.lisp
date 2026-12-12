@@ -28,6 +28,7 @@
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:make-custom-field #:model-field #:model-fields #:field-type #:field-option #:model-history-p)
   (:import-from #:org.shirakumo.zippy #:zip-file #:zip-entry #:compress-zip)
   (:import-from #:koya-server/usecases/archive #:export-space)
+  (:import-from #:koya-server/infra/archives #:+max-document-values+)
   (:import-from #:koya-server/domain/errors #:conflict)
   (:import-from #:koya-core/ulid #:make-ulid)
   (:import-from #:koya-server/domain/deploy #:deploy-by #:deploy-via)
@@ -708,4 +709,8 @@
                "space.json is not valid JSON")
         "and one that is not even UTF-8, said the same way")
     (ok (equal (refused (archive-of "[{\"koyaExport\": 2}]")) "space.json must be an object")
-        "a space.json that is JSON but not an object")))
+        "a space.json that is JSON but not an object")
+    (ok (equal (refused (archive-of (format nil "{\"koyaExport\": 2, \"contents\": [~{~a~^,~}]}"
+                                            (make-list +max-document-values+ :initial-element "{}"))))
+               "space.json has too many values")
+        "a space.json with more values than the server holds at once, before it is read into memory")))

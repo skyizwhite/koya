@@ -107,8 +107,11 @@ that ran as root still reads a volume uid 10001 owns.
 ## Moving a space
 
 To move one space to another server, use **Export** on its page and **Import**
-on the new server's spaces page, whatever its size; its keys come along, so the
-site's `.env` keeps working.
+on the new server's spaces page; its keys come along, so the site's `.env`
+keeps working. Its media may be of any number, but the rest of the archive, its
+`space.json`, is refused when it is over 100 MB or holds over four million JSON
+keys and values, which a space of thousands of contents, each with dozens of
+revisions, stays within.
 
 The archive holds the space's schema, every content with its draft, history
 and preview `draftKey`, its media, its keys and its webhook secret. Its keys
