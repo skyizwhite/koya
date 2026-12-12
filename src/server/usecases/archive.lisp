@@ -6,12 +6,13 @@
   (:import-from #:koya-server/usecases/ports/spaces
                 #:load-schema #:find-space #:insert-space #:space-webhook-secret
                 #:set-webhook-secret)
-  (:import-from #:koya-server/usecases/schema #:replace-schema #:unique-misfits)
+  (:import-from #:koya-server/usecases/schema #:replace-schema)
+  (:import-from #:koya-server/usecases/contents #:value-taken-p)
   (:import-from #:koya-server/usecases/ports/keys
                 #:stored-delivery-keys #:insert-delivery-key #:stored-management-keys
                 #:insert-management-key)
   (:import-from #:koya-server/usecases/ports/contents
-                #:space-contents #:insert-content #:content-history #:record-revision)
+                #:map-space-contents #:insert-content #:content-history #:record-revision)
   (:import-from #:koya-server/domain/content
                 #:make-content #:content-id #:content-space #:content-model #:content-published #:content-draft
                 #:content-published-p #:content-draft-p #:status-of
@@ -24,7 +25,7 @@
   (:import-from #:koya-server/usecases/media #:check-media-file #:call-with-written-media)
   (:import-from #:koya-server/usecases/ports/archives
                 #:write-archive #:create-upload #:upload-size #:append-to-upload #:delete-upload
-                #:call-with-upload #:archive-document #:archive-entry-size #:archive-entry-bytes
+                #:call-with-upload #:archive-document #:map-archive-contents #:archive-entry-size #:archive-entry-bytes
                 #:purge-stale-archives)
   (:import-from #:koya-server/domain/media
                 #:make-media #:media-id #:media-filename #:media-mime #:media-size #:media-width
@@ -35,11 +36,12 @@
                 #:make-key #:key-id #:key-hash #:key-label #:key-created-at #:new-webhook-secret)
   (:import-from #:koya-core/schema
                 #:schema-models #:schema-model #:slug-name-p
-                #:model-name #:model-fields #:field-name #:field-option #:key-name #:model-history-p)
+                #:model-fields #:field-name #:field-option #:field-value #:key-name #:model-history-p)
   (:import-from #:koya-core/data #:without-nulls #:array-p)
   (:import-from #:access #:access)
   (:import-from #:koya-core/time #:now-iso #:parse-iso #:format-iso)
-  (:import-from #:koya-core/validate #:content-id-p #:validate-content #:fitted-shape #:datetime-string-p)
+  (:import-from #:koya-core/validate #:content-id-p #:validate-content #:fitted-shape #:datetime-string-p
+                #:blank-value-p)
   (:import-from #:cl-ppcre #:scan)
   (:import-from #:bordeaux-threads-2 )
   (:import-from #:koya-server/log #:log-info)
@@ -102,7 +104,6 @@
          (document (list :space space
                          :exported-at (now-iso)
                          :schema schema
-                         :contents (map 'vector #'content->document (space-contents space))
                          :media (map 'vector #'media->document media)
                          :webhook-secret (space-webhook-secret space)
                          :delivery-keys (map 'vector #'key->document (stored-delivery-keys space))
@@ -110,7 +111,10 @@
     (mapc #'check-media-file media)
     (purge-stale-archives)
     (multiple-value-prog1
-        (write-archive document (mapcar (lambda (m) (cons (media-entry-name (media-id m) (media-mime m)) m))
+        (write-archive document
+                       (lambda (emit)
+                         (map-space-contents space (lambda (content) (funcall emit (content->document content)))))
+                       (mapcar (lambda (m) (cons (media-entry-name (media-id m) (media-mime m)) m))
                                         media))
       (log-info :koya.archive "space ~a exported" space))))
 
@@ -250,33 +254,37 @@
          (schema (value-of document :schema)))
     (unless (slug-name-p space) (fail "~s is not a space name" space))
     (check-target space)
-    (let ((contents (map 'list (lambda (o) (parse-content o space schema))
-                         (array-field document :contents)))
-          (media (map 'list (lambda (o) (parse-media o space archive))
+    (array-field document :contents)
+    (let ((media (map 'list (lambda (o) (parse-media o space archive))
                       (array-field document :media)))
           (delivery-keys (parse-keys document :delivery-keys))
           (management-keys (parse-keys document :management-keys)))
-      (check-contents-together schema (mapcar #'first contents))
-      (prog1 (import-into space archive schema contents media
+      (prog1 (import-into space archive schema media
                           :secret (string-field document :webhook-secret)
                           :delivery-keys delivery-keys
                           :management-keys management-keys
                           :by by)
         (log-info :koya.archive "space ~a imported" space)))))
 
-(defun check-contents-together (schema contents)
-  (loop :for (content . rest) :on contents
-        :when (find (content-id content) rest :key #'content-id :test #'equal)
-          :do (fail "Content ~a appears twice in the archive" (content-id content)))
-  (dolist (model (schema-models schema))
-    (let ((of-model (remove-if-not (lambda (c) (equal (content-model c) (model-name model))) contents)))
-      (dolist (field (model-fields model))
-        (when (field-option field :unique)
-          (let ((misfit (first (unique-misfits of-model field (field-name field)))))
-            (when misfit
-              (fail "Content ~a: ~a ~a" (getf misfit :id) (getf misfit :field) (getf misfit :message)))))))))
+(defun check-unique (schema content)
+  (let ((model (schema-model schema (content-model content))))
+    (dolist (field (model-fields model))
+      (when (field-option field :unique)
+        (dolist (data (list (and (content-published-p content) (content-published content))
+                            (and (content-draft-p content) (content-draft content))))
+          (multiple-value-bind (value found) (field-value data field)
+            (when (and found (not (blank-value-p value))
+                       (value-taken-p (content-space content) model field value :exclude-id (content-id content)))
+              (fail "Content ~a: ~a must be unique" (content-id content) (field-name field)))))))))
 
-(defun import-into (space archive schema contents media &key secret delivery-keys management-keys by)
+(defun import-content (space schema object)
+  (destructuring-bind (content revisions) (parse-content object space schema)
+    (check-unique schema content)
+    (unless (apply #'insert-content content (content-slugs (schema-model schema (content-model content)) content))
+      (fail "Content ~a appears twice in the archive" (content-id content)))
+    (dolist (r revisions) (record-revision space r))))
+
+(defun import-into (space archive schema media &key secret delivery-keys management-keys by)
   (call-with-written-media
    space
    (lambda (wrote)
@@ -290,8 +298,5 @@
                     (every (lambda (k) (insert-management-key space k)) management-keys))
          (fail "A key in the archive is already a key of another space"))
        (loop :for (m) :in media :do (insert-media m))
-       (loop :for (content revisions) :in contents
-             :do (apply #'insert-content content
-                        (content-slugs (schema-model schema (content-model content)) content))
-                 (dolist (r revisions) (record-revision space r))))))
+       (map-archive-contents archive (lambda (object) (import-content space schema object))))))
   space)
