@@ -35,3 +35,15 @@
   (testing "nor a field the model does not have"
     (ng (sortable-p (model) "nope"))
     (ng (sortable-p (model) nil))))
+
+(deftest parsing-many-filters-takes-time-growing-with-their-length
+  (testing "20,001 terms parse in well under the time a scan of the rest of the string needs"
+    (let* ((terms (loop :for i :below 20001 :collect (format nil "title[x]=~a" i)))
+           (filters (format nil "~{~a~^[and]~}" terms))
+           (start (get-internal-real-time))
+           (groups (koya-server/domain/query::parse-filters filters))
+           (elapsed (/ (- (get-internal-real-time) start)
+                       internal-time-units-per-second)))
+      (ok (= 1 (length groups)) "one group, no [or]")
+      (ok (= 20001 (length (first groups))) "every term kept")
+      (ok (< elapsed 3.0) (format nil "parsed 20,001 terms in ~,3fs" elapsed)))))
