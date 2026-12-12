@@ -188,7 +188,7 @@
   (integer-text (param params name)))
 
 (defun redirect-to (path &optional (status 303))
-  (set-response-header :location path)
+  (set-response-header :location (header-url path))
   (set-response-status status)
   nil)
 
