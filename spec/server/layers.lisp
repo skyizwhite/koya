@@ -35,7 +35,7 @@
   (:libraries ("cl-dbi" :infra) ("sb-posix" :infra) ("zippy" :infra) ("dexador" :infra) ("usocket" :infra) ("cl-dotenv" :infra)
               ("clack" :main) ("lack" :web) ("lack-middleware-session" :infra :web) ("lack-mw" :web)
               ("ningle" :web :ui :pages)
-              ("ningle-actions" :web :ui :pages) ("ningle-fbr" :web) ("smart-buffer" :web)
+              ("ningle-actions" :web :ui :pages) ("ningle-fbr" :web) ("smart-buffer" :web) ("circular-streams" :web)
               ("hsx" :web :ui :pages) ("piping" :main) ("verbose" :log :main)
               ("koya-core/json" :web :ui :pages :api :admin-api :infra)
               ("koya-core/case" :web :infra)

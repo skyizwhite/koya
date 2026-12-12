@@ -18,6 +18,10 @@
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
   :version "ql-2024-10-12"))
+("circular-streams" .
+ (:class qlot/source/ql:source-ql
+  :initargs (:%version :latest)
+  :version "ql-2016-12-04"))
 ("cl-dbi" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)

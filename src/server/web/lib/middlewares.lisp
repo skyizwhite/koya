@@ -6,6 +6,11 @@
   (:import-from #:lack/request #:make-request)
   (:import-from #:lack/middleware/session/state/cookie #:cookie-state #:extract-sid)
   (:import-from #:koya-server/domain/media #:+max-upload-bytes+)
+  (:import-from #:koya-core/json #:json-values-within-p)
+  (:import-from #:circular-streams #:circular-input-stream #:make-circular-input-stream)
+  (:import-from #:alexandria #:starts-with-subseq)
+  (:import-from #:babel #:string-to-octets #:octets-to-string)
+  (:import-from #:cl-ppcre #:scan-to-strings)
   (:export #:+temporary-file-header+
            #:temporary-file-middleware
            #:default-cache-control-middleware
@@ -15,11 +20,13 @@
            #:max-body-middleware
            #:public-body-middleware
            #:readable-body-middleware
+           #:body-values-middleware
            #:session-cookie-renewal-middleware
            #:plain-printing-middleware
            #:make-cookie-header-state
            #:+max-body-bytes+
-           #:+max-public-body-bytes+))
+           #:+max-public-body-bytes+
+           #:+max-body-values+))
 (in-package #:koya-server/web/lib/middlewares)
 
 (defun plain-printing-middleware ()
@@ -94,6 +101,66 @@
 
 (defun public-body-middleware ()
   (limited-body-middleware +max-public-body-bytes+))
+
+(defparameter +max-body-values+ 100000)
+
+(defun count-of (octets delimiter)
+  (loop :with count := 0
+        :for start := (search delimiter octets) :then (search delimiter octets :start2 (+ start (length delimiter)))
+        :while start
+        :do (incf count)
+        :finally (return count)))
+
+(defun form-fields-within-p (octets limit)
+  (< (+ (count 38 octets) (count 59 octets)) limit))
+
+(defun parts-within-p (content-type octets limit)
+  (let ((boundary (aref (nth-value 1 (scan-to-strings "(?i)boundary=\"?([^\";]+)" content-type)) 0)))
+    (<= (count-of octets (string-to-octets (format nil "--~a" boundary))) (1+ limit))))
+
+(defun json-start-p (octets)
+  (member (find-if-not (lambda (octet) (member octet '(9 10 13 32))) octets) '(91 123)))
+
+(defun json-within-p (octets limit)
+  (or (not (json-start-p octets))
+      (handler-case (json-values-within-p octets limit)
+        (error ()
+          (handler-case (json-values-within-p (octets-to-string octets :encoding :latin-1) limit)
+            (error () t))))))
+
+(defun body-values-within-p (content-type octets limit)
+  (let ((type (string-downcase (or content-type ""))))
+    (cond ((starts-with-subseq "multipart/" type)
+           (or (not (search "boundary=" type)) (parts-within-p content-type octets limit)))
+          ((starts-with-subseq "application/x-www-form-urlencoded" type)
+           (form-fields-within-p octets limit))
+          (t (json-within-p octets limit)))))
+
+(defun too-many-values-response (env)
+  (let ((message (format nil "Request body holds more than ~:d values" +max-body-values+)))
+    (refusal env 413 message "application/json; charset=utf-8"
+             (format nil "{\"error\":{\"code\":\"too_large\",\"message\":\"~a\"}}" message))))
+
+(defun read-body (stream length)
+  (let* ((octets (make-array length :element-type '(unsigned-byte 8)))
+         (end (read-sequence octets stream)))
+    (file-position stream 0)
+    (if (= end length) octets (subseq octets 0 end))))
+
+(defun body-values-middleware ()
+  (lambda (app)
+    (lambda (env)
+      (let* ((raw-body (getf env :raw-body))
+             (chunked (gethash "transfer-encoding" (getf env :headers)))
+             (content-length (and (not chunked) (getf env :content-length))))
+        (if (or (null raw-body) (and content-length (<= content-length +max-body-values+)))
+            (funcall app env)
+            (let* ((stream (if (typep raw-body 'circular-input-stream) raw-body (make-circular-input-stream raw-body)))
+                   (octets (read-body stream (or content-length (1+ +max-body-bytes+)))))
+              (if (or (<= (length octets) +max-body-values+)
+                      (body-values-within-p (getf env :content-type) octets +max-body-values+))
+                  (funcall app (list* :raw-body stream env))
+                  (too-many-values-response env))))))))
 
 (defun unreadable-body-response (env)
   (let ((message "Request body could not be read"))

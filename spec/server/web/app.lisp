@@ -27,7 +27,7 @@
   (:import-from #:alexandria #:alist-hash-table)
   (:import-from #:babel #:string-to-octets)
   (:import-from #:flexi-streams #:make-in-memory-input-stream)
-  (:import-from #:koya-server/web/lib/middlewares #:+max-body-bytes+ #:+max-public-body-bytes+))
+  (:import-from #:koya-server/web/lib/middlewares #:+max-body-bytes+ #:+max-public-body-bytes+ #:+max-body-values+))
 (in-package #:koya-spec/server/web/app)
 
 (setup (setup-pages) (log-in))
@@ -606,3 +606,68 @@
               (request method path :body deep :content-type "application/json" :headers headers)
             (ok (= status 400) "an API refuses it too")
             (ok (search "\"bad_json\"" body))))))))
+
+(deftest a-body-holds-no-more-values-than-a-request-needs
+  (let ((management `(("authorization" . ,(format nil "Bearer ~a" (create-management-key "website")))))
+        (too-many (1+ +max-body-values+)))
+    (labels ((repeated (count text separator)
+               (with-output-to-string (out)
+                 (dotimes (i count)
+                   (when (plusp i) (write-string separator out))
+                   (write-string text out))))
+             (titles (count)
+               (format nil "{\"data\":{\"title\":[~a]}}" (repeated count "0" ",")))
+             (parts (count)
+               (format nil "~a--x--~c~c"
+                       (repeated count (format nil "--x~c~cContent-Disposition: form-data; name=\"a\"~c~c~c~c"
+                                               #\Return #\Newline #\Return #\Newline #\Return #\Newline)
+                                 "")
+                       #\Return #\Newline))
+             (api-post (text content-type)
+               (request :post "/admin/api/v1/website/lists/blog" :body (string-to-octets text)
+                                                                 :content-type content-type :headers management))
+             (chunked-post (text &optional content-length)
+               (first (funcall (app) (list :request-method :post :script-name "" :path-info "/admin/api/v1/website/lists/blog"
+                                           :query-string nil :server-name "localhost" :server-port 3000
+                                           :server-protocol :http/1.1 :request-uri "/admin/api/v1/website/lists/blog"
+                                           :url-scheme "http" :remote-addr "127.0.0.1"
+                                           :headers (alist-hash-table (list* '("host" . "localhost:3000")
+                                                                             '("transfer-encoding" . "chunked")
+                                                                             management)
+                                                                      :test 'equal)
+                                           :content-type "application/json" :content-length content-length
+                                           :raw-body (make-in-memory-input-stream (string-to-octets text)))))))
+      (testing "the admin API"
+        (multiple-value-bind (status body) (api-post (titles (- too-many 5)) "application/json")
+          (ok (= status 413) "refuses a JSON body of more keys and values than that, before it builds them")
+          (ok (search "\"too_large\"" body))
+          (ok (search "Request body holds more than 100,000 values" body)))
+        (ok (= 413 (api-post (titles (- too-many 5)) "text/plain"))
+            "whatever its content type, since a route reads its body as JSON")
+        (ok (= 413 (request :post "/admin/api/v1/website/lists/blog"
+                            :body (babel:string-to-octets (format nil "{\"t\":\"~c\",\"a\":[~a]}"
+                                                                  (code-char 233) (repeated too-many "0" ","))
+                                                          :encoding :latin-1)
+                            :content-type "application/json; charset=iso-8859-1" :headers management))
+            "or its charset")
+        (ok (= 422 (api-post (titles (- +max-body-values+ 5)) "application/json"))
+            "and goes on with as many as that")
+        (ok (= 413 (chunked-post (titles (- too-many 5))))
+            "a chunked body, of no Content-Length, is counted too")
+        (ok (= 422 (chunked-post (titles (- +max-body-values+ 5))))
+            "and goes on with as many as that")
+        (ok (= 413 (chunked-post (titles (- too-many 5)) 10))
+            "whatever length a Content-Length beside it claims")
+        (ok (= 413 (api-post (repeated too-many "a" "&") "application/x-www-form-urlencoded"))
+            "a form of more fields than that")
+        (ok (= 413 (api-post (parts too-many) "multipart/form-data; boundary=x"))
+            "and a multipart body of more parts")
+        (ok (/= 413 (api-post (format nil "{\"data\":{\"title\":\"~a\"}}" (make-string (* 512 1024) :initial-element #\a))
+                              "application/json"))
+            "while a large body of few values goes on"))
+      (testing "an action"
+        (multiple-value-bind (status body)
+            (call-action :post (add-space) :body (string-to-octets (repeated too-many "a" "&"))
+                                           :content-type "application/x-www-form-urlencoded")
+          (ok (= status 413) "refuses the owner's form of more fields than that")
+          (ok (search "Request body holds more than 100,000 values" body) "and says so where the page shows it"))))))

@@ -2,6 +2,7 @@ ql access
 ql alexandria
 ql babel
 ql bordeaux-threads
+ql circular-streams
 ql cl-dbi
 ql cl-dotenv
 ql cl-ppcre
