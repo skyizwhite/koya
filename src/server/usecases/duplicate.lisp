@@ -20,7 +20,7 @@
   (:import-from #:koya-server/usecases/ports/spaces
                 #:find-space #:insert-space #:load-schema #:space-origin #:set-space-origin)
   (:import-from #:koya-server/usecases/ports/contents
-                #:space-contents #:insert-content #:delete-content #:content-history #:record-revision)
+                #:map-space-contents #:insert-content #:delete-content #:content-history #:record-revision)
   (:import-from #:koya-server/usecases/ports/media
                 #:space-media #:insert-media #:delete-media #:copy-media-file #:delete-media-file)
   (:import-from #:koya-server/usecases/media #:check-media-file #:call-with-written-media)
@@ -73,15 +73,17 @@
   (let ((move (media-mover source space)))
     (loop :for (nil . m) :in moves
           :do (insert-media m))
-    (dolist (content (space-contents source))
-      (let* ((model (schema-model schema (content-model content)))
-             (copy (copied-content content space model move)))
-        (apply #'insert-content copy (content-slugs model copy))
-        (when (model-history-p model)
-          (dolist (r (content-history source (content-id content)))
-            (record-revision space (make-revision :content-id (content-id content) :event (revision-event r)
-                                                  :data (funcall move model (revision-data r))
-                                                  :by (revision-by r) :created-at (revision-created-at r)))))))))
+    (map-space-contents
+     source
+     (lambda (content)
+       (let* ((model (schema-model schema (content-model content)))
+              (copy (copied-content content space model move)))
+         (apply #'insert-content copy (content-slugs model copy))
+         (when (model-history-p model)
+           (dolist (r (content-history source (content-id content)))
+             (record-revision space (make-revision :content-id (content-id content) :event (revision-event r)
+                                                   :data (funcall move model (revision-data r))
+                                                   :by (revision-by r) :created-at (revision-created-at r))))))))))
 
 (defun duplicate-space (source name &key sync)
   (let ((space (space-name name)))
@@ -115,8 +117,7 @@
     (getf sync :origin)))
 
 (defun clear-contents (space)
-  (dolist (content (space-contents space))
-    (delete-content space (content-id content)))
+  (map-space-contents space (lambda (content) (delete-content space (content-id content))))
   (let ((media (space-media space)))
     (dolist (m media) (delete-media space (media-id m)))
     media))

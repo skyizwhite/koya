@@ -26,6 +26,7 @@
   (:import-from #:koya-server/domain/media
                 #:media-id #:media-space #:media-mime #:media-filename #:media-alt)
   (:import-from #:koya-server/usecases/actor #:*actor*)
+  (:import-from #:koya-spec/server/reads #:reads-of)
   (:import-from #:koya-core/schema
                 #:make-schema #:make-model #:make-field #:make-custom-field #:make-webhook
                 #:schema-models #:model-name #:webhook-url #:schema-model #:model-fields #:field-name)
@@ -267,6 +268,16 @@
         (ok (equal (mapcar #'pathname-name (uiop:directory-files (merge-pathnames "dev/" (media-root))))
                    (list (media-id cover)))
             "a media the origin removed goes from the copy with its file")))
+    (dolist (space '("dev" "site")) (remove-space space))))
+
+(deftest a-copy-and-a-sync-read-one-content-at-a-time
+  (let ((*actor* "owner"))
+    (create-space "site")
+    (replace-schema "site" (source-schema))
+    (dotimes (i 3) (create "site" (find-model "site" "post") (list :title (format nil "Post ~a" i)) :publish t))
+    (ok (null (reads-of (lambda () (duplicate-space "site" "dev" :sync t) (sync-space "dev")) :of '(:space-contents)))
+        "neither holds every content of a space at once")
+    (ok (= (length (space-contents "dev")) 3) "and the copy has them all")
     (dolist (space '("dev" "site")) (remove-space space))))
 
 (deftest a-copy-syncs-only-while-its-models-are-its-origins
