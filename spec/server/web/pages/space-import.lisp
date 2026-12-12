@@ -371,7 +371,8 @@
           "and imported again")
       (ok (= (count-contents "large" "note") count) "with all of its contents")
       (ok (string= (getf (content-draft (stored-content "large" (format nil "note-~a" (1- count)))) :body) body)
-          "each whole"))))
+          "each whole")
+      (ng (archive-files "import-") "leaving no file of its own behind"))))
 
 (deftest an-import-refuses-a-content-id-the-admin-ui-cannot-open
   (setf *cookie* nil)
@@ -709,6 +710,41 @@
       (ok (search (format nil "~a must be an array" key) (nth-value 1 (request :get "/")))
           (format nil "and ~a of an object is refused" key))
       (ng (find-space "lists")))))
+
+(deftest an-import-reads-the-whole-space-json-in-any-order
+  (setf *cookie* nil)
+  (post-login :form `(("secret" . ,*secret*)))
+  (let ((schema "{\"koyaSchema\": 1, \"models\": [{\"name\": \"tag\", \"kind\": \"list\",
+                                                   \"fields\": [{\"name\": \"name\", \"type\": \"text\", \"unique\": true}]}]}")
+        (content "{\"id\": \"t1\", \"model\": \"tag\", \"draft\": {\"name\": \"lisp\"},
+                   \"createdAt\": \"2024-01-01T00:00:00.000Z\", \"updatedAt\": \"2024-01-01T00:00:00.000Z\"}"))
+    (with-space-cleared ("ordered")
+      (testing "contents written before the rest of the archive"
+        (ok (string= (nth-value 1 (import-archive
+                                   (archive-of
+                                    (format nil "{\"contents\": [~a], \"koyaExport\": 2, \"space\": \"ordered\", \"schema\": ~a,
+                                                 \"deliveryKeys\": [{\"id\": \"k1\", \"keyHash\": \"~a\", \"label\": \"site\",
+                                                                     \"createdAt\": \"2024-01-01T00:00:00.000Z\"}]}"
+                                            content schema (make-string 64 :initial-element #\e)))))
+                     "/s/ordered")
+            "are imported")
+        (ok (= (count-contents "ordered" "tag") 1) "with the contents")
+        (ok (equal (mapcar #'key-label (list-delivery-keys "ordered")) '("site")) "and what follows them")))
+    (flet ((odd (contents)
+             (archive-of (format nil "{\"koyaExport\": 2, \"space\": \"odd\", \"schema\": ~a, \"contents\": ~a" schema contents))))
+      (ok (equal (refusal (odd (format nil "[~a, {\"id\": " content))) "space.json is not valid JSON")
+          "JSON that breaks after a content it could import is refused")
+      (ok (equal (refusal (odd (format nil "[~a, ~a]}" content content))) "Content t1 appears twice in the archive")
+          "and so is a content id given twice")
+      (ok (equal (refusal (odd (format nil "[{\"id\": \"t1\", \"model\": \"tag\", \"draft\": {\"name\": ~a~a}}]}"
+                                       (make-string 200 :initial-element #\[) (make-string 200 :initial-element #\]))))
+                 "space.json is not valid JSON")
+          "and a content nested deeper than JSON is read"))
+    (multiple-value-bind (octets stored) (odd-archive :contents (list (list :id "t1" :draft nil)) :media t)
+      (ok (equal (refusal octets) "Content t1: name is required"))
+      (ng (probe-file (media-file-path "odd" (media-id stored) "image/png"))
+          "a content refused while the import writes takes away the media files written before it"))
+    (ng (archive-files "import-") "no import leaves a file of its own behind")))
 
 (deftest a-wrong-archive-is-refused-by-what-is-wrong
   (setf *cookie* nil)
