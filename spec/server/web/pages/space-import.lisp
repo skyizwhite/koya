@@ -32,7 +32,7 @@
   (:import-from #:koya-core/ulid #:make-ulid)
   (:import-from #:koya-server/domain/deploy #:deploy-by #:deploy-via)
   (:import-from #:koya-server/usecases/ports/contents
-                #:list-revisions #:count-revisions #:insert-content #:record-revision)
+                #:list-revisions #:count-revisions #:insert-content #:record-revision #:count-contents)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
   (:import-from #:koya-server/usecases/contents #:create #:update-draft)
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
@@ -311,9 +311,9 @@
       (ok (string= (nth-value 1 (import-archive (declare-sizes octets 10))) "/"))
       (ok (search "is not the size its headers say" (nth-value 1 (request :get "/"))))
       (ng (find-space "archive")))
-    (testing "an entry whose headers claim a huge size is refused before anything is made for it"
+    (testing "an entry whose headers claim a huge size is refused, as it is not that size"
       (ok (string= (nth-value 1 (import-archive (declare-sizes octets #xfffffff0))) "/"))
-      (ok (search "larger than" (nth-value 1 (request :get "/"))))
+      (ok (search "is not the size its headers say" (nth-value 1 (request :get "/"))))
       (ng (find-space "archive")))
     (testing "a file larger than an upload may be is refused before it is read"
       (let ((+max-upload-bytes+ 10))
@@ -351,6 +351,27 @@
         (ok (search "data-piece-bytes=" page))
         (ok (search "<input type=\"hidden\" id=\"import-id\" n-ref=\"id\">" page)
             "and the field an import's id is drawn into"))))))
+
+(deftest a-space-of-any-size-moves
+  (setf *cookie* nil)
+  (post-login :form `(("secret" . ,*secret*)))
+  (create-space "large")
+  (replace-schema "large" (make-schema :models (list (make-model "note" :list (list (make-field :body :textarea))))))
+  (let ((body (make-string (* 512 1024) :initial-element #\a))
+        (count 210))
+    (dotimes (i count)
+      (insert-content (make-content :id (format nil "note-~a" i) :space "large" :model "note" :status "draft"
+                                    :draft (list :body body)
+                                    :created-at "2024-01-01T00:00:00.000Z" :updated-at "2024-01-01T00:00:00.000Z")
+                      nil nil))
+    (multiple-value-bind (status octets) (request :get "/s/large/export")
+      (ok (= status 200) "a space whose space.json is over 100 MB is exported")
+      (delete-space "large")
+      (ok (string= (nth-value 1 (import-archive octets :pieces 8)) "/s/large")
+          "and imported again")
+      (ok (= (count-contents "large" "note") count) "with all of its contents")
+      (ok (string= (getf (content-draft (stored-content "large" (format nil "note-~a" (1- count)))) :body) body)
+          "each whole"))))
 
 (deftest an-import-refuses-a-content-id-the-admin-ui-cannot-open
   (setf *cookie* nil)
@@ -410,7 +431,7 @@
   (testing "nor two that share a unique value"
     (ok (equal (refusal (odd-archive :contents (list (list :id "t1" :draft (tag "lisp"))
                                                      (list :id "t2" :draft (tag "lisp")))))
-               "Content t1: name must be unique")))
+               "Content t2: name must be unique")))
   (testing "a published content needs the dates of its publishing"
     (ok (equal (refusal (odd-archive :contents (list (list :id "t1" :published (tag "lisp")))))
                "Content t1: publishedAt must be an ISO 8601 datetime with a date, a time and a zone")))

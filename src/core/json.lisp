@@ -3,8 +3,12 @@
   (:import-from #:com.inuoe.jzon
                 #:parse
                 #:stringify
-                #:json-parse-error)
+                #:json-parse-error
+                #:with-parser #:parse-next #:parse-next-element
+                #:with-writer #:write-key #:write-value #:begin-object #:end-object #:begin-array #:end-array)
   (:export #:parse-json
+           #:with-parser #:parse-next #:parse-next-element
+           #:with-writer #:write-key #:write-value #:begin-object #:end-object #:begin-array #:end-array
            #:json-parse-error
            #:to-json
            #:json-null

@@ -10,10 +10,12 @@
                 #:media-file-path)
   (:import-from #:koya-server/usecases/ports/archives
                 #:write-archive #:create-upload #:upload-size #:append-to-upload #:delete-upload
-                #:call-with-upload #:archive-document #:archive-entry-size #:archive-entry-bytes
-                #:purge-stale-archives)
+                #:call-with-upload #:archive-document #:map-archive-contents #:archive-entry-size
+                #:archive-entry-bytes #:purge-stale-archives)
   (:import-from #:koya-core/json
-                #:jobject #:jget #:parse-json #:to-json)
+                #:jobject #:jget
+                #:with-parser #:parse-next #:parse-next-element
+                #:with-writer #:write-key #:write-value #:begin-object #:end-object #:begin-array #:end-array)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:koya-core/case
                 #:jvalue->data #:data->jvalue #:data->jobject)
@@ -23,8 +25,6 @@
                 #:access)
   (:import-from #:alexandria
                 #:remove-from-plist)
-  (:import-from #:babel
-                #:string-to-octets #:octets-to-string)
   (:import-from #:koya-core/ulid
                 #:make-ulid)
   (:import-from #:cl-ppcre
@@ -41,7 +41,8 @@
 
 (defparameter +archive-version+ 2)
 
-(defparameter +max-document-bytes+ (* 100 1024 1024))
+(defstruct (archive (:constructor make-archive (entries)))
+  entries document-file)
 
 (defun version->jvalue (data)
   (if (eq data :null) 'null (data->jobject data)))
@@ -61,13 +62,21 @@
                (access content :revisions :test #'eq)))
     out))
 
-(defun document->json (document)
-  (let ((out (jobject "koyaExport" +archive-version+)))
-    (maphash (lambda (k v) (setf (gethash k out) v))
-             (jvalue-without document '(:schema :contents)))
-    (setf (gethash "schema" out) (schema->jobject (access document :schema :test #'eq))
-          (gethash "contents" out) (map 'vector #'content->jvalue (access document :contents :test #'eq)))
-    (to-json out)))
+(defun write-document (path document contents)
+  (with-open-file (out path :direction :output :external-format :utf-8 :if-exists :supersede)
+    (with-writer (writer :stream out)
+      (begin-object writer)
+      (write-key writer "koyaExport")
+      (write-value writer +archive-version+)
+      (maphash (lambda (key value) (write-key writer key) (write-value writer value))
+               (jvalue-without document '(:schema :contents)))
+      (write-key writer "schema")
+      (write-value writer (schema->jobject (access document :schema :test #'eq)))
+      (write-key writer "contents")
+      (begin-array writer)
+      (funcall contents (lambda (content) (write-value writer (content->jvalue content))))
+      (end-array writer)
+      (end-object writer))))
 
 (defun without-slug-options (schema)
   (let ((models (and (hash-table-p schema) (jget schema "models"))))
@@ -98,43 +107,96 @@
                 (when (array-p revisions)
                   (loop :for revision :across revisions :do (false-as-null revision '("data"))))))))
 
-(defun json->document (octets)
-  (let ((document (handler-case (parse-json (octets-to-string octets :encoding :utf-8))
-                    (error () (fail 'invalid-input "space.json is not valid JSON")))))
-    (unless (hash-table-p document) (fail 'invalid-input "space.json must be an object"))
-    (unless (member (jget document "koyaExport") (list 1 +archive-version+))
-      (fail 'invalid-input (format nil "Unsupported archive version ~s (expected ~a)"
-                                   (jget document "koyaExport") +archive-version+)))
-    (when (eql (jget document "koyaExport") 1)
-      (with-history (jget document "schema")))
-    (let ((schema (jobject->schema (without-slug-options (jget document "schema")))))
-      (remhash "schema" document)
-      (false-as-null document '("contents" "media" "deliveryKeys" "managementKeys"))
-      (versions-as-written (jget document "contents"))
-      (list* :schema schema (jvalue->data document)))))
+(defun document-head (document)
+  (unless (member (jget document "koyaExport") (list 1 +archive-version+))
+    (fail 'invalid-input (format nil "Unsupported archive version ~s (expected ~a)"
+                                 (jget document "koyaExport") +archive-version+)))
+  (when (eql (jget document "koyaExport") 1)
+    (with-history (jget document "schema")))
+  (let ((schema (jobject->schema (without-slug-options (jget document "schema")))))
+    (remhash "schema" document)
+    (false-as-null document '("contents" "media" "deliveryKeys" "managementKeys"))
+    (list* :schema schema (jvalue->data document))))
+
+(defun skip-value (parser event)
+  (when (member event '(:begin-array :begin-object))
+    (loop :with depth := 1
+          :until (zerop depth)
+          :do (case (parse-next parser)
+                ((:begin-array :begin-object) (incf depth))
+                ((:end-array :end-object) (decf depth))))))
+
+(defun read-head (path)
+  (handler-case
+      (with-parser (parser path)
+        (let ((event (parse-next parser)))
+          (if (eq event :begin-object)
+              (let ((head (jobject)))
+                (loop (multiple-value-bind (event key) (parse-next parser)
+                        (when (eq event :end-object) (return))
+                        (if (equal key "contents")
+                            (multiple-value-bind (event value) (parse-next parser)
+                              (case event
+                                (:begin-array (skip-value parser event) (remhash key head))
+                                (:value (setf (gethash key head) value))
+                                (t (skip-value parser event) (setf (gethash key head) (jobject)))))
+                            (setf (gethash key head) (parse-next-element parser :max-depth t)))))
+                (parse-next parser)
+                head)
+              (progn (skip-value parser event) (parse-next parser) nil))))
+    (error () (fail 'invalid-input "space.json is not valid JSON"))))
+
+(defun document-file (archive)
+  (or (archive-document-file archive)
+      (let ((entry (or (gethash "space.json" (archive-entries archive))
+                       (fail 'invalid-input "The archive has no space.json"))))
+        (setf (archive-document-file archive) (archive-file (format nil "import-~a.json" (make-ulid))))
+        (extract-entry entry "space.json" (archive-document-file archive))
+        (archive-document-file archive))))
 
 (defmethod archive-document (archive)
-  (json->document (or (archive-entry-bytes archive "space.json" +max-document-bytes+)
-                      (fail 'invalid-input "The archive has no space.json"))))
+  (let ((head (read-head (document-file archive))))
+    (unless head (fail 'invalid-input "space.json must be an object"))
+    (document-head head)))
 
-(defmethod write-archive (document media)
+(defun content-data (object)
+  (versions-as-written (vector object))
+  (jvalue->data object))
+
+(defmethod map-archive-contents (archive function)
+  (with-parser (parser (document-file archive))
+    (parse-next parser)
+    (loop (multiple-value-bind (event key) (parse-next parser)
+            (when (eq event :end-object) (return))
+            (let ((event (parse-next parser)))
+              (if (and (equal key "contents") (eq event :begin-array))
+                  (loop :for content := (parse-next-element parser :max-depth t :eof-error-p nil :eof-value parser)
+                        :until (eq content parser)
+                        :do (funcall function (content-data content)))
+                  (skip-value parser event)))))))
+
+(defmethod write-archive (document contents media)
   (let ((path (archive-file (format nil "export-~a.zip" (make-ulid))))
-        (files (cons (cons "space.json" (string-to-octets (document->json document) :encoding :utf-8)) media)))
-    (compress-zip
-     (make-instance 'zip-file
-                    :entries (map 'vector
-                                  (lambda (file)
-                                    (destructuring-bind (name . source) file
-                                      (if (typep source 'media)
-                                          (make-instance 'zip-entry
-                                                         :file-name name
-                                                         :content (media-file-path (media-space source)
-                                                                                   (media-id source)
-                                                                                   (media-mime source))
-                                                         :compression-method :store)
-                                          (make-instance 'zip-entry :file-name name :content source))))
-                                  files))
-     path :if-exists :supersede)
+        (json (archive-file (format nil "export-~a.json" (make-ulid)))))
+    (unwind-protect
+         (progn
+           (write-document json document contents)
+           (compress-zip
+            (make-instance 'zip-file
+                           :entries (map 'vector
+                                         (lambda (file)
+                                           (destructuring-bind (name . source) file
+                                             (if (typep source 'media)
+                                                 (make-instance 'zip-entry
+                                                                :file-name name
+                                                                :content (media-file-path (media-space source)
+                                                                                          (media-id source)
+                                                                                          (media-mime source))
+                                                                :compression-method :store)
+                                                 (make-instance 'zip-entry :file-name name :content source))))
+                                         (cons (cons "space.json" json) media)))
+            path :if-exists :supersede))
+      (uiop:delete-file-if-exists json))
     path))
 
 (defun upload-file (id)
@@ -162,19 +224,19 @@
   (let ((path (upload-file id)))
     (when path (uiop:delete-file-if-exists path))))
 
-(defstruct (archive (:constructor make-archive (entries)))
-  entries)
-
 (defmethod call-with-upload (id function)
   (multiple-value-bind (zip streams)
       (handler-case (open-zip-file (upload-file id))
         (error () (fail 'invalid-input "This file is not a zip archive")))
-    (unwind-protect
-         (let ((entries (make-hash-table :test 'equal)))
-           (loop :for entry :across (entries zip)
-                 :do (setf (gethash (file-name entry) entries) entry))
-           (funcall function (make-archive entries)))
-      (mapc #'close streams))))
+    (let ((archive (make-archive (make-hash-table :test 'equal))))
+      (unwind-protect
+           (progn
+             (loop :for entry :across (entries zip)
+                   :do (setf (gethash (file-name entry) (archive-entries archive)) entry))
+             (funcall function archive))
+        (mapc #'close streams)
+        (when (archive-document-file archive)
+          (uiop:delete-file-if-exists (archive-document-file archive)))))))
 
 (defmethod archive-entry-size (archive name)
   (let ((entry (gethash name (archive-entries archive))))
@@ -195,6 +257,20 @@
                       entry)
         (unless (= filled size) (lie)))
       bytes)))
+
+(defun extract-entry (entry name path)
+  (let ((size (uncompressed-size entry))
+        (filled 0))
+    (flet ((lie () (fail 'invalid-input (format nil "~a in the archive is not the size its headers say" name))))
+      (unless (integerp size) (lie))
+      (with-open-file (out path :direction :output :element-type '(unsigned-byte 8) :if-exists :supersede)
+        (decode-entry (lambda (buffer start end)
+                        (when (> (+ filled (- end start)) size) (lie))
+                        (write-sequence buffer out :start start :end end)
+                        (incf filled (- end start))
+                        end)
+                      entry))
+      (unless (= filled size) (lie)))))
 
 (defmethod archive-entry-bytes (archive name limit)
   (let ((entry (gethash name (archive-entries archive))))

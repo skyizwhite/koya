@@ -19,7 +19,7 @@
   (:import-from #:koya-server/usecases/ports/contents
                 #:insert-content #:update-content #:delete-content #:find-content
                 #:find-contents-by-ids #:find-contents-by-slug #:list-contents #:count-contents
-                #:find-object-content #:find-object-content-id #:unique-value-taken-p #:slug-taken-p #:space-contents #:model-contents
+                #:find-object-content #:find-object-content-id #:unique-value-taken-p #:slug-taken-p #:space-contents #:map-space-contents #:model-contents
                 #:contents-mentioning)
   (:export #:json-column #:text-column))
 (in-package #:koya-server/infra/db/contents)
@@ -172,3 +172,10 @@
   (mapcar #'row->content
           (fetch (fragment "SELECT ~a FROM contents WHERE space = ~a ORDER BY created_at, rowid"
                            +columns+ (bound space)))))
+
+(defmethod map-space-contents (space function)
+  (dolist (id (mapcar (lambda (row) (col row "id"))
+                      (fetch "SELECT id FROM contents WHERE space = ? ORDER BY created_at, rowid" space)))
+    (let ((row (fetch-one (fragment "SELECT ~a FROM contents WHERE space = ~a AND id = ~a"
+                                    +columns+ (bound space) (bound id)))))
+      (when row (funcall function (row->content row))))))

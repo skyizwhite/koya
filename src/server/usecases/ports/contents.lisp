@@ -8,6 +8,7 @@
            #:list-contents
            #:count-contents
            #:space-contents
+           #:map-space-contents
            #:model-contents
            #:insert-content
            #:update-content
@@ -38,6 +39,8 @@
 (defgeneric count-contents (space model))
 
 (defgeneric space-contents (space))
+
+(defgeneric map-space-contents (space function))
 
 (defgeneric model-contents (space model))
 
