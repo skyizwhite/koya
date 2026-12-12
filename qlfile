@@ -2,7 +2,7 @@ ql access
 ql alexandria
 ql babel
 ql bordeaux-threads
-ql circular-streams
+git circular-streams https://github.com/fukamachi/circular-streams.git
 ql cl-dbi
 ql cl-dotenv
 ql cl-ppcre

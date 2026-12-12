@@ -19,9 +19,9 @@
   :initargs (:%version :latest)
   :version "ql-2024-10-12"))
 ("circular-streams" .
- (:class qlot/source/ql:source-ql
-  :initargs (:%version :latest)
-  :version "ql-2016-12-04"))
+ (:class qlot/source/git:source-git
+  :initargs (:remote-url "https://github.com/fukamachi/circular-streams.git")
+  :version "git-e770bade1919c5e8533dd2078c93c3d3bbeb38df"))
 ("cl-dbi" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
