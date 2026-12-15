@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/web/pages/support
   (:use #:cl #:rove)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
-  (:import-from #:koya-server/web/app #:app)
+  (:import-from #:koya-spec/server/web/requests #:send)
   (:import-from #:koya-server/web/ui/content/editor #:edit-content)
   (:import-from #:koya-server/infra/db/connection #:connect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
@@ -10,10 +10,6 @@
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
   (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema)
-  (:import-from #:alexandria #:alist-hash-table)
-  (:import-from #:babel #:string-to-octets)
-  (:import-from #:flexi-streams #:make-in-memory-input-stream)
-  (:import-from #:quri #:url-encode-params)
   (:export #:*secret* #:*cookie* #:*set-cookie* #:blog-model #:request #:location #:request-url #:call-action #:edit #:moved-to #:post-login #:setup-pages #:log-in
            #:asked-first #:count-ids #:replaced-url #:bound #:acting #:submitting #:searching #:revealing #:escaped #:count-matches))
 (in-package #:koya-spec/server/web/pages/support)
@@ -48,59 +44,22 @@
               :preview-url "https://site.test/blog/{CONTENT_ID}?draft-key={DRAFT_KEY}"
               :public-url "https://site.test/blog/{CONTENT_ID}"))
 
-(defun answer (response)
-  (if (functionp response)
-      (let (answer)
-        (funcall response
-                 (lambda (res)
-                   (destructuring-bind (status headers &optional body) res
-                     (setf answer (list status headers
-                                        (if (pathnamep body)
-                                            (alexandria:read-file-into-byte-vector body)
-                                            body))))))
-        answer)
-      response))
-
 (defun request (method path &key form multipart json body content-type headers query)
-  (let ((env (list :request-method method :script-name "" :path-info path :query-string query
-                   :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
-                   :request-uri (format nil "~a~@[?~a~]" path query)
-                   :url-scheme "http" :remote-addr "127.0.0.1"
-                   :headers (alist-hash-table (append headers (and *cookie* (list (cons "cookie" *cookie*)))
-                                                      (list (cons "host" "localhost:3000")))
-                                              :test 'equal)
-                   :content-type nil :content-length nil :raw-body nil)))
-    (when form
-      (let ((octets (string-to-octets (url-encode-params form) :encoding :utf-8)))
-        (setf (getf env :content-type) "application/x-www-form-urlencoded"
-              (getf env :content-length) (length octets)
-              (getf env :raw-body) (make-in-memory-input-stream octets))))
-    (when multipart
-      (multiple-value-bind (octets content-type) (multipart-body multipart)
-        (setf (getf env :content-type) content-type
-              (getf env :content-length) (length octets)
-              (getf env :raw-body) (make-in-memory-input-stream octets))))
-    (when body
-      (setf (getf env :content-type) content-type
-            (getf env :content-length) (length body)
-            (getf env :raw-body) (make-in-memory-input-stream body)))
-    (when json
-      (let ((octets (string-to-octets json :encoding :utf-8)))
-        (setf (getf env :content-type) "application/json"
-              (getf env :content-length) (length octets)
-              (getf env :raw-body) (make-in-memory-input-stream octets))))
-    (destructuring-bind (status response-headers body) (answer (funcall (app) env))
-      (let ((set-cookie (getf response-headers :set-cookie)))
+  (multiple-value-bind (content content-type)
+      (cond (form (values form "application/x-www-form-urlencoded"))
+            (multipart (multipart-body multipart))
+            (json (values json "application/json"))
+            (t (values body content-type)))
+    (multiple-value-bind (status answer response-headers)
+        (send method path :query query :content content :content-type content-type
+                          :headers (append headers (and *cookie* (list (cons "cookie" *cookie*)))))
+      (let ((set-cookie (gethash "set-cookie" response-headers)))
         (when set-cookie
           (setf *set-cookie* set-cookie
                 *cookie* (subseq set-cookie 0 (position #\; set-cookie)))))
-      (values status
-              (cond ((pathnamep body) "")
-                    ((typep body '(vector (unsigned-byte 8))) body)
-                    (t (apply #'concatenate 'string (if (listp body) body (list body)))))
-              response-headers))))
+      (values status (if (pathnamep answer) "" answer) response-headers))))
 
-(defun location (headers) (getf headers :location))
+(defun location (headers) (gethash "location" headers))
 
 (defun request-url (method url &rest args)
   (let ((q (position #\? url)))
@@ -140,10 +99,10 @@
           (bound "data-action" url)))
 
 (defun moved-to (headers)
-  (getf headers :n-redirect))
+  (gethash "n-redirect" headers))
 
 (defun replaced-url (headers)
-  (getf headers :n-replace-url))
+  (gethash "n-replace-url" headers))
 
 (defun count-ids (html)
   (loop :for start := (search " id=\"" html) :then (search " id=\"" html :start2 (1+ start))

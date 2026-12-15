@@ -77,7 +77,7 @@
         (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))
       (ok (= status 200) "with the session and a key of another space, the key decides")
       (ok (search "\"space\":\"elsewhere\"" body)))
-    (ng (search "lack.session" (or (getf (nth-value 2 (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" key))))) :set-cookie) ""))
+    (ng (search "lack.session" (or (gethash "set-cookie" (nth-value 2 (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" key)))))) ""))
         "and it is sent no cookie")))
 
 (deftest what-an-action-refuses

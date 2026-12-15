@@ -102,7 +102,7 @@
   (testing "logging out is an action that sends the browser to the login page"
     (multiple-value-bind (status body headers) (call-action :post (logout))
       (ok (= status 200))
-      (ok (equal (getf headers :n-redirect) "/login"))
+      (ok (equal (gethash "n-redirect" headers) "/login"))
       (ok (string= body "") "with nothing to draw"))
     (ok (= 302 (request :get "/")) "and the session is gone")
     (log-in)

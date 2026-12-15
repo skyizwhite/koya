@@ -118,7 +118,7 @@
             "nor one that is not UTF-8")
         (ok (equal (sent :raw broken :content-type "text/plain") '(400 "bad_json" "Request body is not valid JSON"))
             "sent as anything else, it is read and is not JSON")
-        (ok (equal (sent :raw not-utf-8 :content-type nil) '(400 "bad_json" "Request body is not valid JSON"))
+        (ok (equal (sent :raw not-utf-8 :content-type "text/plain") '(400 "bad_json" "Request body is not valid JSON"))
             "and one that is not UTF-8 is said the same way, not a server error"))
       (ok (equal (sent :body "not json") '(400 "bad_json" "Request body must be a JSON object"))
           "while JSON that is not an object is refused as that")

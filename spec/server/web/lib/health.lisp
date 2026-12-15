@@ -16,15 +16,15 @@
       (let (status body headers log)
         (setf log (logged (lambda () (multiple-value-setq (status body headers) (request :get "/health")))))
         (ok (= status 200))
-        (ok (search "application/json" (getf headers :content-type)))
+        (ok (search "application/json" (gethash "content-type" headers)))
         (ok (string= (jget (parse-json body) "status") "ok"))
-        (ng (getf headers :set-cookie) "it starts no session")
+        (ng (gethash "set-cookie" headers) "it starts no session")
         (ok (string= log "") "and is left out of the access log, which it would fill")))
     (testing "a database whose tables cannot be read is not"
       (exec "ALTER TABLE spaces RENAME TO spaces_away")
       (unwind-protect
            (multiple-value-bind (status body headers) (request :get "/health")
              (ok (= status 503))
-             (ok (search "application/json" (getf headers :content-type)))
+             (ok (search "application/json" (gethash "content-type" headers)))
              (ok (string= (jget (parse-json body) "error" "code") "unavailable") "an error as every error is"))
         (exec "ALTER TABLE spaces_away RENAME TO spaces")))))

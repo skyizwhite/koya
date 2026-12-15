@@ -1,3 +1,5 @@
+(register-system-packages "lack-test" '(:lack/test))
+
 (defsystem "koya-spec"
   :class :package-inferred-system
   :pathname "spec"
