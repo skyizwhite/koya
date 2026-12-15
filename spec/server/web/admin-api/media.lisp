@@ -44,8 +44,8 @@
     (testing "the file is served"
       (multiple-value-bind (status headers path) (request :get (format nil "/media/website/~a.png" id))
         (ok (= status 200))
-        (ok (string= (getf headers :content-type) "image/png"))
-        (ok (string= (getf headers :cache-control) "public, max-age=31536000, immutable"))
+        (ok (string= (gethash "content-type" headers) "image/png"))
+        (ok (string= (gethash "cache-control" headers) "public, max-age=31536000, immutable"))
         (ok (pathnamep path))
         (ok (= (with-open-file (in path :element-type '(unsigned-byte 8)) (file-length in))
                (length (png-bytes 3 2)))))

@@ -17,16 +17,14 @@
   (:import-from #:koya-spec/server/usecases/media #:png-bytes)
   (:import-from #:koya-server/usecases/ports/media #:list-media)
   (:import-from #:koya-server/domain/media #:media-id)
-  (:import-from #:koya-server/web/app #:app #:*app* #:*page-app* #:*api-app*)
+  (:import-from #:koya-server/web/app #:*app* #:*page-app* #:*api-app*)
   (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:koya-server/web/pages/index #:add-space)
   (:import-from #:koya-spec/server/logs #:logged)
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key #:remove-delivery-key)
   (:import-from #:ningle #:route)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:*db*)
-  (:import-from #:alexandria #:alist-hash-table)
   (:import-from #:babel #:string-to-octets)
-  (:import-from #:flexi-streams #:make-in-memory-input-stream)
   (:import-from #:koya-server/web/lib/middlewares #:+max-body-bytes+ #:+max-public-body-bytes+))
 (in-package #:koya-spec/server/web/app)
 
@@ -261,7 +259,7 @@
   (flet ((content-type (&rest request)
            (multiple-value-bind (status body headers) (apply (first request) (rest request))
              (declare (ignore body))
-             (list status (getf headers :content-type))))
+             (list status (gethash "content-type" headers))))
          (bearer (key) `(("authorization" . ,(format nil "Bearer ~a" key)))))
     (let ((html "text/html; charset=utf-8")
           (json "application/json; charset=utf-8")
@@ -290,34 +288,35 @@
   (multiple-value-bind (status body headers) (request :get "/assets/icon.svg")
     (declare (ignore body))
     (ok (= status 200))
-    (ok (string= (getf headers :cache-control) "public, max-age=31536000, immutable") "assets are immutable"))
+    (ok (string= (gethash "cache-control" headers) "public, max-age=31536000, immutable") "assets are immutable"))
   (multiple-value-bind (status body headers) (request :get "/assets/nope.css")
     (declare (ignore body))
     (ok (= status 404))
-    (ok (string= (getf headers :cache-control) "no-store") "a missing asset is not cached"))
+    (ok (string= (gethash "cache-control" headers) "no-store") "a missing asset is not cached"))
   (ok (= 400 (request :get "/assets/../koya-server.asd")) "nothing outside assets/ is served")
   (let ((*cookie* nil))
     (multiple-value-bind (status body headers) (request :get "/login")
       (ok (= status 200))
-      (ok (string= (getf headers :cache-control) "no-store") "pages are not cached")
+      (ok (string= (gethash "cache-control" headers) "no-store") "pages are not cached")
       (ok (search "/assets/style/dist.css?v=" body) "asset URLs carry a version")
       (ok (search "/assets/icon.svg?v=" body)))))
 
 (defparameter +security-headers+
-  '(:content-security-policy :x-frame-options :referrer-policy :strict-transport-security :x-content-type-options
-    :cross-origin-opener-policy :cross-origin-resource-policy :cross-origin-embedder-policy :origin-agent-cluster
-    :x-dns-prefetch-control :x-download-options :x-permitted-cross-domain-policies :x-xss-protection))
+  '("content-security-policy" "x-frame-options" "referrer-policy" "strict-transport-security" "x-content-type-options"
+    "cross-origin-opener-policy" "cross-origin-resource-policy" "cross-origin-embedder-policy" "origin-agent-cluster"
+    "x-dns-prefetch-control" "x-download-options" "x-permitted-cross-domain-policies" "x-xss-protection"))
 
 (defun security-headers (headers)
-  (sort (loop :for (name value) :on headers :by #'cddr
-              :when (member name +security-headers+) :collect (cons name value))
+  (sort (loop :for name :in +security-headers+
+              :for value := (gethash name headers)
+              :when value :collect (cons name value))
         #'string< :key #'car))
 
 (defparameter +admin-ui-headers+
-  '((:content-security-policy . "frame-ancestors 'none'")
-    (:referrer-policy . "same-origin")
-    (:x-content-type-options . "nosniff")
-    (:x-frame-options . "DENY")))
+  '(("content-security-policy" . "frame-ancestors 'none'")
+    ("referrer-policy" . "same-origin")
+    ("x-content-type-options" . "nosniff")
+    ("x-frame-options" . "DENY")))
 
 (deftest the-admin-ui-cannot-be-framed
   (testing "a page, logged in or not, a redirect, and an action's answer carry these and no other"
@@ -334,7 +333,7 @@
   (testing "HSTS is sent only when the server is reached over https"
     (with-env (("KOYA_BASE_URL" "https://cms.example.com"))
       (let ((*app* nil))
-        (ok (equal (getf (nth-value 2 (request :get "/login")) :strict-transport-security) "max-age=15552000")
+        (ok (equal (gethash "strict-transport-security" (nth-value 2 (request :get "/login"))) "max-age=15552000")
             "for the host alone, not its subdomains")))))
 
 (deftest what-a-site-loads-is-not-sniffed-and-stays-embeddable
@@ -348,7 +347,7 @@
       (destructuring-bind (path headers) case
         (testing path
           (ok (equal (security-headers (nth-value 2 (request :get path :headers headers)))
-                     '((:x-content-type-options . "nosniff")))
+                     '(("x-content-type-options" . "nosniff")))
               "nothing that keeps a site on another origin from loading it"))))))
 
 (deftest assets-skip-the-session
@@ -395,7 +394,7 @@
     (ng (search "query-secret" log) "nor is the query logged")
     (ok (= 1 (count-matches "<KOYA.HTTP>" log)) "it is logged once, by koya")
     (ok (string= (get-output-stream-string errors) "") "and nothing else")
-    (ok (string= (getf headers :cache-control) "no-store") "an error page is not cached")
+    (ok (string= (gethash "cache-control" headers) "no-store") "an error page is not cached")
     (ok (search "[INFO ] <KOYA.ACCESS>: 127.0.0.1 - [" log) "the access log is a line of the log")
     (ok (search "\"GET /probe-page-that-fails HTTP/1.1\" 500" log) "and holds the error")
     (ok (string= (get-output-stream-string out) "") "written by the log alone, so no two lines run into each other")))
@@ -445,13 +444,13 @@
                                 (request :get path :headers `(("origin" . "https://example.com")
                                                               ("authorization" . ,(format nil "Bearer ~a" key))))))))))
         (ok (= status 500) (format nil "~a, with its key read from a database that is gone" path))
-        (ok (search "application/json" (getf headers :content-type)) "the answer is JSON")
+        (ok (search "application/json" (gethash "content-type" headers)) "the answer is JSON")
         (ok (search "\"internal_error\"" body) "and the API's own error")
         (ok (= 1 (count-matches "<KOYA.HTTP>" log)) "logged once")
         (ok (search "Database is not connected" log) "with what went wrong")
-        (ok (string= (getf headers :cache-control) "no-store") "and not cached")
+        (ok (string= (gethash "cache-control" headers) "no-store") "and not cached")
         (when (search "/api/v1" path :end2 7)
-          (ok (string= (getf headers :access-control-allow-origin) "*") "a page on another origin can read it"))))))
+          (ok (string= (gethash "access-control-allow-origin" headers) "*") "a page on another origin can read it"))))))
 
 (deftest an-error-is-told-only-in-dev-mode
   (setf (route *page-app* "/probe-page-told") (lambda (params) (declare (ignore params)) (fail-with "x")))
@@ -503,22 +502,17 @@
       "but not an API, whose routes have one URL each"))
 
 (deftest body-size-limit
-  (flet ((huge-post (headers &key (path "/login") (mb 3000) (content-type "multipart/form-data; boundary=x"))
-           (funcall (app) (list :request-method :post :script-name "" :path-info path :query-string nil
-                                :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
-                                :request-uri path :url-scheme "http" :remote-addr "127.0.0.1"
-                                :headers (alist-hash-table (acons "host" "localhost:3000" headers) :test 'equal)
-                                :content-type content-type :content-length (* mb 1024 1024)
-                                :raw-body (make-in-memory-input-stream (string-to-octets ""))))))
-    (destructuring-bind (status headers body) (huge-post nil)
-      (declare (ignore headers))
-      (ok (= status 413) "a huge Content-Length is refused before the body is read")
-      (ok (search "too_large" (first body))))
-    (destructuring-bind (status headers body) (huge-post '(("n-request" . "true")))
+  (flet ((too-large (headers)
+           (request :post "/login" :headers headers :content-type "multipart/form-data; boundary=x"
+                                   :body (make-array (1+ +max-body-bytes+) :element-type '(unsigned-byte 8) :initial-element 0))))
+    (multiple-value-bind (status body) (too-large nil)
+      (ok (= status 413) "a body over the limit is refused")
+      (ok (search "too_large" body)))
+    (multiple-value-bind (status body headers) (too-large '(("n-request" . "true")))
       (ok (= status 413))
-      (ok (search "text/html" (getf headers :content-type)) "the page shows it, so it is HTML")
-      (ok (search "limited to" (first body)))
-      (ok (not (search "too_large" (first body)))))
+      (ok (search "text/html" (gethash "content-type" headers)) "the page shows it, so it is HTML")
+      (ok (search "limited to" body))
+      (ok (not (search "too_large" body))))
     (ok (= smart-buffer:*default-disk-limit* +max-body-bytes+)
         "Woo holds no more of a body than the app would take")))
 

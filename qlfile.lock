@@ -110,10 +110,6 @@
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
   :version "ql-2026-11-29"))
-("flexi-streams" .
- (:class qlot/source/ql:source-ql
-  :initargs (:%version :latest)
-  :version "ql-2024-10-12"))
 ("okite" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/skyizwhite/okite.git")

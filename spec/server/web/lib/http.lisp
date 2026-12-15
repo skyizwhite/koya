@@ -3,13 +3,12 @@
   (:import-from #:koya-spec/server/web/api-support
                 #:*secret* #:*management-key* #:*api-key* #:request #:admin #:delivery #:setup-api
                 #:reset-api)
-  (:import-from #:koya-server/web/app #:app)
+  (:import-from #:koya-spec/server/web/requests #:send)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/keys #:create-management-key)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/web/lib/http #:origin-allowed-p #:param #:integer-param #:integer-text)
-  (:import-from #:koya-core/json #:jobject #:jget #:jkeys)
-  (:import-from #:alexandria #:alist-hash-table))
+  (:import-from #:koya-core/json #:jobject #:jget #:jkeys))
 (in-package #:koya-spec/server/web/lib/http)
 
 (setup (setup-api))
@@ -54,21 +53,18 @@
     (ng (allowed "garbage" nil "cms.example.com"))
     (ng (allowed "https://evil.example" "https://cms.example.com/" "cms.example.com") "Origin wins over Referer")))
 
-(defun raw-request (method path headers)
-  (funcall (app) (list :request-method method :script-name "" :path-info path :query-string nil
-                       :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
-                       :request-uri path :url-scheme "http" :remote-addr "127.0.0.1"
-                       :headers (alist-hash-table headers :test 'equal)
-                       :content-type nil :content-length nil :raw-body nil)))
+(defun headers-of (method path headers &key query)
+  (multiple-value-bind (status body response-headers) (send method path :headers headers :query query)
+    (declare (ignore body))
+    (values status response-headers)))
 
 (deftest admin-auth
   (multiple-value-bind (status json) (request :get "/admin/api/v1/me")
     (ok (= status 401))
     (ok (string= (jget json "error" "code") "unauthorized")))
-  (destructuring-bind (status headers body) (raw-request :get "/admin/api/v1/me" '(("authorization" . "Bearer wrong")))
-    (declare (ignore body))
+  (multiple-value-bind (status headers) (headers-of :get "/admin/api/v1/me" '(("authorization" . "Bearer wrong")))
     (ok (= status 401))
-    (ok (string= (getf headers :www-authenticate) "Bearer") "a 401 says how to authenticate"))
+    (ok (string= (gethash "www-authenticate" headers) "Bearer") "a 401 says how to authenticate"))
   (multiple-value-bind (status) (request :get "/admin/api/v1/me" :headers '(("authorization" . "Bearer wrong")))
     (ok (= status 401)))
   (multiple-value-bind (status) (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" *secret*))))
@@ -93,25 +89,19 @@
   (multiple-value-bind (status json raw) (delivery "/api/v1/website/lists/blog")
     (declare (ignore json raw))
     (ok (= status 200)))
-  (let ((env (list :request-method :get :script-name "" :path-info "/api/v1/website/lists/blog" :query-string nil
-                   :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
-                   :request-uri "/api/v1/website/lists/blog" :url-scheme "http" :remote-addr "127.0.0.1"
-                   :headers (alist-hash-table `(("authorization" . ,(format nil "Bearer ~a" *api-key*))) :test 'equal)
-                   :content-type nil :content-length nil :raw-body nil)))
-    (destructuring-bind (status headers body) (funcall (app) env)
-      (declare (ignore body))
-      (ok (= status 200))
-      (ok (string= (getf headers :cache-control) "no-store") "delivery responses are not cached by intermediaries"))))
+  (multiple-value-bind (status headers)
+      (headers-of :get "/api/v1/website/lists/blog" `(("authorization" . ,(format nil "Bearer ~a" *api-key*))))
+    (ok (= status 200))
+    (ok (string= (gethash "cache-control" headers) "no-store") "delivery responses are not cached by intermediaries")))
 
 (deftest delivery-auth
   (multiple-value-bind (status json) (delivery "/api/v1/website/lists/blog" :key nil)
     (ok (= status 401))
     (ok (string= (jget json "error" "code") "unauthorized")))
   (dolist (headers '(() (("authorization" . "Bearer koya_wrong"))))
-    (destructuring-bind (status response-headers body) (raw-request :get "/api/v1/website/lists/blog" headers)
-      (declare (ignore body))
+    (multiple-value-bind (status response-headers) (headers-of :get "/api/v1/website/lists/blog" headers)
       (ok (= status 401))
-      (ok (string= (getf response-headers :www-authenticate) "Bearer")
+      (ok (string= (gethash "www-authenticate" response-headers) "Bearer")
           (format nil "a 401 says how to authenticate, ~:[without a key~;with a wrong one~]" headers))))
   (ok (= 401 (request :get "/api/v1/website/lists/blog" :headers `(("x-koya-delivery-key" . ,*api-key*))))
       "a delivery key is a Bearer token, and is read nowhere else")
@@ -148,39 +138,35 @@
 
 (deftest delivery-cors
   (testing "the preflight is answered without a key"
-    (destructuring-bind (status headers body)
-        (raw-request :options "/api/v1/website/lists/blog"
+    (multiple-value-bind (status headers)
+        (headers-of :options "/api/v1/website/lists/blog"
                      '(("origin" . "https://example.com")
                        ("access-control-request-method" . "GET")
                        ("access-control-request-headers" . "authorization")))
-      (declare (ignore body))
       (ok (= status 204))
-      (ok (string= (getf headers :access-control-allow-origin) "*"))
-      (ok (string= (getf headers :access-control-allow-methods) "GET"))
-      (ok (string-equal (getf headers :access-control-allow-headers) "Authorization"))
-      (ok (getf headers :access-control-max-age))))
+      (ok (string= (gethash "access-control-allow-origin" headers) "*"))
+      (ok (string= (gethash "access-control-allow-methods" headers) "GET"))
+      (ok (string-equal (gethash "access-control-allow-headers" headers) "Authorization"))
+      (ok (gethash "access-control-max-age" headers))))
   (testing "every answer can be read by a page on another origin"
-    (destructuring-bind (status headers body)
-        (raw-request :get "/api/v1/website/lists/blog" `(("origin" . "https://example.com") ("authorization" . ,(format nil "Bearer ~a" *api-key*))))
-      (declare (ignore body))
+    (multiple-value-bind (status headers)
+        (headers-of :get "/api/v1/website/lists/blog" `(("origin" . "https://example.com") ("authorization" . ,(format nil "Bearer ~a" *api-key*))))
       (ok (= status 200))
-      (ok (string= (getf headers :access-control-allow-origin) "*"))
-      (ok (string= (getf headers :cache-control) "no-store")))
-    (destructuring-bind (status headers body) (raw-request :get "/api/v1/website/lists/blog" '(("origin" . "https://example.com")))
-      (declare (ignore body))
+      (ok (string= (gethash "access-control-allow-origin" headers) "*"))
+      (ok (string= (gethash "cache-control" headers) "no-store")))
+    (multiple-value-bind (status headers) (headers-of :get "/api/v1/website/lists/blog" '(("origin" . "https://example.com")))
       (ok (= status 401))
-      (ok (string= (getf headers :access-control-allow-origin) "*") "errors too, so the page sees why")))
+      (ok (string= (gethash "access-control-allow-origin" headers) "*") "errors too, so the page sees why")))
   (testing "the admin API stays same-origin"
-    (destructuring-bind (status headers body)
-        (raw-request :options "/admin/api/v1/me" '(("origin" . "https://example.com") ("access-control-request-method" . "GET")))
-      (declare (ignore status body))
-      (ng (getf headers :access-control-allow-origin)))
-    (destructuring-bind (status headers body)
-        (raw-request :get "/admin/api/v1/me" `(("origin" . "https://example.com")
+    (multiple-value-bind (status headers)
+        (headers-of :options "/admin/api/v1/me" '(("origin" . "https://example.com") ("access-control-request-method" . "GET")))
+      (declare (ignore status))
+      (ng (gethash "access-control-allow-origin" headers)))
+    (multiple-value-bind (status headers)
+        (headers-of :get "/admin/api/v1/me" `(("origin" . "https://example.com")
                                             ("authorization" . ,(format nil "Bearer ~a" *management-key*))))
-      (declare (ignore body))
       (ok (= status 200))
-      (ng (getf headers :access-control-allow-origin)))))
+      (ng (gethash "access-control-allow-origin" headers)))))
 
 (deftest a-key-outside-its-space
   (multiple-value-bind (status json)
@@ -230,26 +216,14 @@
   (ok (= 404 (admin :post "/admin/api/v1/website/lists/blog/" :body (jobject "data" (jobject "title" "x"))))
       "whatever the method")
   (ok (= 401 (request :get "/admin/api/v1/me/")) "but not without a key: nothing is said of what is there")
-  (destructuring-bind (status headers body) (funcall (app) (list :request-method :get :script-name "" :path-info "/api/v1/website/lists/blog/"
-                                                             :query-string "limit=1" :request-uri "/api/v1/website/lists/blog/?limit=1"
-                                                             :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
-                                                             :url-scheme "http" :remote-addr "127.0.0.1"
-                                                             :headers (alist-hash-table `(("authorization" . ,(format nil "Bearer ~a" *api-key*))) :test 'equal)
-                                                             :content-type nil :content-length nil :raw-body nil))
-    (declare (ignore body))
+  (multiple-value-bind (status headers)
+      (headers-of :get "/api/v1/website/lists/blog/" `(("authorization" . ,(format nil "Bearer ~a" *api-key*))) :query "limit=1")
     (ok (= status 404) "nor is the delivery API sent anywhere")
-    (ok (null (getf headers :location)))
-    (ok (string= (getf headers :access-control-allow-origin) "*") "and a page on another origin sees why"))
+    (ok (null (gethash "location" headers)))
+    (ok (string= (gethash "access-control-allow-origin" headers) "*") "and a page on another origin sees why"))
   (ok (= 401 (delivery "/api/v1/website/lists/blog/" :key nil)) "but not without a key")
-  (destructuring-bind (status headers body)
-      (funcall (app) (list :request-method :options :script-name "" :path-info "/api/v1/website/lists/blog/"
-                           :query-string nil :request-uri "/api/v1/website/lists/blog/"
-                           :server-name "localhost" :server-port 3000 :server-protocol :http/1.1
-                           :url-scheme "http" :remote-addr "127.0.0.1"
-                           :headers (alist-hash-table '(("origin" . "https://example.com")
-                                                        ("access-control-request-method" . "GET"))
-                                                      :test 'equal)
-                           :content-type nil :content-length nil :raw-body nil))
-    (declare (ignore body))
+  (multiple-value-bind (status headers)
+      (headers-of :options "/api/v1/website/lists/blog/" '(("origin" . "https://example.com")
+                                                            ("access-control-request-method" . "GET")))
     (ok (= status 204) "a preflight is answered whatever the slash")
-    (ok (string= (getf headers :access-control-allow-origin) "*"))))
+    (ok (string= (gethash "access-control-allow-origin" headers) "*"))))

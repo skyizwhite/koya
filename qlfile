@@ -26,6 +26,5 @@ ql verbose
 git woo https://github.com/fukamachi/woo.git
 ql zippy
 
-ql flexi-streams
 git okite https://github.com/skyizwhite/okite.git
 git rove https://github.com/fukamachi/rove

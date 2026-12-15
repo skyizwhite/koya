@@ -51,7 +51,7 @@
     (multiple-value-bind (status body headers)
         (edit "/s/website/m/blog/new" :form '(("action" . "save") ("f-title" . "Blank body") ("f-body" . "")))
       (ok (= status 200))
-      (ok (getf headers :n-redirect) "the browser is sent to the page of the new content")
+      (ok (gethash "n-redirect" headers) "the browser is sent to the page of the new content")
       (let* ((loc (moved-to headers)) (id (subseq loc (1+ (position #\/ loc :from-end t)))))
         (ok (null (access (content-draft (first (list-contents "website" "blog" (blog-model) (parse-query nil) :status :all))) :body)))
         (edit (format nil "/s/website/m/blog/~a" id) :form '(("action" . "delete"))))))
