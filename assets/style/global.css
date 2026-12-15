@@ -104,10 +104,14 @@ summary.row-toggle::-webkit-details-marker {
 }
 
 /* Dialogs (media picker, image preview) */
-/* Preflight zeroes the margin a modal dialog centres itself with. The layout
-   holds without [open] too, so that a closing dialog fades out where it was. */
+/* Laid out the same open or closed, and hidden by visibility rather than display,
+   so that a closing dialog fades out where it was: Firefox takes away at once what
+   turns to display: none or leaves the top layer. The veil over the page is the
+   dialog's own shadow, since a ::backdrop goes with the top layer. */
 dialog.koya-dialog {
-  @apply m-auto w-full rounded-md border border-line bg-base p-0 text-fg shadow;
+  @apply fixed inset-0 z-40 m-auto block h-fit w-full overflow-auto rounded-md border border-line bg-base p-0 text-fg;
+  max-height: calc(100% - 2rem);
+  box-shadow: 0 0 0 200vmax rgb(31 29 26 / 0.4);
 }
 /* A library-sized dialog takes the whole of a phone's screen rather than a sliver of it. */
 @media (width < 40rem) {
@@ -116,46 +120,45 @@ dialog.koya-dialog {
   }
 }
 dialog.koya-dialog::backdrop {
-  background: rgb(31 29 26 / 0.4);
+  background: none;
 }
 /* The page behind a modal dialog does not scroll. */
 html:has(dialog:modal) {
   overflow: hidden;
 }
 
-/* A dialog fades and rises in as it opens, and fades and sinks out as it closes:
-   display and overlay keep it on top until the fade is over. */
-dialog.koya-dialog,
-dialog.koya-dialog::backdrop {
+/* A dialog fades and rises in as it opens, and fades and sinks out as it closes.
+   Opening shows it at once, so that it can take the focus; overlay keeps a closing
+   one on top where the browser knows it, and a closing one takes no more clicks. */
+dialog.koya-dialog {
+  visibility: hidden;
+  pointer-events: none;
   opacity: 0;
+  transform: translateY(0.5rem) scale(0.98);
   transition:
     opacity 150ms ease-out,
     transform 150ms ease-out,
-    display 150ms allow-discrete,
+    visibility 150ms,
     overlay 150ms allow-discrete;
 }
-dialog.koya-dialog {
-  transform: translateY(0.5rem) scale(0.98);
-}
-dialog.koya-dialog[open],
-dialog.koya-dialog[open]::backdrop {
-  opacity: 1;
-}
 dialog.koya-dialog[open] {
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
   transform: none;
+  transition:
+    opacity 150ms ease-out,
+    transform 150ms ease-out;
 }
 @starting-style {
-  dialog.koya-dialog[open],
-  dialog.koya-dialog[open]::backdrop {
-    opacity: 0;
-  }
   dialog.koya-dialog[open] {
+    opacity: 0;
     transform: translateY(0.5rem) scale(0.98);
   }
 }
 @media (prefers-reduced-motion: reduce) {
   dialog.koya-dialog,
-  dialog.koya-dialog::backdrop {
+  dialog.koya-dialog[open] {
     transition: none;
   }
 }

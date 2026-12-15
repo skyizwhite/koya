@@ -5,7 +5,7 @@
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-spec/server/web/pages/support
                 #:replaced-url #:searching #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
-                #:location #:setup-pages #:log-in #:asked-first #:escaped)
+                #:location #:setup-pages #:log-in #:asked-first #:acting)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-contents #:update-content)
@@ -388,10 +388,11 @@
               (ok (asked-first body (format nil "confirm-bulk-~a" op)
                                (bulk-contents :space "website" :model "blog" :op op
                                               :q "" :status "" :sort "" :page 1))
-                  (format nil "~a opens a dialog, and the dialog does it" op))
-              (ok (search (format nil "data-action=\"~a\" n-on-click=\"$post(action, { id: chosen })\""
-                                  (escaped (bulk-contents :space "website" :model "blog" :op op
-                                                          :q "" :status "" :sort "" :page 1)))
+                  (format nil "~a opens a dialog, and the dialog does it, open until it is answered" op))
+              (ok (search (acting "n-on-click"
+                                  (bulk-contents :space "website" :model "blog" :op op
+                                                 :q "" :status "" :sort "" :page 1)
+                                  "$post(action, { id: chosen }).then(koya.closing($el))")
                           body)
                   (format nil "~a posts the selection" op)))
             (ng (search "confirm(" body) "not the browser's own confirm")))

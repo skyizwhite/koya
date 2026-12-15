@@ -175,8 +175,9 @@
                               (hsx (span :class "hidden sm:inline" label))
                               label))
                         (~confirm-dialog :id dialog :title title :message message
-                          (button :type "button" :class class :commandfor dialog :command "close"
-                                  :data-action (url op) :n-on-click "$post(action, { id: chosen })" :n-bind-disabled "$fetching"
+                          (button :type "button" :class class
+                                  :data-action (url op) :n-on-click "$post(action, { id: chosen }).then(koya.closing($el))"
+                                  :n-bind-disabled "$fetching"
                             (~icon :name icon) label)))))))
     (hsx
      (div :hidden t :n-bind-hidden "!count()"

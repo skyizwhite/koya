@@ -175,9 +175,10 @@
   (let ((dialog (and confirm (format nil "confirm-~a" op))))
     (flet ((act ()
              (hsx (button :type "button" :class class
-                          :commandfor dialog :command (and dialog "close")
                           :data-action (edit-content :space space :model model :id id :op op)
-                          :n-on-click "$post(action, $refs.form)"
+                          :n-on-click (if dialog
+                                          "$post(action, $refs.form).then(koya.closing($el))"
+                                          "$post(action, $refs.form)")
                           :n-bind-disabled (if (equal op "save") "unchanged() || $fetching" "$fetching")
                     (when icon (hsx (~icon :name icon)))
                     children))))
@@ -236,7 +237,7 @@
     (hsx
      (div :id "editor" :n-scope (if (or restoring original) "koya.editor($el, true)" "koya.editor($el, false)")
           :n-on-fetchredirect.window "koya.leave()"
-       (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 border-b border-line bg-base/95 px-4 py-3 backdrop-blur"
+       (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 border-b border-line px-4 py-3 before:absolute before:inset-0 before:-z-10 before:bg-base/95 before:backdrop-blur"
          (div :class "flex items-center justify-between gap-3"
            (div :class "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
              (h1 :class "flex min-w-0 flex-wrap items-baseline gap-x-3 text-2xl font-bold" model-name
