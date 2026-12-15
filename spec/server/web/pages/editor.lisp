@@ -6,7 +6,7 @@
   (:import-from #:koya-server/web/pages/s/<space>/m/<model>/<id>/history #:browse-history #:delete-history)
   (:import-from #:koya-spec/server/web/pages/support
                 #:replaced-url #:bound #:searching #:revealing #:call-action #:edit #:moved-to #:blog-model #:request #:setup-pages
-                #:log-in #:asked-first #:*cookie* #:escaped #:count-matches)
+                #:log-in #:asked-first #:acting #:*cookie* #:escaped #:count-matches)
   (:import-from #:koya-server/web/ui/content/editor #:edit-content #:repeater-row)
   (:import-from #:koya-server/web/ui/content/field-input #:reference-cards #:media-entries)
   (:import-from #:koya-server/web/ui/content/reference-picker
@@ -541,8 +541,11 @@
       (edit (format nil "/s/website/m/blog/~a" id) :form '(("action" . "save") ("f-title" . "Asked again")))
       (let ((body (nth-value 1 (request :get (format nil "/s/website/m/blog/~a" id)))))
         (dolist (op '("publish" "unpublish" "delete" "discard"))
-          (testing (format nil "~a opens a dialog, and the dialog does it" op)
-            (ok (asked-first body (format nil "confirm-~a" op) (post id op)))))
+          (testing (format nil "~a opens a dialog, and the dialog does it, open until it is answered without leaving the page" op)
+            (ok (asked-first body (format nil "confirm-~a" op) (post id op)))
+            (ok (search (acting "n-on-click" (post id op)
+                                "$post(action, $refs.form).then(koya.closing($el))")
+                        body))))
         (testing "saving a draft is not asked"
           (ok (search (format nil "~a ~a n-bind-disabled=\"unchanged() || $fetching\""
                               (bound "data-action" (post id "save"))
@@ -595,7 +598,9 @@
       (let ((opener (cl-ppcre:scan-to-strings "<button[^>]*command=\"show-modal\"[^>]*>" page)))
         (ok (search "aria-label=\"Clear history\"" opener) "named so even where it shows its icon alone"))
       (ok (asked-first page "confirm-clear-history" clear) "in a dialog that does it")
-      (ok (search (format nil "data-action=\"~a\" n-on-click=\"$post(action)\" n-bind-disabled=\"$fetching\"" (escaped clear)) page)
+      (ok (search (format nil "~a n-bind-disabled=\"$fetching\""
+                              (acting "n-on-click" clear "$post(action).then(koya.closing($el))"))
+                      page)
           "which posts it")
       (ng (search "confirm(" page) "not the browser's own confirm"))
     (multiple-value-bind (status body headers) (call-action :post clear)

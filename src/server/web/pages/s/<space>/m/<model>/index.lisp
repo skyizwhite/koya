@@ -47,20 +47,22 @@
 (defparameter +preview-length+ 120)
 
 (defparameter +column-widths+
-  '((:text      . "min-w-32 max-w-56")
-    (:textarea  . "min-w-36 max-w-64")
-    (:richtext  . "min-w-36 max-w-64")
-    (:number    . "min-w-16 max-w-24")
-    (:boolean   . "min-w-16 max-w-20")
-    (:date      . "min-w-24 max-w-28")
-    (:datetime  . "min-w-32 max-w-40")
-    (:select    . "min-w-24 max-w-36")
-    (:media     . "min-w-24 max-w-36")
-    (:reference . "min-w-32 max-w-48")
-    (:slug      . "min-w-32 max-w-48")))
+  '((:text      . "w-56")
+    (:textarea  . "w-64")
+    (:richtext  . "w-64")
+    (:number    . "w-24")
+    (:boolean   . "w-20")
+    (:date      . "w-28")
+    (:datetime  . "w-40")
+    (:select    . "w-36")
+    (:media     . "w-36")
+    (:reference . "w-48")
+    (:slug      . "w-48")))
 
 (defun column-width (field)
-  (or (cdr (assoc (field-type field) +column-widths+)) "min-w-24 max-w-48"))
+  (or (cdr (assoc (field-type field) +column-widths+)) "w-48"))
+
+(defparameter +status-width+ "w-28")
 
 (defparameter +row-height+ "h-14")
 
@@ -173,8 +175,9 @@
                               (hsx (span :class "hidden sm:inline" label))
                               label))
                         (~confirm-dialog :id dialog :title title :message message
-                          (button :type "button" :class class :commandfor dialog :command "close"
-                                  :data-action (url op) :n-on-click "$post(action, { id: chosen })" :n-bind-disabled "$fetching"
+                          (button :type "button" :class class
+                                  :data-action (url op) :n-on-click "$post(action, { id: chosen }).then(koya.closing($el))"
+                                  :n-bind-disabled "$fetching"
                             (~icon :name icon) label)))))))
     (hsx
      (div :hidden t :n-bind-hidden "!count()"
@@ -233,7 +236,7 @@
                                  (input :type "checkbox"
                                         :n-bind-checked "all()" :n-bind-indeterminate "partly()" :n-on-change "pickAll($el.checked)"
                                         :aria-label "Select every content on this page"))
-                               (th :class "py-2 pr-4 font-medium whitespace-nowrap" "status")
+                               (th :class "py-2 pr-4 font-medium" (div :class +status-width+ "status"))
                                (loop :for field :in fields :collect
                                  (hsx (~column-header :space space :model model-name :field field :state state)))
                                (th)))
@@ -245,7 +248,7 @@
                                           :n-bind-checked "picked($el.value)" :n-on-change "pick($el.value, $el.checked)"
                                           :aria-label (format nil "Select ~a" (content-label content model))))
                                  (td :class "py-2 pr-4 whitespace-nowrap"
-                                   (~status-badge :status (content-status content)))
+                                   (div :class +status-width+ (~status-badge :status (content-status content))))
                                  (loop :for field :in fields :collect
                                    (hsx (~preview-cell :field field :content content :label label :media media)))
                                  (td :class "py-2 pl-4 pr-4 text-right text-muted group-hover:text-accent"

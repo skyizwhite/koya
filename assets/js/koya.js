@@ -419,6 +419,8 @@
     for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
   };
 
+  koya.closing = (el) => () => el.closest("dialog").close();
+
   koya.editor = (el, unsaved) => {
     const form = el.querySelector("#editor-form");
     const snapshot = () => new URLSearchParams(new FormData(form)).toString();

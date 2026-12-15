@@ -156,6 +156,7 @@
          (at (search post body)))
     (and (search (format nil "commandfor=\"~a\" command=\"show-modal\"" dialog) body)
          start end at (< start at end)
+         (null (search "command=" body :start2 (position #\< body :end at :from-end t) :end2 (position #\> body :start at)))
          (null (search post body :start2 (1+ at))))))
 
 (defun call-action (method url &rest args &key headers &allow-other-keys)

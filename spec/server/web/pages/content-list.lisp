@@ -5,7 +5,7 @@
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-spec/server/web/pages/support
                 #:replaced-url #:searching #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
-                #:location #:setup-pages #:log-in #:asked-first #:escaped)
+                #:location #:setup-pages #:log-in #:asked-first #:acting)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-contents #:update-content)
@@ -219,7 +219,7 @@
             (ok (search "q=x" (location headers))
                 "paging past the end of a search comes back to the search, not to an empty page")))))))
 
-(deftest list-columns-are-bounded
+(deftest list-columns-keep-one-width
   (multiple-value-bind (status body headers)
       (edit "/s/website/m/blog/new" :form '(("action" . "save") ("f-title" . "Columns") ("f-body" . "<p>x</p>"))
                :headers '(("origin" . "http://localhost:3000")))
@@ -229,8 +229,11 @@
       (multiple-value-bind (status body) (request :get "/s/website/m/blog")
         (ok (= status 200))
         (ok (search ">related<" body) "every field keeps its column")
-        (ok (search "min-w-16 max-w-20" body) "a boolean column stays narrow")
-        (ok (search "min-w-36 max-w-64" body) "a richtext column is allowed to be wide")
+        (ok (search "<div class=\"w-28\">status</div>" body) "the status column has one width, whichever statuses it shows")
+        (ok (search "<div class=\"w-28\"><span class=\"badge" body) "and its badges are held to it")
+        (ok (search "<div class=\"line-clamp-2 w-20\">" body) "a boolean column is narrow, whatever it holds")
+        (ok (search "<div class=\"line-clamp-2 w-64\">" body) "a richtext column is wide, whatever it holds")
+        (ng (cl-ppcre:scan "<t[hd][^>]*><[^>]*(min|max)-w-" body) "no column grows or shrinks with its contents")
         (ok (search "line-clamp-2" body) "a preview is clamped to two lines")
         (ok (search "h-14" body) "every row is the same height")
         (ok (< (search ">status<" body) (search ">title<" body)) "status leads the row"))
@@ -260,7 +263,9 @@
         (ok (search "01MISSINGMEDIA0000000000000 (missing)" body)
             "an id no longer in the library says so, not a broken image")
         (ng (search "src=\"/media/website/01MISSINGMEDIA" body))
-        (ok (search "min-w-24 max-w-36" body) "the media column keeps its bounds"))
+        (ok (search "<div class=\"flex items-center gap-2 w-36\"><img" body) "the media column has one width with an image")
+        (ok (search "<div class=\"flex items-center gap-2 w-36\"><div class=\"line-clamp-2 break-all\">01MISSINGMEDIA" body)
+            "and the same with one that is lost"))
       (dolist (path paths)
         (edit path :form '(("action" . "delete")) :headers origin)))))
 
@@ -383,10 +388,11 @@
               (ok (asked-first body (format nil "confirm-bulk-~a" op)
                                (bulk-contents :space "website" :model "blog" :op op
                                               :q "" :status "" :sort "" :page 1))
-                  (format nil "~a opens a dialog, and the dialog does it" op))
-              (ok (search (format nil "data-action=\"~a\" n-on-click=\"$post(action, { id: chosen })\""
-                                  (escaped (bulk-contents :space "website" :model "blog" :op op
-                                                          :q "" :status "" :sort "" :page 1)))
+                  (format nil "~a opens a dialog, and the dialog does it, open until it is answered" op))
+              (ok (search (acting "n-on-click"
+                                  (bulk-contents :space "website" :model "blog" :op op
+                                                 :q "" :status "" :sort "" :page 1)
+                                  "$post(action, { id: chosen }).then(koya.closing($el))")
                           body)
                   (format nil "~a posts the selection" op)))
             (ng (search "confirm(" body) "not the browser's own confirm")))

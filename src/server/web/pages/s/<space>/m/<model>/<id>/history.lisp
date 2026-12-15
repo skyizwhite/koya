@@ -130,9 +130,9 @@
          (~icon :name :delete) (span :class "hidden sm:inline" "Clear history"))
        (~confirm-dialog :id "confirm-clear-history" :title "Clear history"
                         :message "Clear this content's history? Every saved version is deleted for good; the content stays as it is."
-         (button :type "button" :class "btn btn-danger" :commandfor "confirm-clear-history" :command "close"
+         (button :type "button" :class "btn btn-danger"
                  :data-action (delete-history :space space :model model :id id)
-                 :n-on-click "$post(action)" :n-bind-disabled "$fetching"
+                 :n-on-click "$post(action).then(koya.closing($el))" :n-bind-disabled "$fetching"
            (~icon :name :delete) "Clear history")))))
 
 (defcomp ~revisions (&key space model content published-only page)
