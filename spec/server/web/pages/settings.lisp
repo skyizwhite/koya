@@ -1,11 +1,13 @@
 (defpackage #:koya-spec/server/web/pages/settings
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:acting #:submitting #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
+                #:acting #:bound #:submitting #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
                 #:call-action #:setup-pages #:log-in)
   (:import-from #:koya-server/web/pages/settings
                 #:set-timezone #:begin-two-factor #:cancel-two-factor
-                #:confirm-two-factor #:remove-two-factor #:log-out-other-sessions)
+                #:confirm-two-factor #:remove-two-factor #:log-out-other-sessions
+                #:check-release)
+  (:import-from #:koya-spec/server/fake-releases #:call-with-releases #:call-with-latest #:until)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/contents #:list-contents)
   (:import-from #:koya-server/domain/content #:content-draft #:content-id)
@@ -258,3 +260,68 @@
       (ok (search "Every other session has ended." body)))
     (ng (owner-p other))
     (ok (owner-p *cookie*) "this one goes on")))
+
+(defun running-version () (asdf:component-version (asdf:find-system "koya-server")))
+
+(defun checked-release (latest)
+  (call-with-latest latest
+                    (lambda ()
+                      (let ((body (until (lambda ()
+                                           (let ((body (nth-value 1 (call-action :get (check-release)))))
+                                             (and (not (search "Checking" body)) body))))))
+                        (ok (search "<div id=\"release\"" body))
+                        (ng (search "n-on-init" body) "nothing more is asked")
+                        body))))
+
+(deftest two-factor-login-is-set-up-while-the-release-is-checked
+  (log-in)
+  (when (totp-enabled-p) (disable-totp))
+  (let ((go nil))
+    (call-with-releases
+     (lambda (repository) (declare (ignore repository)) (until (lambda () go)) nil)
+     (lambda ()
+       (multiple-value-bind (status body) (call-action :get (check-release))
+         (ok (= status 200) "the check answers before GitHub does")
+         (ok (search "Checking for a new version" body))
+         (ok (search (format nil "~a n-scope n-on-init=\"$debounce(() => $get(action), 1000)\"" (bound "data-action" (check-release))) body)
+             "and is asked again a second later"))
+       (call-action :post (begin-two-factor))
+       (setf go t)
+       (ok (until (lambda () (search "could not be checked" (nth-value 1 (call-action :get (check-release)))))))
+       (ok (search "data-text=\"otpauth://" (nth-value 1 (request :get "/settings"))) "the secret is still there to confirm")
+       (call-action :post (cancel-two-factor))))))
+
+(deftest the-info-section-says-what-koya-is-running
+  (log-in)
+  (let* ((asked nil)
+         (body (call-with-releases (lambda (repository) (declare (ignore repository)) (setf asked t) nil)
+                                   (lambda () (nth-value 1 (request :get "/settings")))))
+         (info (subseq body (search "<section id=\"info\"" body))))
+    (ok (search "<section id=\"time-zone\"" info) "it comes before the settings")
+    (ok (search (format nil "koya ~a" (running-version)) info))
+    (ok (search "href=\"https://github.com/skyizwhite/koya\"" info) "where its source is")
+    (ok (search "GNU AGPL v3.0" info) "and its licence")
+    (ok (search (format nil "~a n-scope n-on-init=\"$get(action)\"" (bound "data-action" (check-release))) info)
+        "the latest release is asked for once the page is shown")
+    (ng asked "and the page does not wait for it"))
+  (ng (search "<footer" (nth-value 1 (request :get "/s/website"))) "no page has a footer")
+  (let ((*cookie* nil))
+    (ng (search (running-version) (nth-value 1 (request :get "/login"))) "and the login page does not tell the version")
+    (ok (= 401 (call-action :get (check-release))) "nor does anyone without a session have GitHub asked")))
+
+(deftest the-info-section-compares-koya-with-the-latest-release
+  (log-in)
+  (testing "the same version"
+    (let ((body (checked-release (running-version))))
+      (ok (search "koya is up to date." body))
+      (ok (search "<path d=\"M3.2 8.4 6.5 11.7 12.8 4.6\">" body) "with a check mark")
+      (ng (search "<a " body) "and nowhere to go")))
+  (testing "a newer one"
+    (let ((body (checked-release "999.0.0")))
+      (ok (search "New version 999.0.0 is available." body))
+      (ok (search "<path d=\"M8 11V5.2\">" body) "with an update icon")
+      (ok (search "href=\"https://github.com/skyizwhite/koya/releases/tag/v999.0.0\"" body) "and it links to its release notes")))
+  (testing "no answer"
+    (let ((body (checked-release nil)))
+      (ok (search "The latest version could not be checked." body))
+      (ok (search "href=\"https://github.com/skyizwhite/koya/releases\"" body) "but where to look is told"))))

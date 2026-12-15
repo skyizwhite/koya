@@ -7,6 +7,7 @@
   (:import-from #:koya-server/infra/db/main #:open-store #:close-store #:write-snapshot #:newer-database)
   (:import-from #:koya-server/infra/media-files)
   (:import-from #:koya-server/infra/webhook-sender)
+  (:import-from #:koya-server/infra/github-releases)
   (:import-from #:koya-server/infra/archives)
   (:import-from #:koya-server/infra/backup)
   (:import-from #:koya-server/infra/timezones #:load-timezones)

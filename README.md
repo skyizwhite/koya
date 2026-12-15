@@ -207,7 +207,7 @@ in [docs/webhooks.md](docs/webhooks.md).
 
 - **The server** is under the [GNU Affero General Public License v3.0 or
   later](LICENSE): running a modified server for others means offering them its
-  source, which the admin UI's footer links to.
+  source, which the admin UI's settings page links to.
 - **The SDKs** are under the MIT License, so a site that uses them is not bound
   by the AGPL: [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk), and the
   SDK files of this repository listed in

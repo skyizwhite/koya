@@ -13,28 +13,13 @@
                 #:find-space)
   (:import-from #:koya-server/web/ui/icon
                 #:~icon)
-  (:import-from #:koya-server/version #:+version+)
   (:import-from #:koya-server/web/ui/toast
                 #:~toast #:~toast-message #:take-toast)
   (:export #:~layout
            #:~missing
            #:~missing-model
-           #:~footer
            #:logout))
 (in-package #:koya-server/web/ui/layout)
-
-(defparameter *repository* (asdf:system-homepage (asdf:find-system "koya-server")))
-
-(defcomp ~footer ()
-  (hsx
-   (footer :class "mx-auto w-full max-w-5xl border-t border-line px-4 py-6 text-xs text-muted"
-     (p :class "flex flex-wrap items-center gap-x-3 gap-y-1"
-       (span (format nil "koya ~a" +version+))
-       (a :href *repository* :class "hover:text-fg hover:underline" "Source code")
-       (span "Licensed under the "
-             (a :href "https://www.gnu.org/licenses/agpl-3.0.html" :class "hover:text-fg hover:underline"
-                "GNU AGPL v3.0")
-             " or later")))))
 
 (defcomp ~crumb (&key href label)
   (hsx (span :class "flex min-w-0 max-w-full items-center gap-2 whitespace-nowrap"
@@ -74,8 +59,7 @@
          (~toast-message :message "The server could not be reached." :kind :error))
        (template :id "toast-done"
          (~toast-message :message "" :kind :ok))
-       children)
-     (~footer))))
+       children))))
 
 (defcomp ~missing (&key what space)
   (set-response-status 404)

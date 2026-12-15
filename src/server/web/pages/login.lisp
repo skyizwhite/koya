@@ -8,7 +8,6 @@
   (:import-from #:koya-server/web/lib/assets #:asset-url)
   (:import-from #:koya-server/web/lib/http #:redirect-to #:param #:set-response-status #:send-to)
   (:import-from #:koya-server/web/lib/document #:set-title)
-  (:import-from #:koya-server/web/ui/layout #:~footer)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:export #:@get #:log-in))
 (in-package #:koya-server/web/pages/login)
@@ -44,15 +43,13 @@
 
 (defcomp ~login-page (&key next)
   (hsx
-   (<>
-    (main :class "mx-auto w-full max-w-sm flex-1 px-4 py-24"
-      (h1 :class "mb-6 flex items-center gap-3 text-2xl font-bold tracking-tight"
-        (img :src (asset-url "icon.svg") :alt "" :width "32" :height "32" :class "h-8 w-8 rounded-md")
-        "koya")
-      (if (logging-in-on-p)
-          (hsx (~login-fields :next next))
-          (hsx (~short-secret))))
-    (~footer))))
+   (main :class "mx-auto w-full max-w-sm flex-1 px-4 py-24"
+     (h1 :class "mb-6 flex items-center gap-3 text-2xl font-bold tracking-tight"
+       (img :src (asset-url "icon.svg") :alt "" :width "32" :height "32" :class "h-8 w-8 rounded-md")
+       "koya")
+     (if (logging-in-on-p)
+         (hsx (~login-fields :next next))
+         (hsx (~short-secret))))))
 
 (defun next-path (params)
   (let ((next (param params "next")))

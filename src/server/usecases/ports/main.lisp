@@ -13,6 +13,7 @@
   (:import-from #:koya-server/usecases/ports/config)
   (:import-from #:koya-server/usecases/ports/archives)
   (:import-from #:koya-server/usecases/ports/backups)
+  (:import-from #:koya-server/usecases/ports/releases)
   (:import-from #:koya-server/usecases/ports/presenters)
   (:export #:+ports+))
 (in-package #:koya-server/usecases/ports)
@@ -30,4 +31,5 @@
     #:koya-server/usecases/ports/config
     #:koya-server/usecases/ports/archives
     #:koya-server/usecases/ports/backups
+    #:koya-server/usecases/ports/releases
     #:koya-server/usecases/ports/presenters))
