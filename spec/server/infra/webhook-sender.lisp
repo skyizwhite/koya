@@ -6,7 +6,8 @@
   (:import-from #:usocket
                 #:socket-listen #:socket-accept #:socket-stream #:socket-close #:get-local-port
                 #:wait-for-input)
-  (:import-from #:bordeaux-threads-2 #:make-thread #:join-thread))
+  (:import-from #:bordeaux-threads-2 #:make-thread #:join-thread)
+  (:export #:receive-once #:serve-once #:header))
 (in-package #:koya-spec/server/infra/webhook-sender)
 
 (defun crlf (stream control &rest args)
@@ -69,7 +70,7 @@
                            (stream (socket-stream connection))
                            (lines (read-request stream)))
                       (crlf stream "~:[HTTP/1.1~;HTTP/1.0~] ~a" (eq framing :http/1.0) status)
-                      (when location (crlf stream "Location: ~a" location))
+                      (when location (crlf stream "Location: ~a" (if (functionp location) (funcall location port) location)))
                       (crlf stream "Content-Type: text/plain")
                       (answer-body stream framing body keep-open)
                       (force-output stream)

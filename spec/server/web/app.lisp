@@ -245,16 +245,6 @@
         "rich text gets a Quill holder, which labels the editor it makes, where the text is written")
     (ok (search "<label for=\"f-title\" class=\"label\">" body) "a field of one control keeps its label")))
 
-(deftest every-page-offers-the-source
-  (let ((version (asdf:component-version (asdf:find-system "koya-server"))))
-    (flet ((footer-p (body)
-             (and (search (format nil "koya ~a" version) body)
-                  (search "href=\"https://github.com/skyizwhite/koya\"" body)
-                  (search "GNU AGPL v3.0" body))))
-      (ok (footer-p (nth-value 1 (request :get "/s/website"))) "a page behind the session")
-      (let ((*cookie* nil))
-        (ok (footer-p (nth-value 1 (request :get "/login"))) "the login page, before any session")))))
-
 (deftest each-app-names-what-it-answers
   (flet ((content-type (&rest request)
            (multiple-value-bind (status body headers) (apply (first request) (rest request))

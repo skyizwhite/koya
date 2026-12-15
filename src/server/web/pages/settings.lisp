@@ -4,6 +4,8 @@
   (:import-from #:koya-server/usecases/settings
                 #:totp-enabled-p #:totp-code-valid-p #:enable-totp
                 #:display-timezone-name #:display-timezone #:set-display-timezone)
+  (:import-from #:koya-server/usecases/releases #:release-status)
+  (:import-from #:koya-server/version #:+version+ #:+repository+)
   (:import-from #:koya-server/usecases/auth #:end-other-sessions #:turn-off-two-factor)
   (:import-from #:koya-server/web/lib/auth #:session-id)
   (:import-from #:koya-server/usecases/lib/totp #:generate-totp-secret #:otpauth-uri)
@@ -17,7 +19,8 @@
   (:import-from #:ningle-actions #:defaction)
   (:export #:@get
            #:set-timezone #:begin-two-factor #:cancel-two-factor
-           #:confirm-two-factor #:remove-two-factor #:log-out-other-sessions))
+           #:confirm-two-factor #:remove-two-factor #:log-out-other-sessions
+           #:check-release))
 (in-package #:koya-server/web/pages/settings)
 
 (defun pending-secret () (gethash "totp_pending" (context :session)))
@@ -111,10 +114,45 @@
      (form :method "post" :action (log-out-other-sessions) :n-scope t :n-on-submit.prevent "$submit(e)"
        (button :type "submit" :class "btn btn-danger" :n-bind-disabled "$fetching" (~icon :name :logout) "Log out other sessions")))))
 
+(defcomp ~text-link (&key href children)
+  (hsx (a :href href :target "_blank" :rel "noopener" :class "inline-flex items-center gap-1 text-accent hover:underline"
+          children (~icon :name :external))))
+
+(defcomp ~release ()
+  (multiple-value-bind (status latest url) (release-status +version+ +repository+)
+    (hsx
+     (div :id "release" :class "flex flex-wrap items-center gap-x-3 gap-y-1"
+       (ecase status
+         (:current
+          (hsx (span :class "inline-flex items-center gap-1.5 text-ok" (~icon :name :check) "koya is up to date.")))
+         (:behind
+          (hsx (a :href url :target "_blank" :rel "noopener" :class "inline-flex items-center gap-1.5 text-warn hover:underline"
+                  (~icon :name :update) (format nil "New version ~a is available." latest))))
+         (:unknown
+          (hsx (<>
+                 (span :class "text-muted" "The latest version could not be checked.")
+                 (~text-link :href (format nil "~a/releases" +repository+) "Releases")))))))))
+
+(defcomp ~info ()
+  (hsx
+   (section :id "info" :class "rounded-md border border-line bg-panel p-6"
+     (h2 :class "mb-4 text-lg font-bold" "Info")
+     (div :class "space-y-3 text-sm"
+       (p :class "text-xl font-bold" (format nil "koya ~a" +version+))
+       (div :id "release" :class "text-muted" :data-action (check-release) :n-scope t :n-on-init "$get(action)"
+         "Checking for a new version…")
+       (p :class "flex flex-wrap items-center gap-x-3 gap-y-1 text-muted"
+         (~text-link :href +repository+ "Source code")
+         (span "Licensed under the "
+               (a :href "https://www.gnu.org/licenses/agpl-3.0.html" :target "_blank" :rel "noopener"
+                  :class "text-accent hover:underline" "GNU AGPL v3.0")
+               " or later"))))))
+
 (defcomp ~settings-page (&key pending)
   (hsx (~layout :crumbs (list (cons "Settings" nil))
          (h1 :class "mb-6 text-2xl font-bold" "Settings")
          (div :class "space-y-6"
+           (~info)
            (~time-zone)
            (~two-factor :pending pending)
            (~sessions)))))
@@ -176,6 +214,10 @@
   (declare (ignore params))
   (end-other-sessions (session-id))
   (hsx (<> (~sessions) (~toast :message "Every other session has ended."))))
+
+(defaction check-release :get (params)
+  (declare (ignore params))
+  (hsx (~release)))
 
 (defaction remove-two-factor :post (params)
   (multiple-value-bind (message error status) (disable-two-factor params)
