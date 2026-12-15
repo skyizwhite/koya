@@ -7,7 +7,7 @@
                 #:set-timezone #:begin-two-factor #:cancel-two-factor
                 #:confirm-two-factor #:remove-two-factor #:log-out-other-sessions
                 #:check-release)
-  (:import-from #:koya-spec/server/fake-releases #:*releases*)
+  (:import-from #:koya-spec/server/fake-releases #:call-with-releases #:call-with-latest #:until)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/contents #:list-contents)
   (:import-from #:koya-server/domain/content #:content-draft #:content-id)
@@ -264,19 +264,38 @@
 (defun running-version () (asdf:component-version (asdf:find-system "koya-server")))
 
 (defun checked-release (latest)
-  (let ((*releases* (lambda (repository)
-                      (and latest (values latest (format nil "~a/releases/tag/v~a" repository latest))))))
-    (multiple-value-bind (status body) (call-action :get (check-release))
-      (ok (= status 200))
-      (ok (search "<div id=\"release\"" body))
-      (ng (search "n-on-init" body) "it is asked once")
-      body)))
+  (call-with-latest latest
+                    (lambda ()
+                      (let ((body (until (lambda ()
+                                           (let ((body (nth-value 1 (call-action :get (check-release)))))
+                                             (and (not (search "Checking" body)) body))))))
+                        (ok (search "<div id=\"release\"" body))
+                        (ng (search "n-on-init" body) "nothing more is asked")
+                        body))))
+
+(deftest two-factor-login-is-set-up-while-the-release-is-checked
+  (log-in)
+  (when (totp-enabled-p) (disable-totp))
+  (let ((go nil))
+    (call-with-releases
+     (lambda (repository) (declare (ignore repository)) (until (lambda () go)) nil)
+     (lambda ()
+       (multiple-value-bind (status body) (call-action :get (check-release))
+         (ok (= status 200) "the check answers before GitHub does")
+         (ok (search "Checking for a new version" body))
+         (ok (search (format nil "~a n-scope n-on-init=\"$debounce(() => $get(action), 1000)\"" (bound "data-action" (check-release))) body)
+             "and is asked again a second later"))
+       (call-action :post (begin-two-factor))
+       (setf go t)
+       (ok (until (lambda () (search "could not be checked" (nth-value 1 (call-action :get (check-release)))))))
+       (ok (search "data-text=\"otpauth://" (nth-value 1 (request :get "/settings"))) "the secret is still there to confirm")
+       (call-action :post (cancel-two-factor))))))
 
 (deftest the-info-section-says-what-koya-is-running
   (log-in)
   (let* ((asked nil)
-         (body (let ((*releases* (lambda (repository) (declare (ignore repository)) (setf asked t) nil)))
-                 (nth-value 1 (request :get "/settings"))))
+         (body (call-with-releases (lambda (repository) (declare (ignore repository)) (setf asked t) nil)
+                                   (lambda () (nth-value 1 (request :get "/settings")))))
          (info (subseq body (search "<section id=\"info\"" body))))
     (ok (search "<section id=\"time-zone\"" info) "it comes before the settings")
     (ok (search (format nil "koya ~a" (running-version)) info))

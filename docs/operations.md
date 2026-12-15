@@ -84,8 +84,9 @@ export on its way out or an import on its way in, and a backup leaves it out.
 The server logs its version when it starts, and `koya --version` prints it,
 as `docker exec koya koya --version` does for a running one. The admin UI's
 settings page shows it too, and says whether a newer release is out. To find
-out, the server asks `github.com` each time that page is opened, and only then;
-where it cannot reach GitHub, the page says so and nothing else changes.
+out, the server asks `github.com` when that page is opened, at most once a
+minute, and never otherwise; where it cannot reach GitHub, the page says so and
+nothing else changes.
 
 To upgrade, first read the
 notes of every [release](https://github.com/skyizwhite/koya/releases) since

@@ -118,20 +118,26 @@
   (hsx (a :href href :target "_blank" :rel "noopener" :class "inline-flex items-center gap-1 text-accent hover:underline"
           children (~icon :name :external))))
 
+(defcomp ~checking-release (&key on-init)
+  (hsx (div :id "release" :class "text-muted" :data-action (check-release) :n-scope t :n-on-init on-init
+         "Checking for a new version…")))
+
 (defcomp ~release ()
   (multiple-value-bind (status latest url) (release-status +version+ +repository+)
-    (hsx
-     (div :id "release" :class "flex flex-wrap items-center gap-x-3 gap-y-1"
-       (ecase status
-         (:current
-          (hsx (span :class "inline-flex items-center gap-1.5 text-ok" (~icon :name :check) "koya is up to date.")))
-         (:behind
-          (hsx (a :href url :target "_blank" :rel "noopener" :class "inline-flex items-center gap-1.5 text-warn hover:underline"
-                  (~icon :name :update) (format nil "New version ~a is available." latest))))
-         (:unknown
-          (hsx (<>
-                 (span :class "text-muted" "The latest version could not be checked.")
-                 (~text-link :href (format nil "~a/releases" +repository+) "Releases")))))))))
+    (if (eq status :asking)
+        (hsx (~checking-release :on-init "$debounce(() => $get(action), 1000)"))
+        (hsx
+         (div :id "release" :class "flex flex-wrap items-center gap-x-3 gap-y-1"
+           (ecase status
+             (:current
+              (hsx (span :class "inline-flex items-center gap-1.5 text-ok" (~icon :name :check) "koya is up to date.")))
+             (:behind
+              (hsx (a :href url :target "_blank" :rel "noopener" :class "inline-flex items-center gap-1.5 text-warn hover:underline"
+                      (~icon :name :update) (format nil "New version ~a is available." latest))))
+             (:unknown
+              (hsx (<>
+                     (span :class "text-muted" "The latest version could not be checked.")
+                     (~text-link :href (format nil "~a/releases" +repository+) "Releases"))))))))))
 
 (defcomp ~info ()
   (hsx
@@ -139,8 +145,7 @@
      (h2 :class "mb-4 text-lg font-bold" "Info")
      (div :class "space-y-3 text-sm"
        (p :class "text-xl font-bold" (format nil "koya ~a" +version+))
-       (div :id "release" :class "text-muted" :data-action (check-release) :n-scope t :n-on-init "$get(action)"
-         "Checking for a new version…")
+       (~checking-release :on-init "$get(action)")
        (p :class "flex flex-wrap items-center gap-x-3 gap-y-1 text-muted"
          (~text-link :href +repository+ "Source code")
          (span "Licensed under the "
