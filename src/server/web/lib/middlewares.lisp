@@ -3,9 +3,9 @@
   (:import-from #:lack-mw
                 #:cache-control-middleware #:cors-middleware #:body-limit-middleware)
   (:import-from #:lack/util #:funcall-with-cb)
-  (:import-from #:lack/request #:make-request)
   (:import-from #:lack/middleware/session/state/cookie #:cookie-state #:extract-sid)
   (:import-from #:koya-server/domain/media #:+max-upload-bytes+)
+  (:import-from #:koya-server/web/lib/request #:make-readable-request)
   (:export #:+temporary-file-header+
            #:temporary-file-middleware
            #:default-cache-control-middleware
@@ -102,7 +102,7 @@
 (defun readable-body-middleware ()
   (lambda (app)
     (lambda (env)
-      (if (handler-case (progn (make-request env) t)
+      (if (handler-case (progn (make-readable-request env) t)
             (error () nil))
           (funcall app env)
           (unreadable-body-response env)))))

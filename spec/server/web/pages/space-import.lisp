@@ -91,17 +91,19 @@
           :do (send-piece id offset (subseq octets offset (min (length octets) (+ offset size)))))
     (finish id)))
 
-(defun declare-sizes (octets size)
-  (let ((copy (copy-seq octets)))
-    (flet ((put (at)
-             (dotimes (i 4) (setf (aref copy (+ at i)) (ldb (byte 8 (* 8 i)) size)))))
+(defun declare-sizes (octets size &key (entry ""))
+  (let ((copy (copy-seq octets))
+        (name (string-to-octets entry)))
+    (flet ((put (at name-at)
+             (when (eql (mismatch name copy :start2 name-at) (length name))
+               (dotimes (i 4) (setf (aref copy (+ at i)) (ldb (byte 8 (* 8 i)) size))))))
       (loop :for i :from 0 :to (- (length copy) 4)
             :do (cond ((and (= (aref copy i) #x50) (= (aref copy (+ i 1)) #x4b)
                             (= (aref copy (+ i 2)) 3) (= (aref copy (+ i 3)) 4))
-                       (put (+ i 22)))
+                       (put (+ i 22) (+ i 30)))
                       ((and (= (aref copy i) #x50) (= (aref copy (+ i 1)) #x4b)
                             (= (aref copy (+ i 2)) 1) (= (aref copy (+ i 3)) 2))
-                       (put (+ i 24))))))
+                       (put (+ i 24) (+ i 46))))))
     copy))
 
 (defun archive-files (pattern)
@@ -309,6 +311,10 @@
         (ok (= (length (archive-files ".upload")) (1- count)) "and so is the one just finished")))
     (testing "an entry larger than its headers say is refused, and nothing is written past them"
       (ok (string= (nth-value 1 (import-archive (declare-sizes octets 10))) "/"))
+      (ok (search "is not the size its headers say" (nth-value 1 (request :get "/"))))
+      (ng (find-space "archive")))
+    (testing "nor is an image cut to the size its headers say"
+      (ok (string= (nth-value 1 (import-archive (declare-sizes octets 24 :entry "media/"))) "/"))
       (ok (search "is not the size its headers say" (nth-value 1 (request :get "/"))))
       (ng (find-space "archive")))
     (testing "an entry whose headers claim a huge size is refused, as it is not that size"

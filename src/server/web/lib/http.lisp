@@ -2,7 +2,7 @@
   (:use #:cl)
   (:import-from #:hsx #:hsx)
   (:import-from #:ningle
-                #:*request* #:*response* #:process-response)
+                #:*request* #:*response* #:make-request #:process-response)
   (:import-from #:lack/request #:request-content #:request-body-parameters)
   (:import-from #:lack/response #:response-status #:response-headers)
   (:import-from #:koya-core/json
@@ -18,6 +18,7 @@
                 #:koya-error #:koya-error-code #:koya-error-message #:koya-error-details
                 #:not-found #:conflict #:invalid-input #:rejected #:too-large)
   (:import-from #:koya-server/usecases/system #:dev-mode-p #:public-url)
+  (:import-from #:koya-server/web/lib/request #:make-readable-request)
   (:import-from #:koya-server/web/lib/request-log #:log-unhandled)
   (:import-from #:quri
                 #:uri #:uri-scheme #:uri-host #:uri-port #:uri-error)
@@ -92,6 +93,9 @@
 
 (defun make-json-app ()
   (make-instance 'json-app))
+
+(defmethod make-request ((app json-app) env)
+  (make-readable-request env))
 
 (defun internal-error (condition)
   (json-response 500 (error-object "internal_error"
