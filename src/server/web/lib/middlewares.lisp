@@ -5,7 +5,6 @@
   (:import-from #:lack/util #:funcall-with-cb)
   (:import-from #:lack/middleware/session/state/cookie #:cookie-state #:extract-sid)
   (:import-from #:koya-server/domain/media #:+max-upload-bytes+)
-  (:import-from #:koya-server/web/lib/request #:make-readable-request)
   (:export #:+temporary-file-header+
            #:temporary-file-middleware
            #:default-cache-control-middleware
@@ -14,7 +13,6 @@
            #:delivery-cors-middleware
            #:max-body-middleware
            #:public-body-middleware
-           #:readable-body-middleware
            #:session-cookie-renewal-middleware
            #:plain-printing-middleware
            #:make-cookie-header-state
@@ -68,13 +66,6 @@
 
 (defparameter +max-public-body-bytes+ (* 64 1024))
 
-(defun refusal (env status message content-type body)
-  (flet ((answer (content-type body)
-           (list status (list :content-type content-type :cache-control "no-store") (list body))))
-    (if (equal (gethash "n-request" (getf env :headers)) "true")
-        (answer "text/html; charset=utf-8" (format nil "<p class=\"text-sm text-danger\">~a</p>" message))
-        (answer content-type body))))
-
 (defun size-text (bytes)
   (if (zerop (mod bytes (* 1024 1024)))
       (format nil "~a MB" (floor bytes (* 1024 1024)))
@@ -83,8 +74,12 @@
 (defun too-large-response (bytes)
   (lambda (env)
     (let ((message (format nil "Request body is limited to ~a" (size-text bytes))))
-      (refusal env 413 message "application/json; charset=utf-8"
-               (format nil "{\"error\":{\"code\":\"too_large\",\"message\":\"~a\"}}" message)))))
+      (flet ((answer (content-type body)
+               (list 413 (list :content-type content-type :cache-control "no-store") (list body))))
+        (if (equal (gethash "n-request" (getf env :headers)) "true")
+            (answer "text/html; charset=utf-8" (format nil "<p class=\"text-sm text-danger\">~a</p>" message))
+            (answer "application/json; charset=utf-8"
+                    (format nil "{\"error\":{\"code\":\"too_large\",\"message\":\"~a\"}}" message)))))))
 
 (defun limited-body-middleware (bytes)
   (body-limit-middleware :max-size bytes :on-error (too-large-response bytes)))
@@ -94,18 +89,6 @@
 
 (defun public-body-middleware ()
   (limited-body-middleware +max-public-body-bytes+))
-
-(defun unreadable-body-response (env)
-  (let ((message "Request body could not be read"))
-    (refusal env 400 message "text/plain; charset=utf-8" message)))
-
-(defun readable-body-middleware ()
-  (lambda (app)
-    (lambda (env)
-      (if (handler-case (progn (make-readable-request env) t)
-            (error () nil))
-          (funcall app env)
-          (unreadable-body-response env)))))
 
 (defparameter +temporary-file-header+ :x-koya-temporary-file)
 

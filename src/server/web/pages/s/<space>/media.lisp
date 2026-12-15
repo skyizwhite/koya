@@ -12,7 +12,7 @@
                 #:remove-media #:remove-each #:list-media #:count-media
                 #:find-media #:update-media #:media-reference-counts #:media-references)
   (:import-from #:koya-server/web/lib/http
-                #:path-param #:param #:form-list #:replace-url)
+                #:path-param #:param #:param-sent-p #:form-list #:replace-url)
   (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-message)
   (:import-from #:koya-server/web/lib/paging #:page-number #:last-page #:page-offset)
   (:import-from #:koya-server/web/lib/display #:short-time)
@@ -21,7 +21,7 @@
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~referrers #:~search-form)
   (:import-from #:koya-server/web/ui/icon #:~icon)
-  (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
+  (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal #:form-missing)
   (:import-from #:koya-server/web/ui/media/grid #:~thumb #:dimensions #:human-size)
   (:import-from #:koya-server/web/ui/media/upload #:~upload-form)
   (:export #:@get
@@ -219,6 +219,7 @@
          (media (and space (find-media space (or (param params "id") "")))))
     (cond ((null space) (action-refusal "Space not found." 404))
           ((null media) (action-refusal "Media not found." 404))
+          ((not (param-sent-p params "alt")) (form-missing))
           (t (update-media space (media-id media) :alt (or (param params "alt") ""))
              (hsx (~alt-saved :message "Saved."))))))
 

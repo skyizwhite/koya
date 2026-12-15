@@ -37,9 +37,9 @@ info:
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. An admin API route given a request body over 21 MB,
     or a delivery API route given one over 64 KB, answers `413 too_large`.
-    A delivery or admin API route given a JSON or multipart
-    body it cannot read, such as JSON that is not well formed or nests more
-    than 128 levels deep, answers `400 bad_json`. The
+    A delivery or admin API route given JSON it cannot read, such as JSON that
+    is not well formed or nests more than 128 levels deep, answers
+    `400 bad_json`. The
     schema document is specified in schema.md, and what a webhook is sent in
     webhooks.md. koya-ts-sdk (https://github.com/skyizwhite/koya-ts-sdk) wraps them.
   license:
@@ -852,7 +852,8 @@ paths:
       summary: Upload images
       description: |
         `multipart/form-data` with one or more `file` parts and an optional `alt`
-        applied to all of them; any other part is refused with `400 bad_request`. PNG, JPEG, GIF and WebP, up to 20 MB each and 20 MB
+        applied to all of them; any other part is refused with `400 bad_request`,
+        and so is a body with no `file` part or one that cannot be read. PNG, JPEG, GIF and WebP, up to 20 MB each and 20 MB
         together, decided by the file's leading bytes; the part's Content-Type is
         ignored. The whole request body is limited to 21 MB. A JPEG, PNG or WebP
         is stored without its metadata but its orientation and colour profile.
