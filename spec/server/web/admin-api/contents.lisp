@@ -532,10 +532,10 @@
     (flet ((management (method path raw &optional content-type)
              (request method path :raw raw :content-type content-type
                                   :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*))))))
-      (dolist (content-type '("text/plain" nil))
+      (dolist (content-type '("text/plain" "application/x-www-form-urlencoded"))
         (multiple-value-bind (status json)
             (management :post (format nil "/admin/api/v1/website/lists/blog/~a/unpublish" id) "{\"pubish\":true}" content-type)
-          (ok (= status 400) (format nil "whatever the body is said to be: ~a" (or content-type "nothing")))
+          (ok (= status 400) (format nil "whatever the body is said to be: ~a" content-type))
           (ok (string= (jget json "error" "code") "bad_request"))))
       (dolist (raw '("[1]" "1" "\"x\"" "null" "[[1]]"))
         (multiple-value-bind (status json) (management :get "/admin/api/v1/website/lists/blog" raw "application/json")

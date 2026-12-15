@@ -164,7 +164,7 @@
       (ng (gethash "access-control-allow-origin" headers)))
     (multiple-value-bind (status headers)
         (headers-of :get "/admin/api/v1/me" `(("origin" . "https://example.com")
-                                            ("authorization" . ,(format nil "Bearer ~a" *management-key*))))
+                                              ("authorization" . ,(format nil "Bearer ~a" *management-key*))))
       (ok (= status 200))
       (ng (gethash "access-control-allow-origin" headers)))))
 
