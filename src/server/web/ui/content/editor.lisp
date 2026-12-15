@@ -283,11 +283,11 @@
              :method "post" :action (edit-content :space space-name :model model-name :id id :op "save")
              :n-on-submit.prevent "$fetching || $submit(e)"
              :n-on-input "track()" :n-on-change "track()"
-         (input :type "hidden" :name "updated-at" :value (if content (content-updated-at content) ""))
          (let ((choices (multiple-value-call #'make-choices space-name (read-held space-name model (list data)))))
            (loop :for field :in (model-fields model) :collect
              (hsx (~editor-field :space space-name :model model-name :field field :data data :errors errors
-                                 :choices choices)))))
+                                 :choices choices))))
+         (input :type "hidden" :name "updated-at" :value (if content (content-updated-at content) "")))
        (when (and content (or published (not object-p)))
          (hsx (div :class "mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm"
                 (div

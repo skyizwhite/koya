@@ -37,9 +37,9 @@ info:
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. An admin API route given a request body over 21 MB,
     or a delivery API route given one over 64 KB, answers `413 too_large`.
-    A delivery or admin API route given JSON it cannot read, such as JSON that
-    is not well formed or nests more than 128 levels deep, answers
-    `400 bad_json`. The
+    A delivery or admin API route other than a media upload given JSON it
+    cannot read, such as JSON that is not well formed or nests more than 128
+    levels deep, answers `400 bad_json`. The
     schema document is specified in schema.md, and what a webhook is sent in
     webhooks.md. koya-ts-sdk (https://github.com/skyizwhite/koya-ts-sdk) wraps them.
   license:
