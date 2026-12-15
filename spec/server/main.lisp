@@ -112,6 +112,18 @@
         "even when the thread is slow to end, as it is while its queue is held, so that the image can be saved")
     (bt2:join-thread held)))
 
+(deftest clack-finds-woo-in-the-executable
+  (let ((nicknames (package-nicknames :woo)))
+    (unwind-protect
+         (progn
+           (koya-server::add-woo-handler-nickname)
+           (koya-server::add-woo-handler-nickname)
+           (ok (eq (find-package "CLACK/HANDLER/WOO") (find-package :woo))
+               "under the name it looks for first, as the image holds no system to load it from")
+           (ok (null (set-difference nicknames (package-nicknames :woo) :test #'string=))
+               "and it keeps the names it had"))
+      (rename-package :woo :woo nicknames))))
+
 (deftest the-executable-serves-or-hands-a-command-on
   (let ((root (fresh-directory "command-spec")))
     (unwind-protect

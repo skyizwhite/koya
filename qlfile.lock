@@ -1,7 +1,7 @@
 ("quicklisp" .
  (:class qlot/source/dist:source-dist
   :initargs (:distribution "https://beta.quicklisp.org/dist/quicklisp.txt" :%version :latest)
-  :version "2026-01-01"))
+  :version "2026-11-29"))
 ("access" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
@@ -9,7 +9,7 @@
 ("alexandria" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
-  :version "ql-2024-10-12"))
+  :version "ql-2026-11-29"))
 ("babel" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
@@ -21,7 +21,7 @@
 ("cl-dbi" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
-  :version "ql-2026-01-01"))
+  :version "ql-2026-11-29"))
 ("cl-dotenv" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
@@ -33,11 +33,11 @@
 ("clack" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
-  :version "ql-2025-06-22"))
+  :version "ql-2026-11-29"))
 ("dexador" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
-  :version "ql-2026-01-01"))
+  :version "ql-2026-11-29"))
 ("fast-http" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
@@ -45,7 +45,7 @@
 ("hsx" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/skyizwhite/hsx.git")
-  :version "git-6ee425e2e5dcecd730ba5738f9d9703dd0273b28"))
+  :version "git-4e74e051fa49edb56620641f8db3b909b6e8f9e1"))
 ("http-body" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/skyizwhite/http-body.git" :ref "30fe9ebe96fa43a393378eff86e1b5bccdf14950")
@@ -61,15 +61,15 @@
 ("lack" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
-  :version "ql-2026-01-01"))
+  :version "ql-2026-11-29"))
 ("lack-mw" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/skyizwhite/lack-mw.git")
-  :version "git-8ac69522b58ef352261752c1f3ae062f5d58c657"))
+  :version "git-5a59516539fe1041f5e39c715448860b2d52c1ff"))
 ("local-time" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
-  :version "ql-2026-01-01"))
+  :version "ql-2026-11-29"))
 ("ningle" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
@@ -97,11 +97,11 @@
 ("usocket" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
-  :version "ql-2026-01-01"))
+  :version "ql-2026-11-29"))
 ("verbose" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
-  :version "ql-2026-01-01"))
+  :version "ql-2026-11-29"))
 ("woo" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/fukamachi/woo.git")
@@ -109,7 +109,7 @@
 ("zippy" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
-  :version "ql-2026-01-01"))
+  :version "ql-2026-11-29"))
 ("flexi-streams" .
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
@@ -117,8 +117,8 @@
 ("okite" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/skyizwhite/okite.git")
-  :version "git-21f737d810c95eddb949ce2e0d9f5fe001d3cec1"))
+  :version "git-2a9956a20261556df54c3fff1e508126af27f477"))
 ("rove" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/fukamachi/rove")
-  :version "git-ad016fa6762debe0dbf8f131c63555353ae5dd42"))
+  :version "git-3ee695086149186c3f282bba4502cdd1b1a03991"))
