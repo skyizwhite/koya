@@ -19,7 +19,7 @@
                 #:content-published-p #:content-draft-p
                 #:content-created-at #:content-updated-at #:content-draft-key #:content-data
                 #:default-data #:duplicated-data #:content-label #:slug-value #:held-ids)
-  (:import-from #:koya-server/web/lib/http #:param #:integer-text #:form-list #:set-response-status #:send-to #:replace-url)
+  (:import-from #:koya-server/web/lib/http #:param #:param-sent-p #:integer-text #:form-list #:set-response-status #:send-to #:replace-url)
   (:import-from #:koya-server/domain/errors
                 #:koya-error #:koya-error-code)
   (:import-from #:koya-server/web/lib/forms #:form->data #:field-param-name #:row-prefix)
@@ -35,7 +35,7 @@
   (:import-from #:koya-server/web/ui/elements #:~status-badge #:~errors #:~confirm-dialog #:~referrers)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast
-                #:set-toast #:~toast #:action-refusal #:action-refused)
+                #:set-toast #:~toast #:action-refusal #:action-refused #:form-missing)
   (:import-from #:koya-server/web/ui/content/field-input
                 #:~field-input #:~field-error #:~custom-input #:~repeater-input #:reference-entries)
   (:import-from #:koya-server/usecases/revisions #:restore-data #:find-revision)
@@ -283,12 +283,11 @@
              :method "post" :action (edit-content :space space-name :model model-name :id id :op "save")
              :n-on-submit.prevent "$fetching || $submit(e)"
              :n-on-input "track()" :n-on-change "track()"
-         (when content
-           (hsx (input :type "hidden" :name "updated-at" :value (content-updated-at content))))
          (let ((choices (multiple-value-call #'make-choices space-name (read-held space-name model (list data)))))
            (loop :for field :in (model-fields model) :collect
              (hsx (~editor-field :space space-name :model model-name :field field :data data :errors errors
-                                 :choices choices)))))
+                                 :choices choices))))
+         (input :type "hidden" :name "updated-at" :value (if content (content-updated-at content) "")))
        (when (and content (or published (not object-p)))
          (hsx (div :class "mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm"
                 (div
@@ -396,6 +395,8 @@
       ((and (null content)
             (not (and (or object-p (equal id "new")) (member op '("save" "publish") :test #'string=))))
        (action-refusal "Content not found." 404))
+      ((and (member op '("save" "publish" "discard") :test #'string=) (not (param-sent-p params "updated-at")))
+       (form-missing))
       (t
        (let ((model-name (model-name model))
              (data (form->data model params)))

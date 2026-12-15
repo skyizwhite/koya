@@ -14,6 +14,7 @@
            #:~toast
            #:~toast-message
            #:action-refusal
+           #:form-missing
            #:action-refused))
 (in-package #:koya-server/web/ui/toast)
 
@@ -31,6 +32,9 @@
 (defun action-refusal (message &optional (status 400))
   (set-response-status status)
   (hsx (~toast :message message :kind :error)))
+
+(defun form-missing ()
+  (action-refusal "The form did not arrive whole, so nothing was changed."))
 
 (defun action-refused (condition)
   (action-refusal (koya-error-message condition) (error-status condition)))

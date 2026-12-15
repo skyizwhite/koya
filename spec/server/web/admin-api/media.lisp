@@ -179,15 +179,18 @@
         "and the alt text is as it was")
     (delete-media id)))
 
-(deftest a-multipart-body-cut-off-is-a-400
-  (let ((cut-off (format nil "--x~c~cbroken" #\Return #\Newline)))
-    (multiple-value-bind (status json)
-        (handler-case (request :post "/admin/api/v1/website/media" :raw cut-off
-                                                                   :content-type "multipart/form-data; boundary=x"
-                                                                   :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*))))
-          (condition (c) (values (type-of c) nil)))
-      (ok (eql status 400) "a body that ends inside a part's headers is answered, not lost as a condition that is not an error")
-      (ok (string= (jget json "error" "code") "bad_request")))))
+(deftest an-upload-that-cannot-be-read-is-a-400
+  (dolist (case (list (list "a body that ends inside a part's headers" (format nil "--x~c~cbroken" #\Return #\Newline)
+                            "multipart/form-data; boundary=x")
+                      (list "multipart with no boundary" "abc" "multipart/form-data")
+                      (list "JSON cut off" "{\"file\":" "application/json")))
+    (destructuring-bind (label raw content-type) case
+      (multiple-value-bind (status json)
+          (handler-case (request :post "/admin/api/v1/website/media" :raw raw :content-type content-type
+                                                                     :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*))))
+            (condition (c) (values (type-of c) nil)))
+        (ok (eql status 400) (format nil "~a is answered, not lost as a condition that is not an error" label))
+        (ok (string= (jget json "error" "code") "bad_request") "as one that holds no file")))))
 
 (defun media-count ()
   (jget (nth-value 1 (admin :get "/admin/api/v1/website/media")) "totalCount"))

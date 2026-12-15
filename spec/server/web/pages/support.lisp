@@ -70,7 +70,8 @@
     (declare (ignore s m))
     (call-action :post (edit-content :space space :model model :id id
                                       :op (or (cdr (assoc "action" form :test #'equal)) "save"))
-                 :form (remove "action" form :key #'car :test #'equal)
+                 :form (append (remove "action" form :key #'car :test #'equal)
+                               (and (null (assoc "updated-at" form :test #'equal)) '(("updated-at" . ""))))
                  :headers headers)))
 
 (defun attribute (string)

@@ -21,7 +21,7 @@
                 #:temporary-file-middleware #:max-body-middleware #:session-cookie-renewal-middleware
                 #:plain-printing-middleware #:default-cache-control-middleware #:nosniff-middleware
                 #:headers-middleware #:delivery-cors-middleware #:+max-body-bytes+
-                #:readable-body-middleware #:public-body-middleware #:make-cookie-header-state)
+                #:public-body-middleware #:make-cookie-header-state)
   (:import-from #:smart-buffer)
   (:import-from #:koya-server/usecases/auth #:make-session-store #:+session-seconds+)
   (:import-from #:koya-server/web/lib/auth
@@ -97,7 +97,7 @@
 (defun pages-app (session)
   (lack:builder (admin-ui-headers-middleware) (trim-trailing-slash-middleware) session
                 (session-cookie-renewal-middleware) (pages-auth-middleware)
-                (guest-body-middleware) (readable-body-middleware) *page-app*))
+                (guest-body-middleware) *page-app*))
 
 (defun build-app ()
   (setf smart-buffer:*default-disk-limit* +max-body-bytes+)
@@ -120,7 +120,7 @@
      (mount-middleware "/admin/api" (admin-api-app))
      (actions-middleware (admin-ui-headers-middleware) (trim-trailing-slash-middleware) session
                          (session-cookie-renewal-middleware) (actions-auth-middleware)
-                         (guest-body-middleware) (readable-body-middleware))
+                         (guest-body-middleware))
      (pages-app session))))
 
 (defvar *app* nil)

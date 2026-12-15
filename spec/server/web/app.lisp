@@ -562,41 +562,31 @@
       (ok (search "Request body is limited to 64 KB" body)))
     (ok (/= 413 (delivery-get (form-of +max-public-body-bytes+))) "and goes on with 64 KB")))
 
-(deftest a-body-the-admin-ui-cannot-read-is-a-400
-  (let ((broken-json (string-to-octets "{\"a\":"))
-        (long-boundary (make-string 71 :initial-element #\x)))
-    (dolist (case (list (list "JSON cut off" broken-json "application/json")
+(deftest a-body-the-admin-ui-cannot-read-holds-no-field
+  (let ((long-boundary (make-string 71 :initial-element #\x))
+        (*cookie* nil))
+    (dolist (case (list (list "JSON cut off" "{\"a\":" "application/json")
+                        (list "JSON nested past the parser's limit" (make-string 10000 :initial-element #\[) "application/json")
                         (list "multipart with a boundary over 70 characters"
-                              (string-to-octets (format nil "--~a~c~c" long-boundary #\Return #\Newline))
+                              (format nil "--~a~c~c" long-boundary #\Return #\Newline)
                               (format nil "multipart/form-data; boundary=~a" long-boundary))))
-      (destructuring-bind (label octets content-type) case
+      (destructuring-bind (label text content-type) case
         (testing label
-          (multiple-value-bind (status body)
-              (call-action :post (koya-server/web/pages/login:log-in) :body octets :content-type content-type)
-            (ok (= status 400) "an action, even one open to anyone, refuses it rather than failing")
-            (ok (search "Request body could not be read" body) "and says so where the page shows it"))
-          (multiple-value-bind (status body) (request :get "/login" :body octets :content-type content-type)
-            (ok (= status 400) "and so does a page")
-            (ok (search "Request body could not be read" body))))))
-    (let ((*cookie* nil))
-      (ok (= 401 (call-action :post (koya-server/web/pages/login:log-in) :body (string-to-octets "secret=wrong")
-                              :content-type "application/x-www-form-urlencoded"))
-          "while a body that can be read goes on to the action"))))
+          (ok (= 401 (call-action :post (koya-server/web/pages/login:log-in) :body (string-to-octets text)
+                                  :content-type content-type))
+              "an action, even one open to anyone, finds no secret in it rather than failing")
+          (ok (= 200 (request :get "/login" :body (string-to-octets text) :content-type content-type))
+              "and a page, which reads none, answers as without it"))))))
 
 (deftest json-nested-past-the-parsers-limit-is-a-400
   (let ((deep (string-to-octets (make-string 10000 :initial-element #\[)))
         (delivery `(("authorization" . ,(format nil "Bearer ~a" (create-delivery-key "website")))))
         (management `(("authorization" . ,(format nil "Bearer ~a" (create-management-key "website"))))))
-    (let ((*cookie* nil))
-      (multiple-value-bind (status body)
-          (call-action :post (koya-server/web/pages/login:log-in) :body deep :content-type "application/json")
-        (ok (= status 400) "the log-in action, open to anyone, refuses it rather than losing the server")
-        (ok (search "Request body could not be read" body))))
     (dolist (case (list (list :put "/admin/api/v1/website/schema" management)
                         (list :get "/api/v1/website/lists/blog" delivery)))
       (destructuring-bind (method path headers) case
         (testing path
           (multiple-value-bind (status body)
               (request method path :body deep :content-type "application/json" :headers headers)
-            (ok (= status 400) "an API refuses it too")
+            (ok (= status 400) "an API refuses it")
             (ok (search "\"bad_json\"" body))))))))

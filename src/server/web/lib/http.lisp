@@ -2,7 +2,7 @@
   (:use #:cl)
   (:import-from #:hsx #:hsx)
   (:import-from #:ningle
-                #:*request* #:*response* #:make-request #:process-response)
+                #:*request* #:*response* #:process-response)
   (:import-from #:lack/request #:request-content #:request-body-parameters)
   (:import-from #:lack/response #:response-status #:response-headers)
   (:import-from #:koya-core/json
@@ -18,7 +18,6 @@
                 #:koya-error #:koya-error-code #:koya-error-message #:koya-error-details
                 #:not-found #:conflict #:invalid-input #:rejected #:too-large)
   (:import-from #:koya-server/usecases/system #:dev-mode-p #:public-url)
-  (:import-from #:koya-server/web/lib/request #:make-readable-request)
   (:import-from #:koya-server/web/lib/request-log #:log-unhandled)
   (:import-from #:quri
                 #:uri #:uri-scheme #:uri-host #:uri-port #:uri-error)
@@ -34,6 +33,7 @@
            #:refuse-unknown-parts
            #:path-param
            #:param
+           #:param-sent-p
            #:integer-param
            #:integer-text
            #:redirect-to
@@ -94,9 +94,6 @@
 (defun make-json-app ()
   (make-instance 'json-app))
 
-(defmethod make-request ((app json-app) env)
-  (make-readable-request env))
-
 (defun internal-error (condition)
   (json-response 500 (error-object "internal_error"
                                    (if (dev-mode-p) (princ-to-string condition) "Internal server error"))))
@@ -109,10 +106,7 @@
       (answer-known-errors (lambda () (call-next-method))))))
 
 (defun answer-known-errors (call)
-  (handler-case (let ((answer (funcall call)))
-                  (if (equal answer '(400 () ("Bad Request")))
-                      (json-response 400 (error-object "bad_json" "Request body could not be read"))
-                      answer))
+  (handler-case (funcall call)
     (api-error (e)
       (json-response (api-error-status e)
                      (error-object (api-error-code e) (api-error-message e) (api-error-details e))))
@@ -184,6 +178,9 @@
 (defun param (params name)
   (let ((v (cdr (assoc name params :test #'equal))))
     (and (stringp v) (not (blank-p v)) v)))
+
+(defun param-sent-p (params name)
+  (and (assoc name params :test #'equal) t))
 
 (defun integer-text (text)
   (and text (handler-case (parse-integer text) (parse-error () nil))))
