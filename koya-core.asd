@@ -1,5 +1,5 @@
 (defsystem "koya-core"
-  :version "1.0.2"
+  :version "1.1.0"
   :description "koya - self-hosted headless CMS optimized for personal use (core: the schema, its validation and diff, content data, JSON and name conversion, time and ULIDs)"
   :author "Akira Tempaku <paku@skyizwhite.dev>"
   :license "MIT"

@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: koya
-  version: 1.0.2
+  version: 1.1.0
   summary: Delivery and admin APIs of a koya server
   description: |
     Two JSON APIs on one server.
@@ -1179,7 +1179,7 @@ components:
       required: [space, version]
       properties:
         space: { type: string, description: "the space the management key is limited to" }
-        version: { type: string, examples: ["1.0.2"] }
+        version: { type: string, examples: ["1.1.0"] }
 
     Schema:
       type: object
