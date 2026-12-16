@@ -316,17 +316,14 @@
 
 (deftest no-answer-is-koya-unreachable
   (testing "a refused connection"
-    (let* ((url (closed-port-url))
-           (e (signalled-at url (lambda () (get-list 'blog)))))
+    (let* ((dexador:*default-connect-timeout* 1)
+           (url (closed-port-url))
+           (e (signalled-at url (lambda () (get-list-content 'blog "x" :query '(:draft-key "secret-draft-key"))))))
       (ok (typep e 'koya-unreachable) "not the socket library's own condition")
       (ng (typep e 'koya-error) "and not koya-error, which is an answer from the server")
       (ok (typep (koya-unreachable-cause e) 'socket-error) "the condition underneath is kept")
-      (ok (search url (princ-to-string e)) "the report names the server")))
-  (testing "the report leaves out the path and query, where a draft key may be"
-    (let ((e (signalled-at (closed-port-url)
-                           (lambda () (get-list-content 'blog "x" :query '(:draft-key "secret-draft-key"))))))
-      (ok (typep e 'koya-unreachable))
-      (ng (search "secret-draft-key" (princ-to-string e)))))
+      (ok (search url (princ-to-string e)) "the report names the server")
+      (ng (search "secret-draft-key" (princ-to-string e)) "and leaves out the path and query, where a draft key may be")))
   (testing "a connection closed with no answer"
     (multiple-value-bind (url receiver) (answer-once nil)
       (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable))
@@ -336,12 +333,11 @@
       (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable))
       (join-thread receiver)))
   (testing "an answer that does not come in time"
-    (multiple-value-bind (url receiver) (answer-once nil :wait 5)
-      (let ((dexador:*default-read-timeout* 1)
-            (start (get-internal-real-time)))
-        (ok (typep (signalled-at url (lambda () (get-list 'blog))) 'koya-unreachable))
-        (ok (< (- (get-internal-real-time) start) (* 4 internal-time-units-per-second))
-            "given up on before the server closes the connection"))
+    (multiple-value-bind (url receiver) (answer-once nil :wait 3/2)
+      (let ((dexador:*default-read-timeout* 1))
+        (let ((e (signalled-at url (lambda () (get-list 'blog)))))
+          (ok (typep e 'koya-unreachable))
+          (ok (typep (koya-unreachable-cause e) 'sb-sys:io-timeout) "for the time it took, not the connection closed later")))
       (join-thread receiver)))
   (testing "a status that is no HTTP status"
     (multiple-value-bind (url receiver)
