@@ -387,7 +387,7 @@
                                    (create "website" (find-model "website" "blog")
                                            (list :title "late" :cover (media-id media)))
                                    (setf saved t))))
-                   (loop :repeat 100 :until saved :do (sleep 0.01))
+                   (loop :repeat 20 :until saved :do (sleep 0.01))
                    (setf seen saved))))
          (mentioning (defmethod contents-mentioning :around (space needle &key exclude-id)
                        (declare (ignore space needle exclude-id))

@@ -45,9 +45,10 @@
     (join-thread receiver)))
 
 (deftest an-unreachable-repository-is-not-waited-for
-  (multiple-value-bind (log result) (quietly (lambda () (latest-release (repository (free-port)))))
-    (ok (null (first result)) "nothing listens")
-    (ok (search "could not be read" log)))
+  (let ((*call-seconds* 1/2))
+    (multiple-value-bind (log result) (quietly (lambda () (latest-release (repository (free-port)))))
+      (ok (null (first result)) "nothing listens")
+      (ok (search "could not be read" log))))
   (multiple-value-bind (port receiver) (serve-once (lambda (stream) (declare (ignore stream)) (sleep 2)))
     (let ((*call-seconds* 1/2)
           (start (get-internal-real-time)))

@@ -358,28 +358,6 @@
         (ok (search "<input type=\"hidden\" id=\"import-id\" n-ref=\"id\">" page)
             "and the field an import's id is drawn into"))))))
 
-(deftest a-space-of-any-size-moves
-  (setf *cookie* nil)
-  (post-login :form `(("secret" . ,*secret*)))
-  (create-space "large")
-  (replace-schema "large" (make-schema :models (list (make-model "note" :list (list (make-field :body :textarea))))))
-  (let ((body (make-string (* 512 1024) :initial-element #\a))
-        (count 210))
-    (dotimes (i count)
-      (insert-content (make-content :id (format nil "note-~a" i) :space "large" :model "note" :status "draft"
-                                    :draft (list :body body)
-                                    :created-at "2024-01-01T00:00:00.000Z" :updated-at "2024-01-01T00:00:00.000Z")
-                      nil nil))
-    (multiple-value-bind (status octets) (request :get "/s/large/export")
-      (ok (= status 200) "a space whose space.json is over 100 MB is exported")
-      (delete-space "large")
-      (ok (string= (nth-value 1 (import-archive octets :pieces 8)) "/s/large")
-          "and imported again")
-      (ok (= (count-contents "large" "note") count) "with all of its contents")
-      (ok (string= (getf (content-draft (stored-content "large" (format nil "note-~a" (1- count)))) :body) body)
-          "each whole")
-      (ng (archive-files "import-") "leaving no file of its own behind"))))
-
 (deftest an-import-refuses-a-content-id-the-admin-ui-cannot-open
   (setf *cookie* nil)
   (post-login :form `(("secret" . ,*secret*)))

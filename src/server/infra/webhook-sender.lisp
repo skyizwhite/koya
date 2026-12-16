@@ -26,7 +26,7 @@
   (let ((location (and (member status '(301 302 303 307 308)) (gethash "location" headers))))
     (and location (handler-case (render-uri (merge-uris (uri location) (uri url))) (uri-error () nil)))))
 
-(defparameter +call-seconds+ 15)
+(defparameter *call-seconds* 15)
 
 (defparameter +max-answer-bytes+ (* 64 1024))
 
@@ -44,17 +44,17 @@
 
 (defmethod send-webhook (url payload headers address)
   (handler-case
-      (sb-sys:with-deadline (:seconds +call-seconds+)
+      (sb-sys:with-deadline (:seconds *call-seconds*)
         (multiple-value-bind (target headers) (connection-target url address headers)
           (multiple-value-bind (stream status response-headers)
               (handler-bind ((http-request-failed #'ignore-and-continue))
                 (dexador:request target :method :post
                                         :headers (list* '("Content-Type" . "application/json") '("User-Agent" . "koya") headers)
-                                        :content payload :connect-timeout +call-seconds+ :read-timeout +call-seconds+ :max-redirects 0
+                                        :content payload :connect-timeout *call-seconds* :read-timeout *call-seconds* :max-redirects 0
                                         :want-stream t :force-binary t :use-connection-pool nil))
             (values status (answer-body stream status response-headers) nil (redirection url status response-headers)))))
     (sb-sys:deadline-timeout ()
-      (values nil nil (format nil "No answer within ~a seconds" +call-seconds+)))
+      (values nil nil (format nil "No answer within ~a seconds" *call-seconds*)))
     (error (e)
       (values nil nil (princ-to-string e)))))
 

@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/infra/webhook-sender
   (:use #:cl #:rove)
-  (:import-from #:koya-server/infra/webhook-sender)
+  (:import-from #:koya-server/infra/webhook-sender #:*call-seconds*)
   (:import-from #:koya-server/usecases/ports/webhooks #:send-webhook #:resolve-host)
   (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*)
   (:import-from #:usocket
@@ -178,7 +178,8 @@
                 (ok closed "the connection is closed once its answer is read, never kept for the next call")))))))))
 
 (deftest a-call-that-gets-no-answer-is-a-failure
-  (let ((*webhook-sender* nil))
+  (let ((*webhook-sender* nil)
+        (*call-seconds* 1))
     (testing "a refused connection"
       (let* ((listener (socket-listen "127.0.0.1" 0 :reuse-address t))
              (port (get-local-port listener)))
@@ -187,25 +188,7 @@
             (send-webhook (format nil "http://receiver.invalid:~a/hook" port) "{}" '() #(127 0 0 1))
           (ok (null status) "has no status")
           (ok (null body))
-          (ok (and (stringp failure) (plusp (length failure))) "and says what went wrong"))))
-    (testing "a receiver that never answers"
-      (let* ((listener (socket-listen "127.0.0.1" 0 :reuse-address t :element-type 'character))
-             (port (get-local-port listener))
-             (receiver (make-thread
-                        (lambda ()
-                          (unwind-protect
-                               (let ((connection (socket-accept listener)))
-                                 (read-request (socket-stream connection))
-                                 (prog1 (closed-by-caller-p connection) (socket-close connection)))
-                            (socket-close listener)))))
-             (start (get-universal-time)))
-        (multiple-value-bind (status body failure)
-            (send-webhook (format nil "http://receiver.invalid:~a/hook" port) "{}" '() #(127 0 0 1))
-          (ok (null status) "is given up")
-          (ok (null body))
-          (ok (and (stringp failure) (plusp (length failure))) "as a failure")
-          (ok (<= (- (get-universal-time) start) 18) "once the call's 15 seconds run out, not left to hang")
-          (ok (join-thread receiver) "and the connection is closed"))))))
+          (ok (and (stringp failure) (plusp (length failure))) "and says what went wrong"))))))
 
 (deftest a-name-that-does-not-resolve-has-no-address
   (let ((*webhook-sender* nil))
@@ -232,20 +215,28 @@
             (ok (eql status 200))
             (ok (= (length body) (* 64 1024)) "of its first 64 KB, the rest never read")))))))
 
-(deftest a-call-is-given-up-after-15-seconds
+(deftest a-call-is-given-up-when-its-time-runs-out
+  (ok (eql *call-seconds* 15) "which is 15 seconds")
   (let ((*webhook-sender* nil)
-        (start (get-universal-time)))
-    (flet ((drip (stream text)
-             (loop :for char :across text
-                   :do (write-char char stream) (force-output stream) (sleep 1))
-             (loop (write-char #\x stream) (force-output stream) (sleep 1)))
-           (call (answer)
-             (multiple-value-bind (port receiver) (serve-once answer)
-               (list (make-thread (lambda () (multiple-value-list (send-to port)))) receiver)))
-           (result (call)
-             (destructuring-bind (caller receiver) call
-               (prog1 (join-thread caller) (join-thread receiver)))))
-      (let ((body-drip (call (lambda (stream)
+        (seconds 2)
+        (start (get-internal-real-time)))
+    (labels ((elapsed () (/ (- (get-internal-real-time) start) internal-time-units-per-second))
+             (send-byte (char stream)
+               (write-char char stream) (force-output stream) (sleep 1/5))
+             (drip (stream text)
+               (loop :for char :across text :do (send-byte char stream))
+               (loop :repeat 50 :do (send-byte #\x stream)))
+             (call (answer)
+               (multiple-value-bind (port receiver) (serve-once answer)
+                 (list (make-thread (lambda ()
+                                      (let ((*call-seconds* seconds))
+                                        (append (multiple-value-list (send-to port)) (list (elapsed))))))
+                       receiver)))
+             (result (call)
+               (destructuring-bind (caller receiver) call
+                 (prog1 (join-thread caller) (join-thread receiver)))))
+      (let ((silent (call (lambda (stream) (read-char stream nil nil))))
+            (body-drip (call (lambda (stream)
                                (crlf stream "HTTP/1.1 200 OK")
                                (crlf stream "Content-Type: text/plain")
                                (crlf stream "")
@@ -253,7 +244,7 @@
             (head-drip (call (lambda (stream)
                                (drip stream (format nil "HTTP/1.1 200 OK~c~cX-Slow: " #\Return #\Newline)))))
             (late (call (lambda (stream)
-                          (sleep 12)
+                          (sleep 1)
                           (crlf stream "HTTP/1.1 200 OK")
                           (crlf stream "Content-Type: text/plain")
                           (crlf stream "Content-Length: 2")
@@ -263,15 +254,16 @@
                           (force-output stream)))))
         (destructuring-bind (status body failure &rest more) (result late)
           (declare (ignore more))
-          (testing "an answer that comes after 12 seconds of silence"
+          (testing "an answer that comes after half the time in silence"
             (ok (null failure) "is not given up")
             (ok (eql status 200))
             (ok (equal body "ok"))))
-        (loop :for call :in (list body-drip head-drip)
-              :for (status body failure) := (result call)
-              :for case :in '("an answer whose body never ends" "an answer whose head never ends")
-              :do (testing (format nil "~a, a byte a second" case)
+        (loop :for call :in (list silent body-drip head-drip)
+              :for (status body failure . more) := (result call)
+              :for took := (first (last more))
+              :for case :in '("no answer at all" "an answer whose body goes on" "an answer whose head goes on")
+              :do (testing case
                     (ok (null status) "has no status")
                     (ok (null body))
                     (ok (and (stringp failure) (plusp (length failure))) "and is a failure")
-                    (ok (<= 15 (- (get-universal-time) start) 18) "15 seconds after it began, however often bytes come")))))))
+                    (ok (<= seconds took (+ seconds 2)) "once the time runs out, however often bytes come")))))))

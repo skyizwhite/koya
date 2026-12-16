@@ -373,7 +373,7 @@
         (let* ((done nil)
                (thread (bt2:make-thread (lambda () (unwind-protect (handler-case (funcall meanwhile) (error () nil))
                                                      (setf done t))))))
-          (loop :repeat 100 :until done :do (sleep 0.01))
+          (loop :repeat 20 :until done :do (sleep 0.01))
           (push thread *meanwhile-threads*))))))
 
 (defun duplicate-meanwhile (source copy meanwhile)
