@@ -66,7 +66,10 @@ volumes:
   koya-data:
 ```
 
-Its settings, its logs, how to back it up and how to upgrade it are in
+To have the login also ask for a one-time code from an authenticator app, set up
+two-factor login on the admin UI's **Settings** page.
+
+The server's settings, its logs, how to back it up and how to upgrade it are in
 [docs/operations.md](docs/operations.md).
 
 ### 2. Make a space and its keys
