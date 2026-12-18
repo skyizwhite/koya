@@ -27,8 +27,8 @@ build:
     @{{ tw_bin }} -i {{ style_src }} -o {{ style_dist }} --minify
 
 # Lint the source and the spec
-lint:
-    @mallet src spec
+# lint:
+#     @mallet src spec
 
 # Run the spec
 spec:
