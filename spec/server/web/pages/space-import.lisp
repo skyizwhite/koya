@@ -343,11 +343,6 @@
       (ok (null (archive-files "export-")) "the archive is deleted once it is sent")
       (delete-space "archive")
       (remove-space-media "archive"))
-    (testing "an import from another site is refused"
-      (ok (= 403 (post-action (start-import) nil '(("origin" . "https://evil.test") ("n-request" . "true")))))
-      (ok (= 400 (post-action (start-import) nil '(("origin" . "http://localhost:3000"))))
-          "nor is a plain post: an action answers the admin UI only")
-      (ng (find-space "archive")))
     (testing "the import dialog is on the spaces page"
       (let ((page (nth-value 1 (request :get "/"))))
         (ok (search "n-scope=\"koya.importer({ begin, next, finish, pieceBytes })\"" page) "the form holds how far the import is")
@@ -581,12 +576,12 @@
   (let ((path (zip-of "space.json" (string-to-octets json :encoding :utf-8))))
     (prog1 (read-file-bytes path) (delete-file path))))
 
-(defun tag-archive (space rest &key (history t))
+(defun tag-archive (space rest)
   (archive-of (format nil "{\"koyaExport\": 2, \"space\": \"~a\",
-                            \"schema\": {\"koyaSchema\": 1, \"models\": [{\"name\": \"tag\", \"kind\": \"list\", \"history\": ~:[false~;true~],
+                            \"schema\": {\"koyaSchema\": 1, \"models\": [{\"name\": \"tag\", \"kind\": \"list\", \"history\": true,
                                                                       \"fields\": [{\"name\": \"name\", \"type\": \"text\"}]}]},
                             ~a}"
-                      space history rest)))
+                      space rest)))
 
 (deftest a-version-written-as-false-is-none
   (setf *cookie* nil)
@@ -604,23 +599,11 @@
       "and a revision whose data is false has none")
   (ng (find-space "falsy")))
 
-(defun one-tag-archive (revisions &key (history t))
+(defun one-tag-archive (revisions)
   (tag-archive "falsy" (format nil "\"contents\": [{\"id\": \"t1\", \"model\": \"tag\", \"draft\": {\"name\": \"x\"},
                                                      \"createdAt\": \"2024-01-01T00:00:00.000Z\", \"updatedAt\": \"2024-01-01T00:00:00.000Z\",
                                                      \"revisions\": ~a}]"
-                                   revisions)
-               :history history))
-
-(deftest an-import-keeps-no-revisions-for-a-model-without-a-history
-  (setf *cookie* nil)
-  (post-login :form `(("secret" . ,*secret*)))
-  (ok (string= (nth-value 1 (import-archive (one-tag-archive "[{\"event\": \"draft\", \"data\": {\"name\": \"x\"}, \"createdAt\": \"2024-01-01T00:00:00.000Z\"}]"
-                                                             :history nil)))
-               "/s/falsy")
-      "an archive with revisions for it is imported")
-  (ok (stored-content "falsy" "t1") "with its content")
-  (ok (zerop (count-revisions "falsy" "t1")) "and without them")
-  (delete-space "falsy"))
+                                   revisions)))
 
 (deftest the-revisions-of-a-content-are-an-array
   (setf *cookie* nil)

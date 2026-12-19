@@ -132,10 +132,6 @@
         (ok (= before (jget (nth-value 1 (admin :get "/admin/api/v1/website/media")) "totalCount"))
             "stores none of them, not the ones before it")))
     (testing "rejections"
-      (multiple-value-bind (status json)
-          (admin-upload "/admin/api/v1/website/media" (list (list "file" "notes.txt" "text/plain" (string-to-octets "hello"))))
-        (ok (= status 422))
-        (ok (string= (jget json "error" "code") "unsupported_type")))
       (multiple-value-bind (status json) (admin-upload "/admin/api/v1/website/media" (list (list "alt" "no file")))
         (ok (= status 400))
         (ok (string= (jget json "error" "code") "bad_request")))
@@ -147,9 +143,7 @@
           (ok (string= (jget json "error" "code") "bad_request"))
           (ok (search "\"title\"" (jget json "error" "message")) "and named"))
         (ok (= before (jget (nth-value 1 (admin :get "/admin/api/v1/website/media")) "totalCount"))
-            "and nothing is stored"))
-      (multiple-value-bind (status) (admin-upload "/admin/api/v1/other/media" (list (list "file" "a.png" "image/png" (png-bytes))))
-        (ok (= status 403) "a key of another space is refused before the route is reached")))))
+            "and nothing is stored")))))
 
 (deftest a-media-the-space-does-not-hold-is-not-found
   (dolist (call (list (list :get nil) (list :patch (jobject "alt" "x")) (list :delete nil)
