@@ -6,7 +6,7 @@
   (:import-from #:koya-server/web/pages/s/<space>/m/<model>/<id>/history #:browse-history #:delete-history)
   (:import-from #:koya-spec/server/web/pages/support
                 #:replaced-url #:bound #:searching #:revealing #:call-action #:edit #:moved-to #:blog-model #:request #:setup-pages
-                #:log-in #:asked-first #:acting #:*cookie* #:escaped #:count-matches)
+                #:log-in #:asked-first #:acting #:escaped #:count-matches)
   (:import-from #:koya-server/web/ui/content/editor #:edit-content #:repeater-row)
   (:import-from #:koya-server/web/ui/content/field-input #:reference-cards #:media-entries)
   (:import-from #:koya-server/web/ui/content/reference-picker

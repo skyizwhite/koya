@@ -701,6 +701,8 @@
              (archive-of (format nil "{\"koyaExport\": 2, \"space\": \"odd\", \"schema\": ~a, \"contents\": ~a" schema contents))))
       (ok (equal (refusal (odd (format nil "[~a, {\"id\": " content))) "space.json is not valid JSON")
           "JSON that breaks after a content it could import is refused")
+      (ok (equal (refusal (odd (format nil "[~a, ~a]}" content content))) "Content t1 appears twice in the archive")
+          "and so is a content id given twice")
       (ok (equal (refusal (odd (format nil "[{\"id\": \"t1\", \"model\": \"tag\", \"draft\": {\"name\": ~a~a}}]}"
                                        (make-string 200 :initial-element #\[) (make-string 200 :initial-element #\]))))
                  "space.json is not valid JSON")

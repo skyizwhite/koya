@@ -104,6 +104,7 @@
       (ok (= status 200))
       (ok (equal (gethash "n-redirect" headers) "/login"))
       (ok (string= body "") "with nothing to draw"))
+    (ok (= 302 (request :get "/")) "and the session is gone")
     (log-in)
     (ok (search "n-on-fetchredirect=\"koya.leave()\"" (nth-value 1 (request :get "/settings")))
         "and leaves without asking, as the page asked before logging out")
