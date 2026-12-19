@@ -131,7 +131,7 @@
                        (data-from (list "title" "Note" "related" others "link" (list :to others)
                                         "blocks" (vector (list :field-id "link" :to others)))))))))
 
-(deftest an-include-is-bounded
+(deftest (an-include-is-bounded :marks (:slow))
   (with-schema ("site" (with-notes))
     (flet ((refused (include &rest params)
              (handler-case (progn (delivered-list "site" (model "note") (apply #'query "include" include params)) nil)

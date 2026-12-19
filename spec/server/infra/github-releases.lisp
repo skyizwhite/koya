@@ -44,7 +44,7 @@
         "nor from another site")
     (join-thread receiver)))
 
-(deftest an-unreachable-repository-is-not-waited-for
+(deftest (an-unreachable-repository-is-not-waited-for :marks (:slow))
   (let ((*call-seconds* 1/2))
     (multiple-value-bind (log result) (quietly (lambda () (latest-release (repository (free-port)))))
       (ok (null (first result)) "nothing listens")

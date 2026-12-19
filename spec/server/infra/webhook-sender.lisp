@@ -177,7 +177,7 @@
                 (ok (equal got-body body))
                 (ok closed "the connection is closed once its answer is read, never kept for the next call")))))))))
 
-(deftest a-call-that-gets-no-answer-is-a-failure
+(deftest (a-call-that-gets-no-answer-is-a-failure :marks (:slow))
   (let ((*webhook-sender* nil)
         (*call-seconds* 1))
     (testing "a refused connection"
@@ -215,7 +215,7 @@
             (ok (eql status 200))
             (ok (= (length body) (* 64 1024)) "of its first 64 KB, the rest never read")))))))
 
-(deftest a-call-is-given-up-when-its-time-runs-out
+(deftest (a-call-is-given-up-when-its-time-runs-out :marks (:slow))
   (ok (eql *call-seconds* 15) "which is 15 seconds")
   (let ((*webhook-sender* nil)
         (seconds 2)

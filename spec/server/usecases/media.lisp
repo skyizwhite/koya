@@ -389,7 +389,7 @@
       (when thread (bt2:join-thread thread)))
     seen))
 
-(deftest a-save-waits-while-a-removal-counts-the-uses
+(deftest (a-save-waits-while-a-removal-counts-the-uses :marks (:slow))
   (unwind-protect
        (progn
          (let ((media (store-upload "website" (png-bytes) :filename "alone.png")))

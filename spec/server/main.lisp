@@ -51,7 +51,7 @@
   (with-env (("KOYA_DB_PATH" "/srv/koya/koya.db"))
     (ok (equal (archive-dir) #p"/srv/koya/archives/") "on the database's volume, which has the room a space has")))
 
-(deftest the-server-logs-its-start-and-stop
+(deftest (the-server-logs-its-start-and-stop :marks (:slow))
   (let ((port (free-port)))
     (with-env (("KOYA_BASE_URL" (format nil "http://localhost:~a" port)) ("KOYA_PORT" (princ-to-string port))
                ("KOYA_SECRET" "short-secret"))
@@ -65,7 +65,7 @@
         (ng (search "short-secret" log) "which is never logged")
         (ok (search "[INFO ] <KOYA.SERVER>: server stopped" log))))))
 
-(deftest the-executable-logs-its-version-as-it-starts
+(deftest (the-executable-logs-its-version-as-it-starts :marks (:slow))
   (let ((root (fresh-directory "command-spec"))
         (taken (usocket:socket-listen "0.0.0.0" 0)))
     (unwind-protect
@@ -88,7 +88,7 @@
       (usocket:socket-close taken)
       (uiop:delete-directory-tree root :validate t :if-does-not-exist :ignore))))
 
-(deftest the-server-loads-the-time-zone-database-when-it-starts
+(deftest (the-server-loads-the-time-zone-database-when-it-starts :marks (:slow))
   (clrhash local-time::*location-name->timezone*)
   (unwind-protect
        (let ((port (free-port)))
@@ -99,7 +99,7 @@
            (ok (find-timezone "Asia/Tokyo"))))
     (load-timezones)))
 
-(deftest the-log-thread-is-gone-once-logging-stops
+(deftest (the-log-thread-is-gone-once-logging-stops :marks (:slow))
   (let* ((org.shirakumo.verbose:*global-controller* (make-instance 'org.shirakumo.verbose:controller))
          (controller org.shirakumo.verbose:*global-controller*)
          (thread (org.shirakumo.verbose:thread controller))
