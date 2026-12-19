@@ -54,17 +54,37 @@ explain how to use koya from it.
 just spec
 ```
 
-The spec is the tests in `spec/` (`koya-spec`), and a change to what the code
-does starts as a spec that fails. The implementation is written to pass it, and
-`docs/` follows what it says; nothing in the spec reads `docs/`.
+The spec is the tests in `spec/` (`koya-spec`), run with `just spec`, and a
+change to what the code does starts as a spec that fails. The implementation is
+written to pass it, and `docs/` follows what it says; nothing in the spec reads
+`docs/`.
 
 `spec/` mirrors `src/`: `core/`, `sdk/` and `server/`. Anything touching the
 database uses an in-memory one, and the admin UI and both APIs are driven through
 the app rather than by calling handlers.
 
-`just spec` leaves out the tests marked `:slow`, so that it ends within ten
-seconds; `just spec all` and CI run every test. A test is marked `:slow` when it
-takes a quarter of a second or more.
+A check is added or kept only when it checks something no other check does.
+Before a check is added or changed, it is weighed against the following, and a
+check that meets any of them is left out:
+
+- **It repeats a check.** Another check in the same layer already makes it,
+  with the same kind of input and the same outcome.
+- **It repeats a lower layer's check.** A lower layer's spec already makes it.
+  The upper layer checks only what it adds, such as a status, a JSON shape or a
+  guard, and each of these once.
+- **It is subsumed.** Every check in it is made by another test.
+- **It cannot fail.** It holds as long as the code loads.
+- **It checks what is gone.** It only shows that a removed feature stays
+  removed.
+- **No caller brings its input.** Neither a request, stored data, an archive
+  nor a site's ordinary use of the SDK can bring it.
+
+A test that takes a quarter of a second or more, for instance because it waits
+out a time, starts the server or reads the whole source, is marked `:slow`, as
+in `(deftest (name :marks (:slow)) …)`. `just spec` leaves such tests out and
+ends within ten seconds. Only when a change alters a test marked `:slow`, or the
+code such a test covers, is the spec also run with `just spec all`, which runs
+every test, as CI does.
 
 ## Conventions
 
