@@ -14,4 +14,6 @@
           (b (make-ulid 2000)))
       (ok (string= (subseq a 0 10) "00000000Z8"))
       (ok (string= (subseq b 0 10) "00000001YG"))
-      (ok (string< a b)))))
+      (ok (string< a b))))
+  (testing "max timestamp encodes to 7ZZZZZZZZZ"
+    (ok (string= (subseq (make-ulid (1- (expt 2 48))) 0 10) "7ZZZZZZZZZ"))))
