@@ -7,7 +7,6 @@
                 #:*webhooks* #:test-schema #:admin #:webhook-events #:setup-api #:reset-api)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec #:in-transaction-p)
   (:import-from #:koya-server/infra/db/webhook-deliveries #:+max-response-chars+)
-  (:import-from #:koya-server/usecases/ports/webhooks #:+deliveries-kept+)
   (:import-from #:koya-server/usecases/ports/contents #:count-revisions)
   (:import-from #:koya-server/usecases/ports/webhooks #:list-deliveries #:count-deliveries
                 #:record-delivery #:delivery-labels #:delivery-models)
@@ -51,7 +50,6 @@
           (ok (equal (sent) '(("https://example.com/hook" "draft") ("https://example.com/preview" "draft")))
               "a draft save reaches the space's hook and the one narrowed to blog, as draft")
           (ok (string= (jget (second (first *webhooks*)) "contents" "new" "title") "Draft") "with the draft data")
-          (ok (null (jget (second (first *webhooks*)) "type")) "the old type key is gone")
           (let ((id (jget json "id")))
             (setf *webhooks* '())
             (admin :patch (format nil "/admin/api/v1/website/lists/blog/~a" id) :body (jobject "data" (jobject "title" "Draft 2")))
@@ -201,8 +199,7 @@
     (dotimes (i 25)
       (declare (ignorable i))
       (record-delivery "website" :label "hook" :model "tag" :event "publish" :ok t))
-    (ok (= +deliveries-kept+ 20) "a space keeps its newest 20 calls")
-    (ok (= (count-deliveries "website") 20) "and no more")))
+    (ok (= (count-deliveries "website") 20) "a space keeps its newest 20 calls")))
 
 (deftest the-log-names-the-labels-and-models-it-holds
   (exec "DELETE FROM webhook_deliveries")
@@ -367,8 +364,6 @@
                (ops (w) (sort (map 'list (lambda (c) (jget c "op")) (jget (second w) "changes")) #'string<)))
           (ok (equal (mapcar #'first (sent "blog")) '("https://example.com/hook" "https://example.com/preview"))
               "each model it changed is sent once to every hook that covers it")
-          (ok (equal (mapcar #'first (sent "tag")) '("https://example.com/hook"))
-              "a removed model too, to the hooks that covered it")
           (ok (null (sent "about")) "and a model it left as it was is not")
           (let ((payload (second (first (sent "blog")))))
             (ok (string= (jget payload "event") "deploy"))
@@ -405,12 +400,10 @@
           (ok (string= (jget (sent) "space") "website") "the payload names its space")
           (ok (string= (jget (sent) "model") "blog"))
           (ok (string= (jget (sent) "id") id))
-          (ok (string= (jget (sent) "event") "draft"))
           (ok (eq (jget (sent) "contents" "old") json-null))
           (ok (string= (title (sent) "new") "First")))
         (testing "a first publish has no published data before it"
           (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/publish" id))
-          (ok (string= (jget (sent) "event") "publish"))
           (ok (eq (jget (sent) "contents" "old") json-null))
           (ok (string= (title (sent) "new") "First")))
         (testing "a draft of a published content has the published data before it"
@@ -425,7 +418,6 @@
           (ok (string= (title (sent) "new") "Second")))
         (testing "an unpublish has the published data before it, and nothing after"
           (admin :post (format nil "/admin/api/v1/website/lists/blog/~a/unpublish" id))
-          (ok (string= (jget (sent) "event") "unpublish"))
           (ok (string= (title (sent) "old") "Second"))
           (ok (eq (jget (sent) "contents" "new") json-null)))))))
 

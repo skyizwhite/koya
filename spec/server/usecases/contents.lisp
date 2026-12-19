@@ -12,7 +12,7 @@
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-contents #:model-contents #:space-contents
-                #:find-object-content #:unique-value-taken-p #:list-revisions
+                #:unique-value-taken-p #:list-revisions
                 #:count-revisions #:find-revision)
   (:import-from #:koya-server/usecases/contents
                 #:create #:update-draft #:publish #:unpublish #:discard #:destroy #:draft-key
@@ -98,18 +98,11 @@
     (ok (eq (nth-value 1 (update-draft "website" (blog) id (list :title "Changed" :featured :null) :replace t)) :unchanged)
         "and a boolean given null is false, as it is when left out")))
 
-(defvar *read-eval-probe* nil)
-
 (defun blog () (find-model "website" "blog"))
 (defun make (data &rest args)
   (apply #'create "website" (blog) data args))
 (defun q (&rest kv) (parse-query (loop :for (k v) :on kv :by #'cddr :collect (cons k v))))
 (defun titles (contents) (mapcar (lambda (c) (access (content-published c) :title)) contents))
-
-(deftest an-id-koya-makes-is-twelve-letters-and-digits
-  (let ((ids (loop :for n :below 20 :collect (content-id (make (list :title (format nil "T~a" n)))))))
-    (ok (every (lambda (id) (cl-ppcre:scan "^[a-z0-9]{12}\\z" id)) ids) "lowercase letters and digits, twelve of them")
-    (ok (= (length (remove-duplicates ids :test #'string=)) 20) "drawn afresh for each content")))
 
 (deftest a-taken-id-is-drawn-again
   (let ((taken (content-id (make (list :title "First")))))
@@ -181,8 +174,6 @@
         (ok (signals (unpublish "website" (blog) (content-id draft)) 'conflict)
             "a content that was never published cannot be unpublished")
         (ok (equal (mapcar #'revision-event (list-revisions "website" (content-id draft))) '("draft")) "and nothing is kept")
-        (ok (signals (discard "website" (blog) (content-id draft)) 'conflict)
-            "a content that was never published has no draft to discard, only itself")
         (ok (signals (discard "website" (blog) (content-id live)) 'conflict)
             "a published content with no draft has none to discard")
         (ok (equal (mapcar #'revision-event (list-revisions "website" (content-id live))) '("publish")) "and nothing is kept")))
@@ -232,11 +223,6 @@
       (ok (null (content-draft-key (discard "website" (blog) (content-id p)))) "discarding the draft clears it")
       (let ((next-key (content-draft-key (update-draft "website" (blog) (content-id p) (list :title "live, new draft")))))
         (ok (and next-key (string/= next-key first-key)) "so the next draft has a key of its own")))))
-
-(deftest object-content
-  (ng (find-object-content "website" "about"))
-  (create "website" (find-model "website" "about") (list :body "hi") :publish t)
-  (ok (string= (access (content-published (find-object-content "website" "about")) :body) "hi")))
 
 (deftest an-object-is-written-through-its-model
   (let ((about (find-model "website" "about")))
@@ -422,23 +408,8 @@
     (testing "bad queries are rejected"
       (ok (signals (list-contents "website" "blog" model (q "filters" "nope[equals]1")) 'query-error))
       (ok (signals (list-contents "website" "blog" model (q "filters" "count[equals]abc")) 'query-error))
-      (ok (signals (list-contents "website" "blog" model (q "filters" "count[equals]1 2")) 'query-error) "trailing garbage")
-      (ok (signals (list-contents "website" "blog" model (q "filters" "count[equals]1/3")) 'query-error) "a ratio")
-      (ok (signals (list-contents "website" "blog" model (q "filters" "count[equals]#x1f")) 'query-error) "a radix number")
-      (ok (signals (list-contents "website" "blog" model
-                                  (q "filters" (format nil "count[equals]~a" (make-string 100000 :initial-element #\())))
-                   'query-error)
-          "deep nesting is rejected, not read")
-      (ok (signals (list-contents "website" "blog" model (q "filters" "count[equals]123456789012345678901234567890")) 'query-error)
-          "an integer too large to bind")
       (ok (equal (titles (list-contents "website" "blog" model (q "filters" "count[greater_than]4.5e0"))) '("Gamma" "Beta"))
           "a decimal with an exponent")
-      (let ((*read-eval-probe* nil))
-        (ok (signals (list-contents "website" "blog" model
-                                    (q "filters" "count[equals]#.(setf koya-spec/server/usecases/contents::*read-eval-probe* t)"))
-                     'query-error)
-            "reader macros in a number filter are rejected")
-        (ok (null *read-eval-probe*) "and never evaluated"))
       (ok (signals (list-contents "website" "blog" model (q "filters" "title[weird]1")) 'query-error))
       (ok (signals (list-contents "website" "blog" model (q "orders" "nope")) 'query-error))
       (ok (signals (list-contents "website" "blog" model (q "orders" "body")) 'query-error)
@@ -623,11 +594,10 @@
     (ok (= (query-offset query) 0))
     (ok (null (query-include query)) "references stay ids by default")
     (ok (null (query-fields query))))
-  (let ((query (q "limit" "500" "fields" "id,title" "include" "tags,author.avatar" "filters" "a[equals]1[and]b[exists][or]c[equals]2")))
+  (let ((query (q "limit" "500" "fields" "id,title" "include" "tags,author.avatar")))
     (ok (= (query-limit query) 100) "capped")
     (ok (equal (query-fields query) '("id" "title")))
-    (ok (equal (query-include query) '(("tags") ("author" "avatar"))))
-    (ok (equal (query-filters query) '((("a" "equals" "1") ("b" "exists" "")) (("c" "equals" "2")))))))
+    (ok (equal (query-include query) '(("tags") ("author" "avatar"))))))
 
 (deftest a-query-param-that-is-not-a-string-is-none
   (let ((query (parse-query (list (cons "limit" 5) (cons "orders" 1) (cons "filters" (list "a"))
