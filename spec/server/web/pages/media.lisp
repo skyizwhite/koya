@@ -277,7 +277,7 @@
         (ok (search "Media not found." body)))
       (ok (= (count-media "website") before) "and nothing changes"))))
 
-(deftest an-upload-over-20-mb-is-refused-in-the-admin-ui
+(deftest (an-upload-over-20-mb-is-refused-in-the-admin-ui :marks (:slow))
   (let ((before (count-media "website"))
         (over (make-array (1+ (* 20 1024 1024)) :element-type '(unsigned-byte 8) :initial-element 0)))
     (multiple-value-bind (status body)

@@ -30,9 +30,9 @@ build:
 # lint:
 #     @mallet src spec
 
-# Run the spec
-spec:
-    @qlot exec sbcl --dynamic-space-size 2048 --non-interactive --eval '(handler-bind ((warning (function muffle-warning))) (ql:quickload :koya-spec :silent t))' --eval '(uiop:quit (if (rove:run :koya-spec :style :dot) 0 1))'
+# Run the spec without the slow tests, or every test with `just spec all`
+spec scope="":
+    @{{ if scope =~ '^(all)?$' { "" } else { error("spec takes nothing or all") } }}sbcl --dynamic-space-size 2048 --noinform --non-interactive --load .qlot/setup.lisp --eval '(handler-bind ((warning (function muffle-warning))) (ql:quickload :koya-spec :silent t))' --eval '(uiop:quit (if (rove:run :koya-spec :style :dot{{ if scope == "all" { "" } else { " :marks (quote (not :slow))" } }}) 0 1))'
 
 # Build the CSS and start the server in development mode (Hunchentoot, localhost:3100)
 dev: build

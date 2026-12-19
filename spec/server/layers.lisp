@@ -45,6 +45,6 @@
              "bordeaux-threads" "quri")
   (:forbid "koya-sdk"))
 
-(deftest layers
+(deftest (layers :marks (:slow))
   (let ((violations (layer-violations 'koya-server)))
     (ok (null violations) (format nil "~{~a~^~%~}" violations))))

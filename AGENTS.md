@@ -62,6 +62,10 @@ does starts as a spec that fails. The implementation is written to pass it, and
 database uses an in-memory one, and the admin UI and both APIs are driven through
 the app rather than by calling handlers.
 
+`just spec` leaves out the tests marked `:slow`, so that it ends within ten
+seconds; `just spec all` and CI run every test. A test is marked `:slow` when it
+takes a quarter of a second or more.
+
 ## Conventions
 
 - **Tooling is REPL functions, not commands.** `koya-server:start` / `stop` /

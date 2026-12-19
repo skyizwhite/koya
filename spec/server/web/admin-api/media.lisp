@@ -211,7 +211,7 @@
         (ok (= (jget json "totalCount") total))))
     (mapc #'delete-media ids)))
 
-(deftest an-upload-over-20-mb-is-refused
+(deftest (an-upload-over-20-mb-is-refused :marks (:slow))
   (let ((before (media-count))
         (over (make-array (1+ (* 20 1024 1024)) :element-type '(unsigned-byte 8) :initial-element 0)))
     (multiple-value-bind (status json) (admin-upload "/admin/api/v1/website/media" (list (list "file" "big.png" "image/png" over)))

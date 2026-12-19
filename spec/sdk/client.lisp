@@ -302,7 +302,7 @@
   (let ((koya-sdk/client:*base-url* base-url))
     (handler-case (progn (funcall thunk) nil) (error (e) e))))
 
-(deftest no-answer-is-koya-unreachable
+(deftest (no-answer-is-koya-unreachable :marks (:slow))
   (testing "a refused connection"
     (let* ((dexador:*default-connect-timeout* 1)
            (url (closed-port-url))
