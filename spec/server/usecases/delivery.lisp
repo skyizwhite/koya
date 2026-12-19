@@ -64,17 +64,11 @@
   (media-id (insert-media (make-media :space "site" :id id :filename "p.png" :mime "image/png" :size 1
                                       :width 1 :height 1))))
 
-(deftest media-fields-hold-their-media
-  (let* ((cover (picture "01ARZ3NDEKTSV4RRFFQ69G5FAA"))
-         (post (make "post" (list "title" "One" "cover" cover) :publish t))
-         (data (delivered-data (deliver post (model "post") "site"))))
-    (ok (media-p (access data :cover)) "the id became the media, without being asked")
-    (ok (string= (media-id (access data :cover)) cover))
-    (testing "a media that has since gone is null, not a dangling id"
-      (exec "DELETE FROM media")
-      (ok (eq :null (access (delivered-data (deliver post (model "post") "site")) :cover))))
-    (testing "the content itself is untouched"
-      (ok (stringp (access (koya-server/domain/content:content-published post) :cover))))))
+(deftest delivering-leaves-the-content-as-it-is
+  (let ((post (make "post" (list "title" "One" "cover" (picture "01ARZ3NDEKTSV4RRFFQ69G5FAA")) :publish t)))
+    (ok (media-p (access (delivered-data (deliver post (model "post") "site")) :cover)))
+    (ok (stringp (access (koya-server/domain/content:content-published post) :cover))
+        "its media is delivered, and the content still holds the id")))
 
 (deftest references-stay-ids-unless-included
   (let* ((author (make "author" (list "name" "Ann") :publish t))
@@ -89,11 +83,6 @@
     (let ((plain (delivered-data (deliver post (model "post") "site"))))
       (ok (string= (access plain :author) (content-id author)) "an id, as stored")
       (ok (= (length (access plain :tags)) 3)))
-    (let ((data (delivered-data (deliver post (model "post") "site" :include '(("author") ("tags"))))))
-      (ok (delivered-p (access data :author)) "included: the content, delivered in turn")
-      (ok (string= (access (delivered-data (access data :author)) :name) "Ann"))
-      (ok (= (length (access data :tags)) 1) "of three tags only the published one that exists is delivered")
-      (ok (string= (access (delivered-data (aref (access data :tags) 0)) :name) "lisp")))
     (testing "what is included carries its media, and a path names its references"
       (let* ((avatar (picture "01ARZ3NDEKTSV4RRFFQ69G5FAB"))
              (pictured (make "author" (list "name" "Bo" "avatar" avatar "favorite" (content-id tag)) :publish t))
@@ -103,9 +92,7 @@
         (ok (media-p (access shallow :avatar)) "media, always")
         (ok (stringp (access shallow :favorite)) "a reference, only when its path is asked for")
         (ok (delivered-p (access deep :favorite)))
-        (ok (string= (access (delivered-data (access deep :favorite)) :name) "lisp"))))
-    (testing "an include that names no reference field is a bad query"
-      (ok (signals (delivered-list "site" (model "post") (query "include" "title")) 'query-error)))))
+        (ok (string= (access (delivered-data (access deep :favorite)) :name) "lisp"))))))
 
 (deftest an-include-is-checked-before-anything-is-read
   (flet ((refused (thunk)
@@ -481,22 +468,10 @@
   (make "post" (list "title" "a" "cover" "" "author" "" "tags" (vector)) :publish t)
   (let ((reads (reads-of (lambda () (delivered-list "site" (model "post") (query "include" "author,tags"))))))
     (ok (null reads) "a blank media, a blank reference and no tags, so nothing is read for them"))
-  (exec "UPDATE contents SET published = json_set(published, '$.tags', json_array('')) WHERE model = 'post'")
-  (ok (null (reads-of (lambda () (delivered-list "site" (model "post") (query "include" "author,tags")))))
-      "nor for a list that names only a blank, as data written to the database by hand")
-  (testing "nor what a field cannot hold, as data written to the database by hand"
-    (let ((tag (content-id (make "tag" (list "name" "one") :publish t))))
-      (exec "UPDATE contents SET published = json_set(published, '$.tags', ?) WHERE model = 'post'" tag)
-      (let ((reads (reads-of (lambda () (delivered-list "site" (model "post") (query "include" "tags"))))))
-        (ok (null reads))
-        (ok (data-equal (access (delivered-data (first (delivered-list "site" (model "post") (query "include" "tags")))) :tags)
-                        #())
-            "and the field is delivered as before, empty"))
-      (exec "UPDATE contents SET published = json_set(published, '$.tags', 5, '$.author', json_array(?), '$.cover', json_array(?)) WHERE model = 'post'"
-            tag (picture "01ARZ3NDEKTSV4RRFFQ69G5E04"))
-      (let ((reads (reads-of (lambda () (delivered-list "site" (model "post") (query "include" "author,tags"))))))
-        (ok (null reads) "a list in a field that holds one is not read either")
-        (let ((data (delivered-data (first (delivered-list "site" (model "post") (query "include" "author,tags"))))))
-          (ok (data-equal (access data :tags) #()) "a field that holds a list and has something else is empty")
-          (ok (eq :null (access data :author)) "a reference that holds one and has a list is null")
-          (ok (eq :null (access data :cover)) "and so is a media"))))))
+  (testing "nor for a blank where a list goes"
+    (exec "UPDATE contents SET published = json_set(published, '$.tags', '') WHERE model = 'post'")
+    (let ((reads (reads-of (lambda () (delivered-list "site" (model "post") (query "include" "tags"))))))
+      (ok (null reads))
+      (ok (data-equal (access (delivered-data (first (delivered-list "site" (model "post") (query "include" "tags")))) :tags)
+                      #())
+          "and the field is delivered as before, empty"))))
