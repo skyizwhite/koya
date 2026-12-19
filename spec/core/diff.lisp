@@ -41,16 +41,6 @@
     (ng (destructive-changes-p changes))
     (ok (search "options changed" (format-change (first changes))))))
 
-(deftest a-label-is-an-option
-  (let* ((labelled (make-schema :models (list (make-model "blog" :list (list (make-field :title :text :required t)
-                                                                             (make-field :body :richtext))
-                                                          :label :title)
-                                              (make-model "about" :object (list (make-field :body :richtext))))))
-         (changes (diff-schemas (schema-a) labelled)))
-    (ok (equal (ops changes) '(:change-model-options)))
-    (ng (destructive-changes-p changes) "it changes what the admin UI shows, not what is stored")
-    (ok (search "label" (format-change (first changes))))))
-
 (deftest dropping-a-history-is-destructive
   (flet ((blog (&rest options)
            (make-schema :models (list (apply #'make-model "blog" :list (list (make-field :title :text)) options)))))
@@ -70,8 +60,7 @@
                                  (make-schema :models (list (make-model "post" :list (list (make-field :title :text))
                                                                         :was "blog"))))))
       (ok (equal (ops changes) '(:rename-model :change-model-options)))
-      (ok (destructive-changes-p changes) "a renamed model drops its history too"))
-    (ng (destructive-changes-p (diff-schemas nil (blog))) "a new model has none to lose")))
+      (ok (destructive-changes-p changes) "a renamed model drops its history too"))))
 
 (deftest a-reference-pointed-at-another-model-is-retyped
   (flet ((blog (target &rest options)

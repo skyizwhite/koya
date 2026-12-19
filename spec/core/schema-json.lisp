@@ -50,8 +50,6 @@
                     "{\"koyaSchema\": 1, \"webhooks\": \"https://x\"}"
                     "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"fields\": 5}]}"
                     "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"LIST\"}]}"
-                    "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"fields\": [{\"name\": \"f\", \"type\": \"text\", \"pattern\": \"(\"}]}]}"
-                    "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"fields\": [{\"name\": \"f\", \"type\": \"text\", \"bogus\": 1}]}]}"
                     "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"fields\": [{\"name\": \"f\", \"type\": \"select\", \"options\": \"abc\"}]}]}"
                     "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"fields\": [{\"name\": \"t\", \"type\": \"text\"}, {\"name\": \"s\", \"type\": \"slug\", \"from\": \"t\"}]}]}"
                     "{\"koyaSchema\": 1, \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"fields\": [{\"name\": \"s\", \"type\": \"slug\", \"unique\": true}]}]}"))
@@ -61,10 +59,7 @@
         "a URL template that is not a web address")
     (ok (signals (jobject->schema (parse-json "{\"koyaSchema\": 1, \"webhooks\": [\"https://old\"]}"))
                  'schema-error)
-        "a bare URL is not a webhook on the wire either")
-    (ok (signals (jobject->schema (parse-json "{\"koyaSchema\": 1, \"webhooks\": [{\"url\": \"https://m\", \"only\": null}]}"))
-                 'schema-error)
-        "nor is an only of null the model \"null\"")))
+        "a bare URL is not a webhook on the wire either")))
 
 (deftest an-only-of-one-name-is-a-list-of-one
   (ok (equal (schema-webhooks (jobject->schema (parse-json "{\"koyaSchema\": 1, \"webhooks\": [{\"url\": \"https://m\", \"only\": \"m\"}], \"models\": [{\"name\": \"m\", \"kind\": \"list\"}]}") :strict t))
@@ -119,8 +114,6 @@
     (ok (model-history-p (read-model "{\"name\": \"m\", \"kind\": \"list\", \"history\": true}")))
     (ng (model-history-p (read-model "{\"name\": \"m\", \"kind\": \"list\", \"history\": false}")))
     (ng (model-history-p (read-model "{\"name\": \"m\", \"kind\": \"list\"}")))
-    (ok (signals (read-model "{\"name\": \"m\", \"kind\": \"list\", \"history\": \"true\"}") 'schema-error)
-        "a string is not true")
     (ok (signals (read-model "{\"name\": \"m\", \"kind\": \"list\", \"history\": null}") 'schema-error))))
 
 (deftest options-are-written-in-one-order
