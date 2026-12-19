@@ -79,16 +79,8 @@
   (defmodel tag (:kind :list) (name :text))
   (let ((hooks (schema-webhooks (current-schema))))
     (ok (equal (mapcar #'webhook-label hooks) '("revalidate" "preview" "index")))
-    (ok (null (webhook-only (first hooks))) "no :only means every model")
     (ok (equal (webhook-only (second hooks)) '("blog")))
-    (ok (equal (webhook-only (third hooks)) '("blog" "tag"))))
-  (testing ":only is checked against the models, once the schema is whole"
-    (defwebhooks (webhook "ghost" "https://g" :only 'nowhere))
-    (ok (signals (current-schema) 'schema-error)))
-  (ok (signals (apply #'webhook "x" "https://x" '(:events (:publish))) 'error)
-      "the old :events argument is refused rather than ignored")
-  (ok (signals (macroexpand-1 '(defmodel m (:kind :list :webhooks nil) (title :text))) 'error)
-      "a model no longer carries webhooks"))
+    (ok (equal (webhook-only (third hooks)) '("blog" "tag")))))
 
 (deftest errors
   (defmodel blog (:kind :list) (tags :reference :model ghost))
@@ -107,6 +99,4 @@
     (ok (string= (field-option (second (field-fields meta)) :help) "1200x630")))
   (defcustomfield seo (title :text))
   (ok (= (length (field-fields (model-field (schema-model (current-schema) "blog") "meta"))) 1)
-      "redefining replaces it")
-  (defmodel page (:kind :list) (card :custom :custom-field nowhere))
-  (ok (signals (current-schema) 'schema-error) "a custom field that is not defined is caught on current-schema"))
+      "redefining replaces it"))

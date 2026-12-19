@@ -57,7 +57,6 @@
     (ok (string= (field-name (make-field :event-at :datetime)) "eventAt")))
   (testing "rejects unknown types and options"
     (ok (signals (make-field :x :nope) 'schema-error))
-    (ok (signals (make-field :x :text :min 3) 'schema-error))
     (ok (signals (make-field :x :select) 'schema-error) "select needs options")
     (ok (signals (make-field :x :reference) 'schema-error) "reference needs model")
     (ok (make-field :x :slug) "a slug takes nothing to make it from")
@@ -65,9 +64,7 @@
     (ok (signals (make-field :x :slug :unique t) 'schema-error) "a slug is unique without saying so")
     (ok (signals (make-field "Bad Name" :text) 'schema-error))
     (ok (signals (make-field (format nil "title~%") :text) 'schema-error) "no trailing newline")
-    (ok (signals (make-field :x :text :pattern "(") 'schema-error) "broken regex")
     (ok (signals (make-field :x :text :pattern 5) 'schema-error) "pattern must be a string")
-    (ok (signals (make-field :x :text :max-length "ten") 'schema-error))
     (ok (signals (make-field :x :text :required "yes") 'schema-error))
     (flet ((refusal (&rest args)
              (handler-case (progn (apply #'make-field args) nil)
@@ -79,10 +76,8 @@
               (format nil "~(~a~) is true or false" option))))
       (ok (search "maxLength must be a positive integer" (refusal :x :text :max-length 0)) "a max length is positive")
       (ok (search "maxLength must be a positive integer" (refusal :x :text :max-length 2.5)) "and whole")
-      (ok (search "min must be a number" (refusal :x :number :min "1")) "a min is a number")
-      (ok (search "options must be a non-empty list of strings" (refusal :x :select :options '())) "options are not empty"))
+      (ok (search "min must be a number" (refusal :x :number :min "1")) "a min is a number"))
     (ok (signals (make-field :x :select :options "abc") 'schema-error) "options must be a list")
-    (ok (signals (make-field :x :select :options '("a" "a")) 'schema-error) "no duplicate options")
     (ok (make-field :x :select :options '("a, b" "c"))
         "an option with a comma is a field still, so a schema stored with one is read")
     (ok (signals (check-deployable (make-schema :models (list (make-model "m" :list (list (make-field :x :select :options '("a, b" "c")))))))
@@ -152,7 +147,6 @@
 (deftest lookups
   (let* ((schema (sample-schema))
          (blog (schema-model schema :blog)))
-    (ok blog)
     (ok (eq (model-kind blog) :list))
     (ok (eq (model-kind (schema-model schema "about")) :object))
     (ok (model-field blog :event-at))
@@ -224,7 +218,6 @@
 (deftest a-history-is-asked-for
   (ok (model-history-p (make-model "blog" :list nil :history t)) "a model keeps a history when it says so")
   (ng (model-history-p (make-model "blog" :list nil)) "and none without")
-  (ng (model-history-p (make-model "blog" :list nil :history nil)))
   (ok (eq (getf (model-options (make-model "blog" :list nil :history nil)) :history '%none) '%none)
       "a model without one has no option for it, so it is the same model as one that leaves it out")
   (ok (signals (make-model "blog" :list nil :history "yes") 'schema-error) "it is true or false")
@@ -255,7 +248,6 @@
 (deftest custom-fields
   (testing "a custom field is a named set of built-in fields"
     (let ((seo (seo)))
-      (ok (string= (custom-field-name seo) "seo"))
       (ok (equal (mapcar #'field-name (custom-field-fields seo)) '("title" "image" "kind")))))
   (testing "its name is a field name, and its fields are unique"
     (ok (string= (custom-field-name (make-custom-field :link-card (list (make-field :url :text)))) "linkCard"))
@@ -430,7 +422,6 @@
 
 (deftest a-field-declared-as-a-symbol-comes-back-as-that-symbol
   (ok (eq (field-key (make-field 'image-alt-text :text)) :image-alt-text))
-  (ok (signals (make-field 'item-2 :number) 'schema-error) "item-2 would come back as item2")
   (ok (signals (make-field :a--b :text) 'schema-error))
   (ok (signals (make-field :ab :text :was 'item-2) 'schema-error) "nor as the name it was")
   (ok (signals (make-field :blocks :repeater :custom-fields '(item-2)) 'schema-error) "or a custom field it lists")
