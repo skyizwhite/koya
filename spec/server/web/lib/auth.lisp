@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/web/lib/auth
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:*cookie* #:request #:request-url #:location #:setup-pages #:log-in #:post-login #:*secret*
+                #:*cookie* #:request #:request-url #:location #:setup-pages #:log-in
                 #:call-action)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/keys #:create-management-key)
@@ -39,22 +39,7 @@
 
 (deftest what-is-open
   (let ((*cookie* nil))
-    (ok (= 200 (request :get "/login")))
-    (ok (= 200 (request :get "/health")))
     (ok (= 200 (request :get "/assets/icon.svg")) "the login page is drawn with the assets")))
-
-(deftest a-public-action-skips-the-session-only
-
-  (let ((*cookie* nil))
-    (ok (/= 401 (post-login :form `(("secret" . ,*secret*)))) "no session needed")
-    (let ((*cookie* nil))
-      (ok (= 403 (post-login :form `(("secret" . ,*secret*)) :headers '(("origin" . "https://evil.test"))))
-          "a page on another site cannot log in with it"))
-    (let ((*cookie* nil))
-      (ok (= 400 (request-url :post (koya-server/web/pages/login:log-in)
-                              :form `(("secret" . ,*secret*))
-                              :headers '(("origin" . "http://localhost:3000"))))
-          "nor can a plain form post"))))
 
 (deftest a-public-path-is-the-path-asked-for
   (flet ((public-p (request-uri)

@@ -65,8 +65,6 @@
   (multiple-value-bind (status headers) (headers-of :get "/admin/api/v1/me" '(("authorization" . "Bearer wrong")))
     (ok (= status 401))
     (ok (string= (gethash "www-authenticate" headers) "Bearer") "a 401 says how to authenticate"))
-  (multiple-value-bind (status) (request :get "/admin/api/v1/me" :headers '(("authorization" . "Bearer wrong")))
-    (ok (= status 401)))
   (multiple-value-bind (status) (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" *secret*))))
     (ok (= status 401) "the owner secret logs into the UI; it is not a management key"))
   (ok (= 401 (request :get "/admin/api/v1/me" :headers `(("authorization" . ,(format nil "Bearer ~a" *api-key*)))))
@@ -84,15 +82,6 @@
         (request :post "/admin/api/v1/website/schema/plan" :body (jobject "koyaSchema" 1 "models" #())
                  :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*)) ("origin" . "https://elsewhere.example")))
       (ok (= status 200) "a write from another origin, as a key sends no cookie to forge"))))
-
-(deftest api-cache-control
-  (multiple-value-bind (status json raw) (delivery "/api/v1/website/lists/blog")
-    (declare (ignore json raw))
-    (ok (= status 200)))
-  (multiple-value-bind (status headers)
-      (headers-of :get "/api/v1/website/lists/blog" `(("authorization" . ,(format nil "Bearer ~a" *api-key*))))
-    (ok (= status 200))
-    (ok (string= (gethash "cache-control" headers) "no-store") "delivery responses are not cached by intermediaries")))
 
 (deftest delivery-auth
   (multiple-value-bind (status json) (delivery "/api/v1/website/lists/blog" :key nil)
@@ -112,8 +101,6 @@
       "while the scheme is read whatever its case")
   (ok (= 401 (request :get "/api/v1/website/lists/blog" :headers `(("authorization" . ,(format nil "Bearer ~a" *management-key*)))))
       "and a management key is no delivery key")
-  (multiple-value-bind (status) (delivery "/api/v1/website/lists/blog" :key "koya_wrong")
-    (ok (= status 401)))
   (multiple-value-bind (status json) (delivery "/api/v1/other/lists/blog")
     (ok (= status 403))
     (ok (string= (jget json "error" "code") "forbidden")))

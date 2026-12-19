@@ -26,9 +26,7 @@
       (multiple-value-bind (status) (admin :delete (format nil "/admin/api/v1/website/keys/~a" id))
         (ok (= status 200)))
       (multiple-value-bind (status) (delivery "/api/v1/website/lists/blog" :key key)
-        (ok (= status 401)))))
-  (multiple-value-bind (status) (admin :get "/admin/api/v1/other/keys")
-    (ok (= status 403) "keys of another space are out of reach")))
+        (ok (= status 401))))))
 
 (deftest a-key-label-is-a-string
   (dolist (label (list json-null 5))

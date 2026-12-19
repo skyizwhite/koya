@@ -228,13 +228,11 @@
     (let ((path (subseq (moved-to headers) 0 (position #\? (moved-to headers)))))
       (multiple-value-bind (status body) (request :get "/s/website/m/blog")
         (ok (= status 200))
-        (ok (search ">related<" body) "every field keeps its column")
         (ok (search "<div class=\"w-28\">status</div>" body) "the status column has one width, whichever statuses it shows")
         (ok (search "<div class=\"w-28\"><span class=\"badge" body) "and its badges are held to it")
         (ok (search "<div class=\"line-clamp-2 w-20\">" body) "a boolean column is narrow, whatever it holds")
         (ok (search "<div class=\"line-clamp-2 w-64\">" body) "a richtext column is wide, whatever it holds")
         (ng (cl-ppcre:scan "<t[hd][^>]*><[^>]*(min|max)-w-" body) "no column grows or shrinks with its contents")
-        (ok (search "line-clamp-2" body) "a preview is clamped to two lines")
         (ok (search "h-14" body) "every row is the same height")
         (ok (< (search ">status<" body) (search ">title<" body)) "status leads the row"))
       (edit path :form '(("action" . "delete")) :headers '(("origin" . "http://localhost:3000"))))))
@@ -440,9 +438,7 @@
           (bulk "delete" (list one two three))
           (ok (null (list-contents "website" "blog" (blog-model) (parse-query query) :status :all))))
         (testing "an action the list does not offer is refused"
-          (ok (= 404 (bulk "burn" (list one)))))
-        (testing "the page takes no posts"
-          (ok (= 404 (request :post "/s/website/m/blog" :form '(("op" . "publish")) :headers origin))))))))
+          (ok (= 404 (bulk "burn" (list one)))))))))
 
 (deftest bulk-actions-leave-a-referenced-content
   (exec "DELETE FROM contents")

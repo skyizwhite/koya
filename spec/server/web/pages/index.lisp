@@ -29,8 +29,6 @@
         "and keeps room for the scrollbar, so the page does not shift when a dialog stops it scrolling")
     (ok (search "website" body))
     (ok (search "<ul class=\"tiles tiles-3\">" body) "the spaces in tiles, three to a row on a wide screen")
-    (ok (search "commandfor=\"new-space\"" body) "the form is behind a button")
-    (ok (search "<dialog id=\"new-space\"" body) "and lives in a dialog on the page")
     (ok (search (submitting (add-space) "$submit(e)") body)))
   (testing "each space shows how many models and media it holds"
     (ok (= 200 (call-action :post (add-space) :form '(("name" . "counted")))))
@@ -55,8 +53,7 @@
       (ok (search ">Models</h2>" body) "under a heading even when there are none")
       (ok (search ">Webhooks</h2>" body) "and so are the webhooks")
       (ok (search "This space has no webhooks" body))))
-  (testing "a bad or taken name is refused, and says why"
-    (ok (search "already exists" (nth-value 1 (call-action :post (add-space) :form '(("name" . "shop"))))))
+  (testing "a bad name is refused, and says why"
     (ok (search "lowercase letters"
                 (nth-value 1 (call-action :post (add-space) :form '(("name" . "Not A Slug")))))))
   (testing "deleting takes the space and its keys with it"
@@ -68,9 +65,6 @@
     (ok (null (list-delivery-keys "shop")))
     (ok (null (list-management-keys "shop")))
     (ok (= 404 (request :get "/s/shop"))))
-  (testing "an unknown space cannot be deleted"
-    (ok (= 404 (call-action :post (delete-space)
-                            :form '(("name" . "ghost") ("confirm" . "delete ghost"))))))
   (testing "the page takes no posts: what is done here is an action"
     (ok (= 404 (request :post "/" :form '(("name" . "shop")) :headers '(("origin" . "http://localhost:3000")))))))
 

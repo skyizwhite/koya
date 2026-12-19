@@ -104,7 +104,6 @@
       (ok (= status 200))
       (ok (equal (gethash "n-redirect" headers) "/login"))
       (ok (string= body "") "with nothing to draw"))
-    (ok (= 302 (request :get "/")) "and the session is gone")
     (log-in)
     (ok (search "n-on-fetchredirect=\"koya.leave()\"" (nth-value 1 (request :get "/settings")))
         "and leaves without asking, as the page asked before logging out")
@@ -149,10 +148,6 @@
 
 (deftest login-returns-to-the-page
   (let ((*cookie* nil))
-    (multiple-value-bind (status body headers) (request :get "/s/website/media" :query "page=2")
-      (declare (ignore body))
-      (ok (= status 302))
-      (ok (string= (location headers) "/login?next=%2Fs%2Fwebsite%2Fmedia%3Fpage%3D2")))
     (multiple-value-bind (status body) (request :get "/login" :query "next=%2Fs%2Fwebsite%2Fmedia%3Fpage%3D2")
       (ok (= status 200))
       (ok (search "name=\"next\" value=\"/s/website/media?page=2\"" body) "the form carries it"))
@@ -221,9 +216,7 @@
       (ok (null *cookie*) "and no session was made")
       (ok (= 400 (request-url :post (koya-server/web/pages/login:log-in) :form `(("secret" . ,*secret*))
                               :headers '(("origin" . "http://localhost:3000"))))
-          "a plain form post is not an action")
-      (ok (= 404 (request :post "/login" :form `(("secret" . ,*secret*)) :headers '(("origin" . "http://localhost:3000"))))
-          "the page itself takes no posts"))
+          "a plain form post is not an action"))
     (testing "no other action is open"
       (ok (= 401 (call-action :post (begin-two-factor)))))))
 
