@@ -15,8 +15,9 @@
   (:import-from #:koya-server/web/lib/media #:media-app)
   (:import-from #:koya-server/web/lib/health #:health-app)
   (:import-from #:koya-server/web/lib/http
-                #:make-json-app #:set-response-header #:api-recovery-middleware
-                #:plain-printing-middleware #:temporary-file-middleware)
+                #:make-json-app #:set-response-header #:api-recovery-middleware)
+  (:import-from #:koya-server/web/lib/plain-printing #:plain-printing-middleware)
+  (:import-from #:koya-server/web/lib/temporary-file #:temporary-file-middleware)
   (:import-from #:koya-server/web/lib/request-log #:error-log-middleware #:access-log-middleware)
   (:import-from #:koya-server/web/lib/headers
                 #:nosniff-middleware #:admin-ui-headers-middleware
