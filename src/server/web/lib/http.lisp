@@ -18,6 +18,7 @@
                 #:koya-error #:koya-error-code #:koya-error-message #:koya-error-details
                 #:not-found #:conflict #:invalid-input #:rejected #:too-large)
   (:import-from #:koya-server/usecases/system #:dev-mode-p #:public-url)
+  (:import-from #:lack-mw #:recovery-middleware)
   (:import-from #:koya-server/web/lib/request-log #:log-unhandled)
   (:import-from #:quri
                 #:uri #:uri-scheme #:uri-host #:uri-port #:uri-error)
@@ -26,6 +27,8 @@
   (:import-from #:alexandria
                 #:read-stream-content-into-byte-vector)
   (:export #:internal-error
+           #:api-recovery-middleware
+           #:over-https-p
            #:make-json-app
            #:fail-api
            #:read-json-object
@@ -97,6 +100,10 @@
 (defun internal-error (condition)
   (json-response 500 (error-object "internal_error"
                                    (if (dev-mode-p) (princ-to-string condition) "Internal server error"))))
+
+(defun api-recovery-middleware ()
+  (recovery-middleware :logger nil
+                       :on-error (lambda (condition env) (declare (ignore env)) (internal-error condition))))
 
 (defmethod lack/component:call :around ((app json-app) env)
   (block answered
@@ -240,6 +247,9 @@
       (let ((n (- (length host) (length suffix))))
         (when (and (plusp n) (string= host suffix :start1 n))
           (return (subseq host 0 n)))))))
+
+(defun over-https-p ()
+  (and (>= (length (public-url)) 8) (string-equal "https://" (public-url) :end2 8)))
 
 (defun origin-allowed-p (origin referer host &optional (base (public-url)))
   (let ((source (or origin referer)))

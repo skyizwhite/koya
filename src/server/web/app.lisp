@@ -9,25 +9,29 @@
   (:import-from #:lack/app/file
                 #:lack-app-file)
   (:import-from #:lack-mw
-                #:trim-trailing-slash-middleware #:recovery-middleware
-                #:mount-middleware #:session-middleware #:mw-except)
-  (:import-from #:koya-server/usecases/system #:dev-mode-p #:public-url)
+                #:recovery-middleware #:mount-middleware #:session-middleware
+                #:trim-trailing-slash-middleware)
+  (:import-from #:koya-server/usecases/system #:dev-mode-p)
   (:import-from #:koya-server/web/lib/media #:media-app)
   (:import-from #:koya-server/web/lib/health #:health-app)
   (:import-from #:koya-server/web/lib/http
-                #:make-json-app #:set-response-header #:internal-error)
+                #:make-json-app #:set-response-header #:api-recovery-middleware)
+  (:import-from #:koya-server/web/lib/plain-printing #:plain-printing-middleware)
+  (:import-from #:koya-server/web/lib/temporary-file #:temporary-file-middleware)
   (:import-from #:koya-server/web/lib/request-log #:error-log-middleware #:access-log-middleware)
-  (:import-from #:koya-server/web/lib/middlewares
-                #:temporary-file-middleware #:max-body-middleware #:session-cookie-renewal-middleware
-                #:plain-printing-middleware #:default-cache-control-middleware #:nosniff-middleware
-                #:headers-middleware #:delivery-cors-middleware #:+max-body-bytes+
-                #:public-body-middleware #:make-cookie-header-state)
+  (:import-from #:koya-server/web/lib/headers
+                #:nosniff-middleware #:admin-ui-headers-middleware
+                #:default-cache-control-middleware #:delivery-cors-middleware)
+  (:import-from #:koya-server/web/lib/body-limit
+                #:max-body-middleware #:public-body-middleware #:guest-body-middleware
+                #:+max-body-bytes+)
+  (:import-from #:koya-server/web/lib/session
+                #:session-cookie-state #:session-cookie-renewal-middleware)
   (:import-from #:smart-buffer)
-  (:import-from #:koya-server/usecases/auth #:make-session-store #:+session-seconds+)
+  (:import-from #:koya-server/usecases/auth #:make-session-store)
   (:import-from #:koya-server/web/lib/auth
                 #:delivery-auth-middleware #:admin-auth-middleware #:actions-auth-middleware
-                #:pages-auth-middleware
-                #:session-env-owner-p)
+                #:pages-auth-middleware)
   (:import-from #:koya-server/web/lib/presenters)
   (:import-from #:koya-server/web/lib/document
                 #:~document #:page-title)
@@ -64,26 +68,6 @@
   (set-response-header :content-type "text/html; charset=utf-8")
   (call-next-method app (and result (hsx:render-to-string (hsx:hsx result)))))
 
-(defun over-https-p ()
-  (and (>= (length (public-url)) 8) (string-equal "https://" (public-url) :end2 8)))
-
-(defun session-cookie-state ()
-  (make-cookie-header-state :httponly t
-                            :samesite :lax
-                            :expires +session-seconds+
-                            :secure (over-https-p)))
-
-(defun admin-ui-headers-middleware ()
-  (apply #'headers-middleware
-         :content-security-policy "frame-ancestors 'none'"
-         :x-frame-options "DENY"
-         :referrer-policy "same-origin"
-         (and (over-https-p) (list :strict-transport-security "max-age=15552000"))))
-
-(defun api-recovery-middleware ()
-  (recovery-middleware :logger nil
-                       :on-error (lambda (condition env) (declare (ignore env)) (internal-error condition))))
-
 (defun delivery-api-app ()
   (lack:builder (delivery-cors-middleware) (public-body-middleware) (api-recovery-middleware)
                 (error-log-middleware) (delivery-auth-middleware) *api-app*))
@@ -91,13 +75,13 @@
 (defun admin-api-app ()
   (lack:builder (api-recovery-middleware) (error-log-middleware) (admin-auth-middleware) *admin-api-app*))
 
-(defun guest-body-middleware ()
-  (mw-except #'session-env-owner-p (public-body-middleware)))
+(defun admin-ui-middleware (session auth)
+  (lambda (app)
+    (lack:builder (admin-ui-headers-middleware) (trim-trailing-slash-middleware) session
+                  (session-cookie-renewal-middleware) auth (guest-body-middleware) app)))
 
 (defun pages-app (session)
-  (lack:builder (admin-ui-headers-middleware) (trim-trailing-slash-middleware) session
-                (session-cookie-renewal-middleware) (pages-auth-middleware)
-                (guest-body-middleware) *page-app*))
+  (lack:builder (admin-ui-middleware session (pages-auth-middleware)) *page-app*))
 
 (defun build-app ()
   (setf smart-buffer:*default-disk-limit* +max-body-bytes+)
@@ -118,9 +102,7 @@
      (mount-middleware "/media" #'media-app)
      (mount-middleware "/api" (delivery-api-app))
      (mount-middleware "/admin/api" (admin-api-app))
-     (actions-middleware (admin-ui-headers-middleware) (trim-trailing-slash-middleware) session
-                         (session-cookie-renewal-middleware) (actions-auth-middleware)
-                         (guest-body-middleware))
+     (actions-middleware (admin-ui-middleware session (actions-auth-middleware)))
      (pages-app session))))
 
 (defvar *app* nil)

@@ -25,7 +25,7 @@
   (:import-from #:ningle #:route)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:*db*)
   (:import-from #:babel #:string-to-octets)
-  (:import-from #:koya-server/web/lib/middlewares #:+max-body-bytes+ #:+max-public-body-bytes+))
+  (:import-from #:koya-server/web/lib/body-limit #:+max-body-bytes+ #:+max-public-body-bytes+))
 (in-package #:koya-spec/server/web/app)
 
 (setup (setup-pages) (log-in))
