@@ -104,6 +104,7 @@ every test, as CI does.
   A store keeps what a use case decided and decides nothing; a use case returns
   data and `web/` makes the JSON. `spec/server/layers.lisp` checks the
   direction.
+- **`web/lib/` is packaged by feature.**
 - **Guards are where things are mounted**, deny by default. A page or an action
   does nothing about who is asking; what is open says so with `public-path`.
 - **A page answers GET; every change is a `defaction`.**
