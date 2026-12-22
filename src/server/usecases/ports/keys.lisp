@@ -47,4 +47,5 @@
 (defgeneric delete-inquiry-key (space id))
 
 (defgeneric space-by-inquiry-key-hash (hash))
+
 (defgeneric stored-inquiry-keys (space))
