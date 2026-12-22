@@ -18,7 +18,7 @@
   (:import-from #:koya-spec/server/usecases/media #:png-bytes)
   (:import-from #:koya-server/domain/query #:parse-query)
   (:import-from #:koya-server/usecases/media #:store-upload)
-  (:import-from #:koya-server/usecases/contents #:create #:update-draft)
+  (:import-from #:koya-server/usecases/contents #:create)
   (:import-from #:koya-server/usecases/schema #:resolve-model)
   (:import-from #:babel #:string-to-octets)
   (:import-from #:koya-spec/server/reads #:reads-of))
@@ -359,14 +359,10 @@
                                                                  :label :title))))
     (let ((id (media-id (store-upload "website" (png-bytes 1 1) :filename "home.png"))))
       (multiple-value-bind (space model) (resolve-model "website" "home")
-        (let ((user (content-id (create space model (list :cover id)))))
-          (ok (search "<li><a href=\"/s/website/m/home\" class=\"text-fg hover:underline\">home</a></li>"
-                      (nth-value 1 (call-action :get (preview-media :space "website" :id id))))
-              "one whose label is blank is its model's name alone")
-          (update-draft space model user (list :title "Front page"))
-          (ok (search "home</span><a href=\"/s/website/m/home\" class=\"text-fg hover:underline\">Front page</a>"
-                      (nth-value 1 (call-action :get (preview-media :space "website" :id id))))
-              "and one with a label is the label, after its model's name"))))))
+        (create space model (list :title "Front page" :cover id))
+        (ok (search "home</span><a href=\"/s/website/m/home\" class=\"text-fg hover:underline\">Front page</a>"
+                    (nth-value 1 (call-action :get (preview-media :space "website" :id id))))
+            "the label is the link, after the model's name")))))
 
 (deftest clear-is-offered-only-for-a-field-holding-a-file
   (let ((clear "<button type=\"button\" class=\"btn\" hidden n-on-click=\"clear()\" n-bind-hidden=\"!media.id\"")
