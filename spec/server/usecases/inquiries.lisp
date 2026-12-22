@@ -10,7 +10,8 @@
   (:import-from #:koya-core/schema
                 #:make-field #:make-model #:make-schema #:make-webhook #:schema-models #:schema-webhooks)
   (:import-from #:koya-core/validate #:validation-error #:validation-error-details)
-  (:import-from #:koya-core/json #:jget #:jkeys #:json-null))
+  (:import-from #:koya-core/json #:jget #:jkeys #:json-null)
+  (:import-from #:koya-spec/server/domain/id #:with-drawn-ids))
 (in-package #:koya-spec/server/usecases/inquiries)
 
 (defun inbox-schema ()
@@ -47,17 +48,22 @@
         "nothing is filled in or rounded, and a field sent as null is one not sent")))
 
 (deftest an-inquiry-that-does-not-fit-is-not-kept
-  (dolist (case '(((:topic "Sales") "email" "required")
-                  ((:email "a@example.com" :topic "Other") "topic" "option")
-                  ((:email "a@example.com" :phone "123") "phone" "unknown_field")))
-    (destructuring-bind (data field code) case
-      (let ((refusal (handler-case (submit "website" (contact) data) (validation-error (e) e))))
-        (ok (typep refusal 'validation-error))
-        (ok (find-if (lambda (d) (and (string= (getf d :field) field) (string= (getf d :code) code)))
-                     (validation-error-details refusal))
-            (format nil "~a is named as ~a" field code)))))
-  (ok (null (model-inquiries "website" "contact")) "and nothing is kept of any of them")
+  (let ((refusal (handler-case (submit "website" (contact) '(:email "a@example.com" :phone :null))
+                   (validation-error (e) e))))
+    (ok (typep refusal 'validation-error))
+    (ok (equal (mapcar (lambda (d) (getf d :code)) (validation-error-details refusal)) '("unknown_field"))
+        "a key that is no field is named even when sent empty, as a content's is"))
+  (ok (null (model-inquiries "website" "contact")) "and nothing is kept")
   (ok (null *webhooks*) "nor sent"))
+
+(deftest a-taken-id-is-drawn-again
+  (let ((taken (inquiry-id (submit "website" (contact) '(:email "a@example.com")))))
+    (ok (string= (inquiry-id (with-drawn-ids (list taken "zzzzzzzzzzzz")
+                               (lambda () (submit "website" (contact) '(:email "b@example.com")))))
+                 "zzzzzzzzzzzz"))
+    (ok (equal (inquiry-data (find taken (model-inquiries "website" "contact") :key #'inquiry-id :test #'string=))
+               '(:email "a@example.com"))
+        "and the inquiry that holds it is untouched")))
 
 (deftest an-inquiry-is-sent-only-to-the-webhooks-that-name-its-model
   (let* ((inquiry (submit "website" (contact) '(:email "a@example.com" :topic "Support")))

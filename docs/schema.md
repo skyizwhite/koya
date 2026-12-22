@@ -69,9 +69,10 @@ Every webhook belongs to the space and fires for **every model**, unless `only`
 narrows it to the models it names. Absent, empty or missing `only` means every
 model, including models added later.
 
-Every webhook is sent every event -- `publish`, `unpublish`, `delete`, `draft`,
-`discard` and `deploy` -- and the payload names the event; there is nothing to
-subscribe to.
+Every webhook is sent every event of the models it covers -- `publish`,
+`unpublish`, `delete`, `draft`, `discard` and `deploy` -- and the payload names
+the event; there is nothing to subscribe to. `submit`, an inquiry received, is
+sent only to a webhook whose `only` names its model.
 The payload is described in [webhooks.md](webhooks.md).
 
 Where a webhook is sent is checked each time, on the addresses its host resolves

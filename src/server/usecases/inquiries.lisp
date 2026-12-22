@@ -16,8 +16,8 @@
 
 (defun receive (space model data)
   (let* ((model (nth-value 1 (resolve-inquiry-model space (model-name model))))
-         (data (without-nulls data))
-         (errors (validate-content model data)))
+         (errors (validate-content model data))
+         (data (without-nulls data)))
     (when errors
       (error 'validation-error :details errors))
     (let ((now (now-iso)))

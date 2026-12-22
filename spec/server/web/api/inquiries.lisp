@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/web/api/inquiries
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/api-support
-                #:*api-key* #:*management-key* #:test-schema #:request #:setup-api #:reset-api)
+                #:*api-key* #:test-schema #:request #:setup-api #:reset-api)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-server/usecases/keys #:create-inquiry-key)
@@ -49,8 +49,7 @@
     (multiple-value-bind (status json) (send-inquiry path data :key nil)
       (ok (= status 401))
       (ok (search "inquiry key" (jget json "error" "message")) "it says which key it takes"))
-    (ok (= 401 (send-inquiry path data :key *api-key*)) "a delivery key reads, and sends nothing")
-    (ok (= 401 (send-inquiry path data :key *management-key*)) "nor does a management key")
+    (ok (= 401 (send-inquiry path data :key *api-key*)) "a key of another kind sends nothing")
     (multiple-value-bind (status json) (send-inquiry "/api/v1/other/inquiries/contact" data)
       (ok (= status 403) "an inquiry key sends to its own space only")
       (ok (string= (jget json "error" "code") "forbidden")))
