@@ -4,6 +4,7 @@
                 #:schema-models #:schema-webhooks #:model-name #:model-kind
                 #:webhook-label #:webhook-url #:webhook-only #:webhook-on)
   (:import-from #:koya-server/usecases/listing #:count-contents)
+  (:import-from #:koya-server/usecases/inquiries #:count-listed)
   (:import-from #:koya-server/web/lib/http
                 #:path-param #:param #:set-response-status #:send-to #:error-status)
   (:import-from #:koya-server/web/lib/urls #:model-url #:space-url #:deploys-url #:webhook-log-url)
@@ -103,9 +104,13 @@
                                         (span :class "flex items-center gap-3 font-medium"
                                           (~model-icon :kind (model-kind model) :class "h-4 w-4 text-muted")
                                           (model-name model))
-                                        (when (eq (model-kind model) :list)
-                                          (hsx (span :class "text-sm text-muted"
-                                                 (format nil "~a content~:p" (count-contents name (model-name model))))))))))))))
+                                        (case (model-kind model)
+                                          (:list
+                                           (hsx (span :class "text-sm text-muted"
+                                                  (format nil "~a content~:p" (count-contents name (model-name model))))))
+                                          (:inquiry
+                                           (hsx (span :class "text-sm text-muted"
+                                                  (format nil "~a inquir~:@p" (count-listed name model))))))))))))))
               (let ((hooks (schema-webhooks schema)))
                 (hsx (section :class "mt-8"
                        (div :class "mb-2 flex items-baseline justify-between gap-3"

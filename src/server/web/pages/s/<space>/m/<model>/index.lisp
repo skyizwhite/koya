@@ -31,6 +31,7 @@
   (:import-from #:koya-server/usecases/schema #:find-model)
   (:import-from #:koya-server/usecases/webhooks #:space-webhooks)
   (:import-from #:koya-server/web/ui/content/editor #:show-editor)
+  (:import-from #:koya-server/web/ui/inquiry/list #:show-inquiries)
   (:export #:@get #:bulk-contents #:browse-contents))
 (in-package #:koya-server/web/pages/s/<space>/m/<model>/index)
 
@@ -299,10 +300,7 @@
           ((eq (model-kind model) :object)
            (show-editor params space model (find-object-content space model-name)))
           ((eq (model-kind model) :inquiry)
-           (set-title (format nil "~a · ~a · koya" model-name space))
-           (hsx (~layout :space space :crumbs (list (cons model-name nil))
-                  (h1 :class "mb-6 text-2xl font-bold" model-name)
-                  (~empty-state (p "No inquiries yet.")))))
+           (show-inquiries params space model))
           (t
            (set-title (format nil "~a · ~a · koya" model-name space))
            (let ((state (read-state params model)))

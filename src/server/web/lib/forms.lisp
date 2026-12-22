@@ -11,6 +11,7 @@
   (:import-from #:koya-server/web/lib/http
                 #:form-values #:form-list)
   (:export #:form->data
+           #:form->fields
            #:field-param-name
            #:row-prefix
            #:value->string
