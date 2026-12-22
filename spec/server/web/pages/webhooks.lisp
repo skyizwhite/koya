@@ -19,7 +19,7 @@
   (let ((hooked (make-schema :webhooks (list (make-webhook "revalidate" "https://site.test/api/revalidate")
                                              (make-webhook "blog-build" "https://site.test/api/build" :only '(blog))
                                              (make-webhook "search-index" "https://site.test/api/index"
-                                                           :only '(blog about)))
+                                                           :only '(blog about) :on '(:publish :delete)))
                              :models (list (blog-model)
                                            (make-model "about" :object (list (make-field :body :richtext)))))))
     (unwind-protect
@@ -49,8 +49,8 @@
                    "a webhook's label, then all models when it has no :only")
                (ok (cl-ppcre:scan "blog-build</span><span[^>]*>blog</span>" body)
                    "one with :only names the model it covers")
-               (ok (cl-ppcre:scan "search-index</span><span[^>]*>blog, about</span>" body)
-                   "and several, joined by commas")))
+               (ok (cl-ppcre:scan "search-index</span><span[^>]*>blog, about · publish, delete</span>" body)
+                   "and several, joined by commas, then the events its :on names")))
            (testing "an object model the webhooks leave out offers no log"
              (multiple-value-bind (status body)
                  (let ((narrow (make-schema :webhooks (list (make-webhook "blog-build" "https://site.test/api/build"

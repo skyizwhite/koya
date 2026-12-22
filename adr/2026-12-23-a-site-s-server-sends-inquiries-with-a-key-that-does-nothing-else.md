@@ -12,10 +12,6 @@ content of a space, and a management key changes the space. Neither can be put
 in a page, and an endpoint anyone may post to would take spam with no one to
 stop it but koya.
 
-What a visitor writes is personal data. A space's webhooks are mostly set to
-rebuild or revalidate a site, and one that covers every model would receive
-every inquiry.
-
 ## Decision
 
 - An inquiry is sent by the site's server, which holds an **inquiry key**, a
@@ -26,8 +22,6 @@ every inquiry.
 - What it sends is checked as a content's data is, kept as it was sent at the
   model's first status, with nothing filled in or rounded, and answered with the
   inquiry's id.
-- A received inquiry is sent to webhooks as `submit`, and only to those whose
-  `only` names its model.
 
 An endpoint open to browsers was weighed: a site would need no server of its
 own to take a form. But koya would then have to stand against spam, with rate
@@ -38,14 +32,9 @@ Sending inquiries with a delivery key was weighed too. A site's server already
 holds one, but then every place that holds a delivery key could write, and a
 key that leaks from a build could fill the inbox.
 
-Sending `submit` to every webhook that covers the model, as every other event
-is, was weighed. It would be the same rule throughout, but a webhook added to
-revalidate a site would start receiving visitors' personal data without anyone
-choosing that.
-
 ## Consequences
 
 A site with a form needs code on its server to send it, which koya-ts-sdk is to
 provide. A leaked inquiry key can only add inquiries, and deleting it on the
 Keys page stops it. The delivery API now takes a write on one route, with a key
-of its own. A webhook only receives inquiries once its `only` names their model.
+of its own.

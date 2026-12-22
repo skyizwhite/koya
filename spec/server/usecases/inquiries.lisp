@@ -17,8 +17,8 @@
 (defun inbox-schema ()
   (let ((schema (test-schema)))
     (make-schema :webhooks (append (schema-webhooks schema)
-                                   (list (make-webhook "inbox" "https://example.com/inbox" :only '("contact"))
-                                         (make-webhook "blog" "https://example.com/blog" :only '("blog"))))
+                                   (list (make-webhook "inbox" "https://example.com/inbox" :on :submit)
+                                         (make-webhook "contact" "https://example.com/contact" :only '("contact"))))
                  :models (append (schema-models schema)
                                  (list (make-model "contact" :inquiry
                                                    (list (make-field :email :text :required t)
@@ -65,11 +65,11 @@
                '(:email "a@example.com"))
         "and the inquiry that holds it is untouched")))
 
-(deftest an-inquiry-is-sent-only-to-the-webhooks-that-name-its-model
+(deftest an-inquiry-is-sent-only-to-the-webhooks-on-submit
   (let* ((inquiry (submit "website" (contact) '(:email "a@example.com" :topic "Support")))
          (calls *webhooks*))
     (ok (equal (mapcar #'first calls) '("https://example.com/inbox"))
-        "neither a webhook of every model nor one of another model is sent it")
+        "a webhook is sent it only when its on names submit, whatever models it covers")
     (let ((payload (second (first calls))))
       (ok (string= (jget payload "event") "submit"))
       (ok (string= (jget payload "model") "contact"))

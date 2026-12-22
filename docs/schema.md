@@ -55,7 +55,8 @@ with `403 forbidden`; it never makes one.
 {
   "label": "revalidate",
   "url": "https://example.com/api/revalidate",
-  "only": ["blog", "about"]
+  "only": ["blog", "about"],
+  "on": ["publish", "unpublish", "delete"]
 }
 ```
 
@@ -64,15 +65,16 @@ with `403 forbidden`; it never makes one.
 | `label` | string | non-empty; defaults to `url` when absent on input |
 | `url` | string | starts with `http://` or `https://`; receives the POST |
 | `only` | string, or array of string | optional; model names, each one a model of this schema, no duplicates; a single name is taken as an array of one |
+| `on` | string, or array of string | optional; event names (`publish`, `unpublish`, `delete`, `draft`, `discard`, `deploy`, `submit`), no duplicates; a single name is taken as an array of one |
 
 Every webhook belongs to the space and fires for **every model**, unless `only`
 narrows it to the models it names. Absent, empty or missing `only` means every
 model, including models added later.
 
-Every webhook is sent every event of the models it covers -- `publish`,
-`unpublish`, `delete`, `draft`, `discard` and `deploy` -- and the payload names
-the event; there is nothing to subscribe to. `submit`, an inquiry received, is
-sent only to a webhook whose `only` names its model.
+A webhook is sent the events `on` names, of the models it covers, and the
+payload names the event. Absent or empty, `on` means every event but `submit`:
+`submit`, an inquiry received, carries what a visitor wrote, and is sent only to
+a webhook whose `on` names it.
 The payload is described in [webhooks.md](webhooks.md).
 
 Where a webhook is sent is checked each time, on the addresses its host resolves

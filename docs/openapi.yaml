@@ -195,8 +195,8 @@ paths:
       summary: Send an inquiry
       description: |
         Keeps what a site's form sent as a new inquiry of an `inquiry` model,
-        at the model's first status, and sends it to the webhooks whose `only`
-        names the model (see webhooks.md). `data` is checked as a content's is,
+        at the model's first status, and sends it as `submit` to the webhooks
+        that take it (see webhooks.md). `data` is checked as a content's is,
         and kept as it was sent, a field sent as `null` being one not sent. 404
         for a model that is not an `inquiry` model.
       security: [{ inquiryKey: [] }]
@@ -1556,9 +1556,10 @@ components:
     Webhook:
       type: object
       description: |
-        Belongs to the space and fires for every model unless `only` narrows it.
-        Sent every event; the payload's `event` says which. `submit` is sent
-        only to a webhook whose `only` names the model.
+        Belongs to the space and fires for every model unless `only` narrows it,
+        and on every event but `submit` unless `on` names the events; the
+        payload's `event` says which. `submit` is sent only to a webhook whose
+        `on` names it.
       required: [url]
       additionalProperties: false
       properties:
@@ -1574,6 +1575,17 @@ components:
             - type: array
               uniqueItems: true
               items: { type: string, pattern: "^[a-z][a-z0-9-]*$" }
+        on:
+          description: The event, or events without repeats, this webhook is sent; absent means every event but `submit`.
+          oneOf:
+            - $ref: "#/components/schemas/WebhookEvent"
+            - type: array
+              uniqueItems: true
+              items: { $ref: "#/components/schemas/WebhookEvent" }
+
+    WebhookEvent:
+      type: string
+      enum: [publish, unpublish, delete, draft, discard, deploy, submit]
 
     Change:
       type: object

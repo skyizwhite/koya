@@ -11,10 +11,10 @@ sent to. This page specifies what each one is sent.
 
 ## Events
 
-Every webhook is POSTed **every event** of every model — or only of the models
-its `only` names — and the payload says which. `submit` is the exception: it is
-sent only to a webhook whose `only` names the model, so that what visitors send
-goes nowhere it was not meant for.
+Every webhook is POSTed **every event** of every model — or only the events its
+`on` names, of the models its `only` names — and the payload says which.
+`submit` is the exception: it is sent only to a webhook whose `on` names it, so
+that what visitors send goes nowhere it was not meant for.
 
 ```json
 {

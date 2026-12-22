@@ -2,7 +2,7 @@
   (:use #:cl #:hsx)
   (:import-from #:koya-core/schema
                 #:schema-models #:schema-webhooks #:model-name #:model-kind
-                #:webhook-label #:webhook-url #:webhook-only)
+                #:webhook-label #:webhook-url #:webhook-only #:webhook-on)
   (:import-from #:koya-server/usecases/listing #:count-contents)
   (:import-from #:koya-server/web/lib/http
                 #:path-param #:param #:set-response-status #:send-to #:error-status)
@@ -121,7 +121,6 @@
                                                (span :class "flex min-w-0 items-baseline gap-2 sm:max-w-[60%] sm:shrink-0"
                                                  (span :class "max-w-full shrink-0 truncate font-medium" (webhook-label hook))
                                                  (span :class "min-w-0 truncate text-sm text-muted"
-                                                   (if (webhook-only hook)
-                                                       (format nil "~{~a~^, ~}" (webhook-only hook))
-                                                       "all models")))
+                                                   (format nil "~:[all models~;~:*~{~a~^, ~}~]~@[ · ~{~a~^, ~}~]"
+                                                           (webhook-only hook) (webhook-on hook))))
                                                (code :class "min-w-0 truncate text-xs text-muted" (webhook-url hook))))))))))))))))))

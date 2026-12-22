@@ -88,6 +88,16 @@
             (ok (equal (sent) '(("https://example.com/hook" "draft"))))
             (admin :delete (format nil "/admin/api/v1/website/lists/tag/~a" id))))))))
 
+(deftest a-webhook-is-sent-only-the-events-its-on-names
+  (with-schema ("website" (make-schema :webhooks (list (make-webhook "build" "https://example.com/build" :on '(:publish :unpublish))
+                                                       (make-webhook "preview" "https://example.com/preview" :on :draft))
+                                       :models (schema-models (test-schema))))
+    (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/tag" :body (jobject "data" (jobject "name" "lisp")))) "id")))
+      (admin :post (format nil "/admin/api/v1/website/lists/tag/~a/publish" id))
+      (ok (equal (mapcar (lambda (w) (list (first w) (jget (second w) "event"))) (reverse *webhooks*))
+                 '(("https://example.com/preview" "draft") ("https://example.com/build" "publish")))
+          "a draft reaches only the hook on draft, and a publish only the one on publish"))))
+
 (deftest delete-published-webhook
   (let ((post-id nil))
     (multiple-value-bind (status json) (admin :post "/admin/api/v1/website/lists/blog" :body (jobject "data" (jobject "title" "Bye") "publish" t))
