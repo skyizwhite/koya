@@ -47,6 +47,8 @@
                "koya-spec/server/usecases/media"
                "koya-spec/server/web/lib/http"
                "koya-spec/server/usecases/webhooks"
+               "koya-spec/server/usecases/inquiries"
+               "koya-spec/server/web/api/inquiries"
                "koya-spec/server/web/admin-api/schema"
                "koya-spec/server/web/admin-api/contents"
                "koya-spec/server/web/admin-api/media"

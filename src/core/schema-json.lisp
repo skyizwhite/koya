@@ -12,7 +12,7 @@
                 #:+schema-version+ #:*field-types* #:field-type-options #:+option-keys+ #:schema-error #:shown
                 #:field-name #:field-type #:field-options #:make-field
                 #:custom-field-name #:custom-field-fields #:make-custom-field
-                #:webhook-label #:webhook-url #:webhook-only #:make-webhook
+                #:webhook-label #:webhook-url #:webhook-only #:webhook-on #:make-webhook
                 #:model-name #:model-kind #:model-fields #:model-preview-url #:model-public-url
                 #:model-label #:model-history-p #:model-was #:make-model
                 #:model-statuses #:status-name #:status-archived-p #:status-was
@@ -52,6 +52,8 @@
                       "url" (webhook-url webhook))))
     (when (webhook-only webhook)
       (setf (gethash "only" obj) (coerce (webhook-only webhook) 'vector)))
+    (when (webhook-on webhook)
+      (setf (gethash "on" obj) (coerce (webhook-on webhook) 'vector)))
     obj))
 
 (defun json-literal-p (value)
@@ -71,14 +73,16 @@
 (defun jobject->webhook (obj &key strict)
   (unless (hash-table-p obj) (fail "each webhook must be an object"))
   (multiple-value-bind (label labelled) (jget obj "label")
-    (let* ((url (jget obj "url")) (only (jget obj "only")) (name (if labelled label url)))
+    (let* ((url (jget obj "url")) (only (jget obj "only")) (on (jget obj "on")) (name (if labelled label url)))
       (unless (nth-value 1 (jget obj "url"))
         (if labelled (fail "webhook ~a: url is missing" (shown label)) (fail "a webhook's url is missing")))
       (unless (or labelled (and (stringp url) (plusp (length url))))
         (fail "a webhook's url must be a non-empty string, got ~a" (shown url)))
       (when (nth-value 1 (jget obj "only")) (refuse-literal-names only (format nil "webhook ~a: only" (shown name))))
-      (refuse-unknown-keys strict obj '("label" "url" "only") (format nil "webhook ~a" (shown name)))
-      (make-webhook name url :only (if (array-p only) (coerce only 'list) only)))))
+      (when (nth-value 1 (jget obj "on")) (refuse-literal-names on (format nil "webhook ~a: on" (shown name))))
+      (refuse-unknown-keys strict obj '("label" "url" "only" "on") (format nil "webhook ~a" (shown name)))
+      (make-webhook name url :only (if (array-p only) (coerce only 'list) only)
+                             :on (if (array-p on) (coerce on 'list) on)))))
 
 (defun model->jobject (model)
   (let ((obj (jobject "name" (model-name model)

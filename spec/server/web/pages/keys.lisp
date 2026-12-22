@@ -4,8 +4,8 @@
   (:import-from #:koya-spec/server/web/pages/support
                 #:submitting #:request #:call-action #:setup-pages #:log-in #:count-ids)
   (:import-from #:koya-server/web/pages/s/<space>/keys #:create-key #:delete-key #:rotate-secret)
-  (:import-from #:koya-server/usecases/keys #:list-delivery-keys #:list-management-keys
-                #:create-delivery-key #:create-management-key)
+  (:import-from #:koya-server/usecases/keys #:list-delivery-keys #:list-management-keys #:list-inquiry-keys
+                #:create-delivery-key #:create-management-key #:create-inquiry-key)
   (:import-from #:koya-server/usecases/ports/spaces #:space-webhook-secret)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db))
 (in-package #:koya-spec/server/web/pages/keys)
@@ -18,7 +18,8 @@
   (multiple-value-bind (status body) (request :get "/s/website/keys")
     (ok (= status 200))
     (ok (search "Delivery keys" body))
-    (ok (search "Management keys" body) "both kinds of key live on the space's page")
+    (ok (search "Management keys" body))
+    (ok (search "Inquiry keys" body) "every kind of key lives on the space's page")
     (ok (search "Webhook secret" body)))
   (testing "a management key is made here and shown once"
     (multiple-value-bind (status body)
@@ -31,7 +32,16 @@
       (ng (search "koya_mgmt_" body) "and never again"))
     (let ((id (key-id (first (list-management-keys "website")))))
       (ok (= 200 (call-action :post (delete-key :space "website" :kind "management") :form `(("id" . ,id)))))
-      (ok (null (list-management-keys "website"))))))
+      (ok (null (list-management-keys "website")))))
+  (testing "and so is an inquiry key"
+    (multiple-value-bind (status body)
+        (call-action :post (create-key :space "website" :kind "inquiry") :form '(("label" . "contact form")))
+      (ok (= status 200))
+      (ok (search "id=\"inquiry-keys\"" body))
+      (ok (search "koya_inq_" body)))
+    (let ((id (key-id (first (list-inquiry-keys "website")))))
+      (ok (= 200 (call-action :post (delete-key :space "website" :kind "inquiry") :form `(("id" . ,id)))))
+      (ok (null (list-inquiry-keys "website"))))))
 
 (deftest keys-are-worked-on-in-place
   (testing "the page's forms call the actions"
@@ -85,10 +95,13 @@
 
 (deftest a-key-says-what-kind-it-is
   (let ((delivery (create-delivery-key "website" :label "site"))
-        (management (create-management-key "website" :label "repl")))
+        (management (create-management-key "website" :label "repl"))
+        (inquiry (create-inquiry-key "website" :label "form")))
     (ok (uiop:string-prefix-p "koya_" delivery))
     (ng (uiop:string-prefix-p "koya_mgmt_" delivery) "a delivery key is not taken for one that deploys")
-    (ok (uiop:string-prefix-p "koya_mgmt_" management))))
+    (ng (uiop:string-prefix-p "koya_inq_" delivery) "nor for one that sends inquiries")
+    (ok (uiop:string-prefix-p "koya_mgmt_" management))
+    (ok (uiop:string-prefix-p "koya_inq_" inquiry))))
 
 (deftest a-key-already-gone-is-not-said-to-be-deleted
   (dolist (kind '("delivery" "management"))

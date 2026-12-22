@@ -43,6 +43,12 @@ CREATE TABLE inquiries (
   PRIMARY KEY (space, id),
   FOREIGN KEY (space, model) REFERENCES models(space, name) ON DELETE CASCADE);
 CREATE INDEX inquiries_by_model ON inquiries (space, model, created_at DESC);
+CREATE TABLE inquiry_keys (
+  id TEXT PRIMARY KEY,
+  space TEXT NOT NULL REFERENCES spaces(name) ON DELETE CASCADE,
+  key_hash TEXT NOT NULL UNIQUE,
+  label TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL);
 CREATE TABLE management_keys (
   id TEXT PRIMARY KEY,
   space TEXT NOT NULL REFERENCES spaces(name) ON DELETE CASCADE,

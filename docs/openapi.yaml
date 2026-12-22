@@ -15,6 +15,11 @@ info:
       `Access-Control-Max-Age: 86400`, and every answer carries
       `Access-Control-Allow-Origin: *`. The admin API answers no cross-origin
       request.
+    * An **inquiry key** (`koya_inq_…`, made on the space's *Keys* page)
+      sends an inquiry to an `inquiry` model, `POST /api/v1/{space}/inquiries/{model}`,
+      and does nothing else; no other key sends one. It is meant for the site's
+      server: the preflight allows only `GET`, so a page on another origin
+      cannot send one.
     * The **admin API** (`/admin/api/v1`) manages the schema, contents, keys and media
       with a **management key** (made on the space's *Keys* page) as a Bearer
       token. A key belongs to one space: every route but `/admin/api/v1/me` names a
@@ -58,6 +63,8 @@ tags:
     description: The caller and the server itself
   - name: delivery
     description: Published content, read with a delivery key
+  - name: inquiries
+    description: What a site's form sends, with an inquiry key
   - name: schema
     description: The stored schema and the diff against a new one
   - name: lists
@@ -180,6 +187,48 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/v1/{space}/inquiries/{model}:
+    post:
+      operationId: submitInquiry
+      tags: [inquiries]
+      summary: Send an inquiry
+      description: |
+        Keeps what a site's form sent as a new inquiry of an `inquiry` model,
+        at the model's first status, and sends it as `submit` to the webhooks
+        that take it (see webhooks.md). `data` is checked as a content's is,
+        and kept as it was sent, a field sent as `null` being one not sent. 404
+        for a model that is not an `inquiry` model.
+      security: [{ inquiryKey: [] }]
+      parameters:
+        - $ref: "#/components/parameters/space"
+        - $ref: "#/components/parameters/model"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [data]
+              properties:
+                data: { type: object, description: "Field values by name, as the model declares them" }
+      responses:
+        "201":
+          description: The inquiry is kept
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id]
+                additionalProperties: false
+                properties:
+                  id: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "413": { $ref: "#/components/responses/TooLarge" }
+        "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /health:
     get:
@@ -966,6 +1015,10 @@ components:
       type: http
       scheme: bearer
       description: A delivery key of the space being read (`koya_…`); one from another space is 403.
+    inquiryKey:
+      type: http
+      scheme: bearer
+      description: An inquiry key (`koya_inq_…`) from the space's Keys page in the admin UI. It sends inquiries to that one space and reaches nothing else; another space's route is 403.
     managementKey:
       type: http
       scheme: bearer
@@ -1094,7 +1147,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
     Unauthorized:
-      description: "`unauthorized`: missing or wrong delivery key or management key"
+      description: "`unauthorized`: missing or wrong delivery, inquiry or management key; a key of another kind is a wrong one"
       headers:
         WWW-Authenticate:
           schema: { type: string, const: Bearer }
@@ -1102,7 +1155,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
     Forbidden:
-      description: "`forbidden`: the delivery or management key belongs to another space; a space that does not exist is another space too"
+      description: "`forbidden`: the delivery, inquiry or management key belongs to another space; a space that does not exist is another space too"
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
@@ -1503,8 +1556,10 @@ components:
     Webhook:
       type: object
       description: |
-        Belongs to the space and fires for every model unless `only` narrows it.
-        Sent every event; the payload's `event` says which.
+        Belongs to the space and fires for every model unless `only` narrows it,
+        and on every event but `submit` unless `on` names the events; the
+        payload's `event` says which. `submit` is sent only to a webhook whose
+        `on` names it.
       required: [url]
       additionalProperties: false
       properties:
@@ -1520,6 +1575,17 @@ components:
             - type: array
               uniqueItems: true
               items: { type: string, pattern: "^[a-z][a-z0-9-]*$" }
+        on:
+          description: The event, or events without repeats, this webhook is sent; absent means every event but `submit`.
+          oneOf:
+            - $ref: "#/components/schemas/WebhookEvent"
+            - type: array
+              uniqueItems: true
+              items: { $ref: "#/components/schemas/WebhookEvent" }
+
+    WebhookEvent:
+      type: string
+      enum: [publish, unpublish, delete, draft, discard, deploy, submit]
 
     Change:
       type: object

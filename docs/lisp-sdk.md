@@ -95,7 +95,7 @@ an in-memory registry; re-evaluating a form replaces the previous definition of
 the same name, so the schema can be edited live from the REPL.
 
 ```lisp
-;; every model of the space, on every event; :only narrows one -- see Webhooks below
+;; every model of the space, on every event but submit; :only and :on narrow one -- see Webhooks below
 (defwebhooks (webhook "revalidate" "https://example.com/api/revalidate")
              (webhook "preview-build" "https://preview.example/hook" :only 'blog))
 
@@ -123,7 +123,7 @@ the same name, so the schema can be edited live from the REPL.
 ```
 
 - **`(defwebhooks &rest webhooks)`** — each form is evaluated and must produce a
-  `(webhook label url &key only)`. Re-evaluating replaces the whole list.
+  `(webhook label url &key only on)`. Re-evaluating replaces the whole list.
 - **`(defmodel name (&key kind preview-url public-url label was history statuses) &body fields)`** —
   `:kind` is required and is `:list` (many contents), `:object` (exactly one) or
   `:inquiry` (what a site's form sends, see
@@ -218,7 +218,8 @@ What each type stores, what counts as blank, and how every option is enforced
 (defwebhooks
   (webhook "revalidate" "https://example.com/api/revalidate")
   (webhook "preview-build" "https://preview.example/hook" :only 'blog)
-  (webhook "reindex" "https://search.example/hook" :only '(blog tag)))
+  (webhook "reindex" "https://search.example/hook" :only '(blog tag) :on '(:publish :unpublish :delete))
+  (webhook "inbox" "https://example.com/api/inquiry" :on :submit))
 ```
 
 Every webhook belongs to the space and fires for **every model**. `:only` narrows
@@ -226,8 +227,10 @@ one to a model, or to a list of them; it takes symbols or strings, and each name
 must be a model of the schema, so a typo fails before anything is sent. A webhook
 without `:only` also covers models added later. Labels must be unique.
 
-Every webhook is sent every event — `publish`, `unpublish`, `delete`, `draft`,
-`discard` and `deploy` — with the space's webhook secret in `X-KOYA-WEBHOOK-KEY`, which
+Every webhook is sent every event of the models it covers — `publish`,
+`unpublish`, `delete`, `draft`, `discard` and `deploy` — or only those its `:on`
+names, as keywords or strings. `submit`, an inquiry received, is sent only to a
+webhook whose `:on` names it. Each is sent with the space's webhook secret in `X-KOYA-WEBHOOK-KEY`, which
 `(koya-sdk:webhook-secret)` returns. The payload and when each event fires are
 in [webhooks.md](webhooks.md).
 

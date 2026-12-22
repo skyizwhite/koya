@@ -66,6 +66,18 @@
              '((:label "https://m" :url "https://m" :only ("m"))))
       "a webhook's only, given one name outside an array, covers that model alone"))
 
+(deftest a-webhook-s-events-on-the-wire
+  (let* ((text "{\"koyaSchema\": 1, \"webhooks\": [{\"url\": \"https://m\", \"on\": [\"publish\", \"submit\"]}, {\"url\": \"https://n\", \"on\": \"draft\"}]}")
+         (schema (jobject->schema (parse-json text) :strict t)))
+    (ok (equal (schema-webhooks schema) '((:label "https://m" :url "https://m" :on ("publish" "submit"))
+                                          (:label "https://n" :url "https://n" :on ("draft"))))
+        "on is read as an array of events, one event being an array of one")
+    (ok (search "\"on\":[\"publish\",\"submit\"]" (to-json (schema->jobject schema))) "and written back as one"))
+  (dolist (on '("[\"saved\"]" "true" "[null]"))
+    (ok (signals (jobject->schema (parse-json (format nil "{\"koyaSchema\": 1, \"webhooks\": [{\"url\": \"https://m\", \"on\": ~a}]}" on)) :strict t)
+                 'schema-error)
+        (format nil "on ~a is refused" on))))
+
 (deftest webhooks-written-by-older-schemas
   (let ((wire (jobject->schema (parse-json "{\"koyaSchema\": 1, \"webhooks\": [{\"label\": \"new\", \"url\": \"https://new\", \"events\": [\"draft\"]}, {\"url\": \"https://m\", \"only\": [\"m\"]}], \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"webhooks\": [{\"url\": \"https://old\"}]}]}"))))
     (ok (equal (first (schema-webhooks wire)) '(:label "new" :url "https://new"))

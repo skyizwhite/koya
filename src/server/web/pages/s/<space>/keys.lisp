@@ -4,7 +4,8 @@
   (:import-from #:koya-server/usecases/keys
                 #:space-webhook-secret #:rotate-webhook-secret #:create-delivery-key
                 #:list-delivery-keys #:remove-delivery-key #:create-management-key
-                #:list-management-keys #:remove-management-key)
+                #:list-management-keys #:remove-management-key #:create-inquiry-key
+                #:list-inquiry-keys #:remove-inquiry-key)
   (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/domain/key #:key-id #:key-label #:key-created-at)
   (:import-from #:koya-server/web/lib/http #:path-param #:param)
@@ -27,7 +28,11 @@
         ((equal kind "management")
          (list :title "Management keys" :lead "Read and write content, and deploy schema changes."
                :placeholder "e.g. deploys from CI"
-               :list #'list-management-keys :create #'create-management-key :delete #'remove-management-key))))
+               :list #'list-management-keys :create #'create-management-key :delete #'remove-management-key))
+        ((equal kind "inquiry")
+         (list :title "Inquiry keys" :lead "Send inquiries from the site's server. Nothing else, not even reading them."
+               :placeholder "e.g. contact form"
+               :list #'list-inquiry-keys :create #'create-inquiry-key :delete #'remove-inquiry-key))))
 
 (defun section-id (kind) (format nil "~a-keys" kind))
 
@@ -98,6 +103,8 @@
      (~key-section :space space :kind "delivery")
      (div :class "mt-12"
        (~key-section :space space :kind "management"))
+     (div :class "mt-12"
+       (~key-section :space space :kind "inquiry"))
      (~webhook-secret :space space))))
 
 (defun action-target (params)

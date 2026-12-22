@@ -60,6 +60,10 @@
            #:webhook-label
            #:webhook-url
            #:webhook-only
+           #:webhook-on
+           #:webhook-takes-p
+           #:+webhook-events+
+           #:webhook-sends-contents-p
            #:webhook-covers-p
            #:model-preview-url
            #:model-public-url
@@ -337,9 +341,41 @@
 (defun webhook-only (webhook)
   (getf webhook :only))
 
+(defun webhook-on (webhook)
+  (getf webhook :on))
+
+(defparameter +webhook-events+ '("publish" "unpublish" "delete" "draft" "discard" "deploy" "submit"))
+
+(defun webhook-takes-p (webhook event)
+  (let ((on (webhook-on webhook)))
+    (if on
+        (and (member event on :test #'string=) t)
+        (string/= event "submit"))))
+
+(defun normalize-on (label on)
+  (let ((names (cond ((null on) '())
+                     ((or (symbolp on) (stringp on)) (list on))
+                     ((listp on) on)
+                     (t (fail "webhook ~a: on must be an event or a list of them, got ~a" (shown label) (shown on))))))
+    (let ((names (mapcar (lambda (n)
+                           (let ((n (if (symbolp n) (string-downcase (symbol-name n)) n)))
+                             (unless (member n +webhook-events+ :test #'equal)
+                               (fail "webhook ~a: on must name events (~{~a~^, ~}), got ~a"
+                                     (shown label) +webhook-events+ (shown n)))
+                             n))
+                         names)))
+      (when (/= (length names) (length (remove-duplicates names :test #'string=)))
+        (fail "webhook ~a: on names the same event twice" (shown label)))
+      names)))
+
 (defun webhook-covers-p (webhook model-name)
   (let ((only (webhook-only webhook)))
     (or (null only) (and (member model-name only :test #'string=) t))))
+
+(defun webhook-sends-contents-p (webhook model-name)
+  (and (webhook-covers-p webhook model-name)
+       (some (lambda (event) (webhook-takes-p webhook event)) (remove "submit" +webhook-events+ :test #'string=))
+       t))
 
 (defun normalize-only (label only)
   (let ((names (cond ((null only) '())
@@ -360,16 +396,17 @@
   (or (and (> (length url) 7) (string-equal "http://" url :end2 7))
       (and (> (length url) 8) (string-equal "https://" url :end2 8))))
 
-(defun make-webhook (label url &key only)
+(defun make-webhook (label url &key only on)
   (unless (and (stringp label) (plusp (length label))) (fail "webhook label must be a non-empty string, got ~a" (shown label)))
   (unless (and (stringp url) (plusp (length url))) (fail "webhook ~a: url must be a non-empty string, got ~a" (shown label) (shown url)))
   (unless (web-url-p url) (fail "webhook ~a: url ~a must start with http:// or https://" (shown label) (shown url)))
-  (let ((only (normalize-only label only)))
-    (append (list :label label :url url) (and only (list :only only)))))
+  (let ((only (normalize-only label only))
+        (on (normalize-on label on)))
+    (append (list :label label :url url) (and only (list :only only)) (and on (list :on on)))))
 
 (defun normalize-webhook (entry)
   (if (and (consp entry) (keywordp (first entry)))
-      (make-webhook (getf entry :label) (getf entry :url) :only (getf entry :only))
+      (make-webhook (getf entry :label) (getf entry :url) :only (getf entry :only) :on (getf entry :on))
       (fail "a webhook must be (webhook label url), got ~s" entry)))
 
 (defun normalize-webhooks (webhooks where)
@@ -440,6 +477,9 @@
       (fail "model ~a: an inquiry model has no ~(~a~) field" (shown model-name) (field-type field)))
     (when (field-option field :unique)
       (fail "model ~a: field ~a cannot be unique in an inquiry model" (shown model-name) (shown (field-name field))))
+    (when (field-option field :default)
+      (fail "model ~a: field ~a cannot have a default in an inquiry model, which keeps what was sent"
+            (shown model-name) (shown (field-name field))))
     (when (string= (field-name field) "status")
       (fail "model ~a: status is an inquiry's own and cannot be a field" (shown model-name)))))
 

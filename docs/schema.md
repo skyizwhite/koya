@@ -55,7 +55,8 @@ with `403 forbidden`; it never makes one.
 {
   "label": "revalidate",
   "url": "https://example.com/api/revalidate",
-  "only": ["blog", "about"]
+  "only": ["blog", "about"],
+  "on": ["publish", "unpublish", "delete"]
 }
 ```
 
@@ -64,14 +65,16 @@ with `403 forbidden`; it never makes one.
 | `label` | string | non-empty; defaults to `url` when absent on input |
 | `url` | string | starts with `http://` or `https://`; receives the POST |
 | `only` | string, or array of string | optional; model names, each one a model of this schema, no duplicates; a single name is taken as an array of one |
+| `on` | string, or array of string | optional; event names (`publish`, `unpublish`, `delete`, `draft`, `discard`, `deploy`, `submit`), no duplicates; a single name is taken as an array of one |
 
 Every webhook belongs to the space and fires for **every model**, unless `only`
 narrows it to the models it names. Absent, empty or missing `only` means every
 model, including models added later.
 
-Every webhook is sent every event -- `publish`, `unpublish`, `delete`, `draft`,
-`discard` and `deploy` -- and the payload names the event; there is nothing to
-subscribe to.
+A webhook is sent the events `on` names, of the models it covers, and the
+payload names the event. Absent or empty, `on` means every event but `submit`:
+`submit`, an inquiry received, carries what a visitor wrote, and is sent only to
+a webhook whose `on` names it.
 The payload is described in [webhooks.md](webhooks.md).
 
 Where a webhook is sent is checked each time, on the addresses its host resolves
@@ -127,8 +130,10 @@ the output when they have no value. A model carries no webhooks of its own.
 ## Inquiry model
 
 An `inquiry` model holds what visitors send through a site's form, its
-**inquiries**, for the owner to handle in the admin UI. The delivery API serves
-none of it, and no `reference` field may point at it.
+**inquiries**, for the owner to handle in the admin UI. The site's server sends
+each with an inquiry key ([openapi.yaml](openapi.yaml)), and its values are
+checked as a content's are. The delivery API serves none of it, and no
+`reference` field may point at it.
 
 ```json
 {
@@ -149,7 +154,9 @@ none of it, and no `reference` field may point at it.
 
 Its fields are what a form sends: `text`, `textarea`, `number`, `boolean`,
 `date`, `datetime` and `select`, none of them `unique`, since the same person may
-write again. A field may not be named `status`, which is the inquiry's own. It
+write again, and none with a `default`, since an inquiry is kept as it was sent:
+nothing is filled in or rounded. A field may not be named `status`, which is the
+inquiry's own. It
 takes `label`, but no `previewUrl`, `publicUrl` or `history`.
 
 `statuses` lists the statuses its inquiries move through, at least one, in the

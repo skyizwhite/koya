@@ -12,6 +12,7 @@
   (:import-from #:koya-server/infra/db/schema-deploys)
   (:import-from #:koya-server/infra/db/delivery-keys)
   (:import-from #:koya-server/infra/db/management-keys)
+  (:import-from #:koya-server/infra/db/inquiry-keys)
   (:import-from #:koya-server/infra/db/media)
   (:import-from #:koya-server/infra/db/webhook-deliveries)
   (:import-from #:koya-server/infra/db/settings)

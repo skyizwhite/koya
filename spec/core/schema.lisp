@@ -4,7 +4,7 @@
                 #:make-field #:make-model #:make-schema #:field-name #:field-type #:field-option
                 #:field-was #:model-field #:model-kind #:model-was #:model-forget-renames
                 #:schema-model #:model-public-url
-                #:model-label #:model-history-p #:make-webhook #:webhook-only #:webhook-covers-p #:schema-error
+                #:model-label #:model-history-p #:make-webhook #:webhook-only #:webhook-covers-p #:webhook-on #:webhook-takes-p #:schema-error
                 #:schema-errors #:check-schema
                 #:check-deployable
                 #:make-custom-field #:custom-field-name #:custom-field-fields #:field-fields
@@ -104,6 +104,18 @@
       (ok (signals (make-webhook "a" "https://a" :only "Not A Slug") 'schema-error))
       (ok (signals (make-webhook "a" "https://a" :only 5) 'schema-error))
       (ok (signals (make-webhook "a" "https://a" :only '(blog blog)) 'schema-error) "no duplicates"))
+    (testing ":on"
+      (let ((every (make-webhook "a" "https://a")))
+        (ok (webhook-takes-p every "draft") "absent means every event")
+        (ng (webhook-takes-p every "submit") "but submit, which carries what a visitor wrote and is asked for by name"))
+      (ok (equal (webhook-on (make-webhook "a" "https://a" :on :publish)) '("publish")) "one event is a list of one")
+      (let ((hook (make-webhook "a" "https://a" :on '(:submit "publish"))))
+        (ok (equal (webhook-on hook) '("submit" "publish")) "a keyword is downcased like a model name")
+        (ok (webhook-takes-p hook "submit"))
+        (ng (webhook-takes-p hook "draft") "and an event it does not name is not sent"))
+      (ok (signals (make-webhook "a" "https://a" :on '(:saved)) 'schema-error) "only events koya sends")
+      (ok (signals (make-webhook "a" "https://a" :on 5) 'schema-error))
+      (ok (signals (make-webhook "a" "https://a" :on '(:draft :draft)) 'schema-error) "no duplicates"))
     (ok (signals (make-model (format nil "blog~%") :list nil) 'schema-error) "no trailing newline"))
   (testing "model names must be slugs"
     (ok (signals (make-model "Blog Post" :list nil) 'schema-error))
@@ -236,6 +248,8 @@
         "and the types a form has")
     (ok (signals (inquiry :fields (list (make-field :email :text :unique t))) 'schema-error)
         "the same person may write again, so no field is unique")
+    (ok (signals (inquiry :fields (list (make-field :reply :boolean :default t))) 'schema-error)
+        "an inquiry is what was sent, so no field has a default to fill in")
     (ok (signals (inquiry :fields (list (make-field :status :text))) 'schema-error)
         "an inquiry's status is its own, not a field's"))
   (testing "it is not published"

@@ -85,9 +85,11 @@
                                          :label :email :statuses statuses))))
 
 (defun receive (space status email)
-  (insert-inquiry (make-inquiry :id (new-id) :space space :model "contact" :status status
-                                :data (and email (list :email email))
-                                :created-at "2026-12-23T00:00:00.000Z" :updated-at "2026-12-23T00:00:00.000Z")))
+  (let ((inquiry (make-inquiry :id (new-id) :space space :model "contact" :status status
+                               :data (and email (list :email email))
+                               :created-at "2026-12-23T00:00:00.000Z" :updated-at "2026-12-23T00:00:00.000Z")))
+    (insert-inquiry inquiry)
+    inquiry))
 
 (deftest a-status-in-use-is-not-taken-away
   (create-space "inbox")

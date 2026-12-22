@@ -1,7 +1,7 @@
 (defpackage #:koya-server/usecases/webhooks
   (:use #:cl)
   (:import-from #:koya-core/data #:blank-p)
-  (:import-from #:koya-core/schema #:model-name #:schema-webhooks #:webhook-covers-p #:webhook-label #:webhook-url)
+  (:import-from #:koya-core/schema #:model-name #:schema-webhooks #:webhook-covers-p #:webhook-takes-p #:+webhook-events+ #:webhook-label #:webhook-url)
   (:import-from #:koya-server/usecases/ports/spaces #:space-webhooks)
   (:import-from #:quri #:uri #:uri-host #:uri-error)
   (:import-from #:koya-server/domain/lib/address #:addresses-reach)
@@ -20,8 +20,6 @@
            #:delivery-models
            #:+deliveries-kept+))
 (in-package #:koya-server/usecases/webhooks)
-
-(defparameter +events+ '(:publish :unpublish :delete :draft :discard :deploy))
 
 (defun webhooks-for (space-name model)
   (let ((name (model-name model)))
@@ -92,15 +90,16 @@
                               (webhook-label hook) space e))))))
 
 (defun notify-webhooks (space-name model id event &key old new changes (async *webhook-async*) secret covered-in)
-  (assert (member event +events+))
-  (let ((hooks (if covered-in
-                   (webhooks-that-covered space-name model covered-in)
-                   (webhooks-for space-name model)))
-        (headers (and secret (list (cons "X-KOYA-WEBHOOK-KEY" secret)))))
+  (let* ((event-name (string-downcase (symbol-name event)))
+         (hooks (remove-if-not (lambda (hook) (webhook-takes-p hook event-name))
+                               (if covered-in
+                                   (webhooks-that-covered space-name model covered-in)
+                                   (webhooks-for space-name model))))
+         (headers (and secret (list (cons "X-KOYA-WEBHOOK-KEY" secret)))))
+    (assert (member event-name +webhook-events+ :test #'string=))
     (when hooks
       (let* ((model-name (model-name model))
-             (event-name (string-downcase (symbol-name event)))
-             (payload (webhook-payload space-name model-name id event old new :changes changes)))
+             (payload (webhook-payload space-name model id event old new :changes changes)))
         (flet ((send ()
                  (dolist (hook hooks)
                    (send-and-log hook space-name model-name id event-name payload headers))))

@@ -10,7 +10,11 @@
            #:delete-management-key
            #:space-by-management-key-hash
            #:label-by-management-key-hash
-           #:stored-management-keys))
+           #:stored-management-keys
+           #:insert-inquiry-key
+           #:list-inquiry-keys
+           #:delete-inquiry-key
+           #:space-by-inquiry-key-hash))
 (in-package #:koya-server/usecases/ports/keys)
 
 (defgeneric insert-delivery-key (space key))
@@ -34,3 +38,11 @@
 (defgeneric label-by-management-key-hash (hash))
 
 (defgeneric stored-management-keys (space))
+
+(defgeneric insert-inquiry-key (space key))
+
+(defgeneric list-inquiry-keys (space))
+
+(defgeneric delete-inquiry-key (space id))
+
+(defgeneric space-by-inquiry-key-hash (hash))

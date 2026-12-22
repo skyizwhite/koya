@@ -19,7 +19,7 @@
   (let ((hooked (make-schema :webhooks (list (make-webhook "revalidate" "https://site.test/api/revalidate")
                                              (make-webhook "blog-build" "https://site.test/api/build" :only '(blog))
                                              (make-webhook "search-index" "https://site.test/api/index"
-                                                           :only '(blog about)))
+                                                           :only '(blog about) :on '(:publish :delete)))
                              :models (list (blog-model)
                                            (make-model "about" :object (list (make-field :body :richtext)))))))
     (unwind-protect
@@ -49,8 +49,8 @@
                    "a webhook's label, then all models when it has no :only")
                (ok (cl-ppcre:scan "blog-build</span><span[^>]*>blog</span>" body)
                    "one with :only names the model it covers")
-               (ok (cl-ppcre:scan "search-index</span><span[^>]*>blog, about</span>" body)
-                   "and several, joined by commas")))
+               (ok (cl-ppcre:scan "search-index</span><span[^>]*>blog, about · publish, delete</span>" body)
+                   "and several, joined by commas, then the events its :on names")))
            (testing "an object model the webhooks leave out offers no log"
              (multiple-value-bind (status body)
                  (let ((narrow (make-schema :webhooks (list (make-webhook "blog-build" "https://site.test/api/build"
@@ -61,6 +61,13 @@
                  (request :get "/s/website/m/about")))
                (ok (= status 200))
                (ng (search "/s/website/webhooks?model=about" body))))
+           (testing "nor does a model whose webhooks take none of its contents' events"
+             (with-schema ("website" (make-schema :webhooks (list (make-webhook "inbox" "https://site.test/api/inbox" :on :submit))
+                                                  :models (list (blog-model)
+                                                                (make-model "about" :object (list (make-field :body :richtext))))))
+               (dolist (model '("blog" "about"))
+                 (ng (search (format nil "/s/website/webhooks?model=~a" model) (nth-value 1 (request :get (format nil "/s/website/m/~a" model))))
+                     (format nil "~a's page" model)))))
            (testing "a model page links to the log narrowed to that model"
              (multiple-value-bind (status body) (request :get "/s/website/m/blog")
                (ok (= status 200))
