@@ -2,7 +2,7 @@
   (:use #:cl #:hsx)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/lib/urls #:editor-url)
-  (:import-from #:koya-core/schema #:model-name)
+  (:import-from #:koya-core/schema #:model-kind #:model-name)
   (:export #:~errors
            #:~referrers
            #:~empty-state
@@ -29,11 +29,17 @@
                   (span :class "transition-transform group-open:rotate-90" (~icon :name :next))
                   (format nil "~a ~a content~:p" heading (length references)))
                 (ul :class "mt-1 space-y-0.5 pl-5"
-                  (loop :for reference :in references :collect
-                    (hsx (li (span :class "mr-2 text-xs text-muted" (model-name (getf reference :model)))
-                             (a :href (editor-url space (getf reference :model) (getf reference :id))
+                  (loop :for reference :in references
+                        :for model := (getf reference :model)
+                        :for id := (getf reference :id)
+                        :for label := (getf reference :label)
+                        :for model-only := (and (eq (model-kind model) :object) (equal label id))
+                        :collect
+                    (hsx (li (unless model-only
+                               (hsx (span :class "mr-2 text-xs text-muted" (model-name model))))
+                             (a :href (editor-url space model id)
                                 :class "text-fg hover:underline"
-                               (getf reference :label))))))))))))
+                               (if model-only (model-name model) label))))))))))))
 
 (defcomp ~empty-state (&key children)
   (hsx (div :class "rounded-md border border-dashed border-line px-6 py-10 text-center text-sm text-muted" children)))

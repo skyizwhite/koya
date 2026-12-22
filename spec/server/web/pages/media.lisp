@@ -3,6 +3,8 @@
   (:import-from #:koya-spec/server/web/pages/support
                 #:submitting #:bound #:replaced-url #:searching #:revealing #:escaped #:count-matches #:post-login #:edit #:*secret* #:*cookie* #:blog-model #:request
                 #:call-action #:setup-pages #:log-in)
+  (:import-from #:koya-spec/server/schema #:with-schema)
+  (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/contents #:list-contents)
   (:import-from #:koya-server/domain/content #:content-id)
@@ -341,6 +343,26 @@
         (call-action :post (delete-media :space "website") :form `(("id" . ,id)))
         (ok (search "Used by" (nth-value 1 (call-action :get (preview-media :space "website" :id id))))
             "and a refused delete leaves it in use")))))
+
+(deftest the-preview-names-an-object-that-uses-a-file-by-its-model
+  (let ((id (media-id (store-upload "website" (png-bytes 1 1) :filename "about.png"))))
+    (multiple-value-bind (space model) (resolve-model "website" "about")
+      (let ((user (content-id (create space model (list :body (format nil "<p><img src=\"/media/website/~a.png\"></p>" id)))))
+            (body (nth-value 1 (call-action :get (preview-media :space "website" :id id)))))
+        (ok (search "<a href=\"/s/website/m/about\" class=\"text-fg hover:underline\">about</a>" body)
+            "the model's name is the link to its editor")
+        (ng (search user body) "and its id is not shown")))))
+
+(deftest the-preview-names-an-object-with-a-label-by-both
+  (with-schema ("website" (make-schema :models (list (make-model "home" :object
+                                                                 (list (make-field :title :text) (make-field :cover :media))
+                                                                 :label :title))))
+    (let ((id (media-id (store-upload "website" (png-bytes 1 1) :filename "home.png"))))
+      (multiple-value-bind (space model) (resolve-model "website" "home")
+        (create space model (list :title "Front page" :cover id))
+        (ok (search "home</span><a href=\"/s/website/m/home\" class=\"text-fg hover:underline\">Front page</a>"
+                    (nth-value 1 (call-action :get (preview-media :space "website" :id id))))
+            "the label is the link, after the model's name")))))
 
 (deftest clear-is-offered-only-for-a-field-holding-a-file
   (let ((clear "<button type=\"button\" class=\"btn\" hidden n-on-click=\"clear()\" n-bind-hidden=\"!media.id\"")
