@@ -535,7 +535,7 @@
                                              :f-main-color "Red"))
         (ok (= status 200))
         (ok (search "2 of 3" body))
-        (ok (search "f-main-color=Red" body) "the pager and the bulk actions carry it")
+        (ok (search "f-main-color=Red" body) "the actions carry it")
         (ok (string= (replaced-url headers) "/s/website/m/paint?f-main-color=Red") "and so does the URL")
         (let* ((clear (search ">Clear<" body))
                (action (search "data-action=\"" body :from-end t :end2 clear)))
