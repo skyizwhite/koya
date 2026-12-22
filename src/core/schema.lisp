@@ -63,6 +63,7 @@
            #:webhook-on
            #:webhook-takes-p
            #:+webhook-events+
+           #:webhook-sends-contents-p
            #:webhook-covers-p
            #:model-preview-url
            #:model-public-url
@@ -370,6 +371,11 @@
 (defun webhook-covers-p (webhook model-name)
   (let ((only (webhook-only webhook)))
     (or (null only) (and (member model-name only :test #'string=) t))))
+
+(defun webhook-sends-contents-p (webhook model-name)
+  (and (webhook-covers-p webhook model-name)
+       (some (lambda (event) (webhook-takes-p webhook event)) (remove "submit" +webhook-events+ :test #'string=))
+       t))
 
 (defun normalize-only (label only)
   (let ((names (cond ((null only) '())

@@ -5,7 +5,7 @@
   (:import-from #:cl-ppcre #:regex-replace-all)
   (:import-from #:koya-core/schema
                 #:model-kind #:model-name #:model-fields #:field-name #:field-type
-                #:webhook-covers-p #:field-many-p #:field-value)
+                #:webhook-sends-contents-p #:field-many-p #:field-value)
   (:import-from #:koya-core/data #:array-p #:blank-p)
   (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/web/lib/target #:target-model)
@@ -268,7 +268,7 @@
          (h1 :class "text-2xl font-bold" model-name
            (~content-count :space space :model model :state state :total total))
          (div :class "flex items-center gap-2"
-           (when (some (lambda (h) (webhook-covers-p h model-name)) (space-webhooks space))
+           (when (some (lambda (h) (webhook-sends-contents-p h model-name)) (space-webhooks space))
              (hsx (a :href (webhook-log-url space :model model-name) :class "btn"
                      (~icon :name :webhook) "Webhooks")))
            (a :href (content-url space model-name "new") :class "btn btn-primary"

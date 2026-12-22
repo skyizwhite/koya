@@ -61,6 +61,13 @@
                  (request :get "/s/website/m/about")))
                (ok (= status 200))
                (ng (search "/s/website/webhooks?model=about" body))))
+           (testing "nor does a model whose webhooks take none of its contents' events"
+             (with-schema ("website" (make-schema :webhooks (list (make-webhook "inbox" "https://site.test/api/inbox" :on :submit))
+                                                  :models (list (blog-model)
+                                                                (make-model "about" :object (list (make-field :body :richtext))))))
+               (dolist (model '("blog" "about"))
+                 (ng (search (format nil "/s/website/webhooks?model=~a" model) (nth-value 1 (request :get (format nil "/s/website/m/~a" model))))
+                     (format nil "~a's page" model)))))
            (testing "a model page links to the log narrowed to that model"
              (multiple-value-bind (status body) (request :get "/s/website/m/blog")
                (ok (= status 200))

@@ -2,7 +2,7 @@
   (:use #:cl #:hsx)
   (:import-from #:ningle-actions #:defaction)
   (:import-from #:koya-core/schema
-                #:model-kind #:model-fields #:field-name #:field-type #:webhook-covers-p
+                #:model-kind #:model-fields #:field-name #:field-type #:webhook-sends-contents-p
                 #:model-name #:model-preview-url #:model-public-url #:model-history-p #:field-fields #:field-option
                 #:field-row-kind #:row-kind #:custom-field-name #:custom-field-fields #:model-field
                 #:field-many-p #:field-value)
@@ -258,7 +258,7 @@
              (when (and content (model-history-p model))
                (hsx (a :href (history-url space-name model-name id) :class "btn"
                        (~icon :name :history) "History")))
-             (when (and object-p (some (lambda (h) (webhook-covers-p h model-name)) (space-webhooks space)))
+             (when (and object-p (some (lambda (h) (webhook-sends-contents-p h model-name)) (space-webhooks space)))
                (hsx (a :href (webhook-log-url space-name :model model-name) :class "btn"
                        (~icon :name :webhook) "Webhooks"))))
            (div :class "flex flex-1 flex-col gap-2 sm:flex-initial sm:flex-row sm:flex-wrap sm:items-center"
