@@ -121,6 +121,7 @@
         (ok (search "a@example.com" body) "what was sent is shown")
         (ng (search "name=\"f-email\"" body) "but not given an input")
         (ok (search "name=\"f-priority\"" body) "an internal field is")
+        (ok (search "<button type=\"submit\" form=\"inquiry-form\"" body) "and Save, in the header, sends the form")
         (ok (search "Yes" body)))
       (ok (= 404 (request :get "/s/website/m/contact/nowhere")) "an inquiry that is not there has no page")
       (flet ((save (&rest form)

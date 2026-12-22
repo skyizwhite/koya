@@ -40,15 +40,18 @@
         (id (inquiry-id inquiry))
         (data (inquiry-data inquiry)))
     (hsx
-     (div :id "inquiry"
-       (div :class "mb-8 flex flex-wrap items-baseline gap-x-3 gap-y-1"
-         (h1 :class "flex min-w-0 flex-wrap items-baseline gap-x-3 text-2xl font-bold" model-name
-           (span :class "font-mono text-sm font-normal text-muted" id))
-         (span :class "text-sm text-muted" "received at " (short-time (inquiry-created-at inquiry))))
+     (div :id "inquiry" :n-scope t
+       (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 flex items-center justify-between gap-3 border-b border-line px-4 py-3 before:absolute before:inset-0 before:-z-10 before:bg-base/95 before:backdrop-blur"
+         (div :class "flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
+           (h1 :class "flex min-w-0 flex-wrap items-baseline gap-x-3 text-2xl font-bold" model-name
+             (span :class "font-mono text-sm font-normal text-muted" id))
+           (span :class "text-sm text-muted" "received at " (short-time (inquiry-created-at inquiry))))
+         (button :type "submit" :form "inquiry-form" :class "btn btn-primary shrink-0" :n-bind-disabled "$fetching"
+           (~icon :name :save) "Save"))
        (~errors :id "inquiry-errors" :errors nil)
        (form :id "inquiry-form" :method "post" :class "space-y-6"
              :action (edit-inquiry :space space :model model-name :id id :op "save")
-             :n-scope t :n-on-submit.prevent "$submit(e)"
+             :n-on-submit.prevent "$submit(e)"
          (div
            (label :for "inquiry-status" :class "label" "Status")
            (select :id "inquiry-status" :name "status" :class "mt-1.5 text-sm"
@@ -60,10 +63,7 @@
                                 (hsx (div :class "-mx-2 rounded-md border border-accent/30 bg-accent/5 px-2 py-2"
                                        (~field-input :space space :field field :value (and found value)))))
                               (hsx (~sent-field :field field :data data)))))
-         (input :type "hidden" :name "updated-at" :value (inquiry-updated-at inquiry))
-         (div :class "flex justify-end"
-           (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching"
-             (~icon :name :save) "Save")))
+         (input :type "hidden" :name "updated-at" :value (inquiry-updated-at inquiry)))
        (div :class "mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm"
          (div
            (p :class "font-medium text-danger" "Danger zone")
