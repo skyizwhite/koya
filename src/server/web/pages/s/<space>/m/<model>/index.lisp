@@ -32,12 +32,15 @@
   (:import-from #:koya-server/usecases/webhooks #:space-webhooks)
   (:import-from #:koya-server/web/ui/content/editor #:show-editor)
   (:import-from #:koya-server/web/ui/inquiry/list #:show-inquiries)
+  (:import-from #:koya-server/web/ui/select-filters #:read-selected #:selected-query #:~select-filters)
   (:export #:@get #:bulk-contents #:browse-contents))
 (in-package #:koya-server/web/pages/s/<space>/m/<model>/index)
 
 (defun list-query (state &key (search-text (getf state :search-text)) (status (getf state :status))
+                              (selected (getf state :selected))
                               (sort-key (getf state :sort-key)) (page (getf state :page)))
-  (list :q (or search-text "") :status (or status "") :sort (or sort-key "") :page page))
+  (list* :q (or search-text "") :status (or status "") :sort (or sort-key "") :page page
+         (selected-query selected)))
 
 (defun list-url (space model state &rest overrides)
   (render-uri (make-uri :path (model-url space model)
@@ -124,10 +127,11 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p state)
        (hsx (button :type "button" :class "btn"
-                    :data-action (browse-url space model state :search-text "" :status "" :page 1 :clear t) :n-on-click "$get(action)"
+                    :data-action (browse-url space model state :search-text "" :status "" :selected nil :page 1 :clear t)
+                    :n-on-click "$get(action)"
               "Clear"))))))
 
-(defcomp ~filters (&key space model state)
+(defcomp ~filters (&key space model schema-model state)
   (let ((status (getf state :status)))
     (hsx
      (~search-form :id "filters" :action (model-url space model)
@@ -142,6 +146,7 @@
            (option :value "" :selected (blank-p status) "All")
            (loop :for value :in +statuses+ :collect
              (hsx (option :value value :selected (equal value status) value)))))
+       (~select-filters :model schema-model :selected (getf state :selected))
        (~filters-clear :space space :model model :state state)))))
 
 (defcomp ~column-header (&key space model field state)
@@ -197,6 +202,7 @@
   (let ((status (let ((s (param params "status"))) (and (member s +statuses+ :test #'equal) s))))
     (multiple-value-bind (sort-name sort-direction) (parse-sort (param params "sort") model)
       (list :page (page-number params) :search-text (param params "q") :status status
+            :selected (read-selected params model)
             :sort-name sort-name :sort-direction sort-direction
             :sort-key (and sort-name (if (eq sort-direction :desc) (format nil "-~a" sort-name) sort-name))))))
 
@@ -204,10 +210,11 @@
   (content-page space model :page (getf state :page) :page-size +page-size+
                             :search-text (getf state :search-text)
                             :status (getf state :status)
+                            :selected (getf state :selected)
                             :sort-name (getf state :sort-name) :sort-direction (getf state :sort-direction)))
 
 (defun filtered-p (state)
-  (not (and (blank-p (getf state :search-text)) (blank-p (getf state :status)))))
+  (not (and (blank-p (getf state :search-text)) (blank-p (getf state :status)) (null (getf state :selected)))))
 
 (defcomp ~content-count (&key space model state total)
   (hsx (span :id "content-count" :class "ml-3 text-base font-normal text-muted"
@@ -227,6 +234,7 @@
      (div :id "contents"
        (if (null contents)
            (hsx (~empty-state (cond ((not (blank-p search-text)) "Nothing matches this search.")
+                                    ((getf state :selected) "Nothing matches these filters.")
                                     ((not (blank-p status)) "No contents with this status.")
                                     (t "No contents yet."))))
            (hsx (form :method "post" :n-scope "koya.bulk({ ids })" :data-ids (to-json (map 'vector #'content-id contents))
@@ -274,7 +282,7 @@
                      (~icon :name :webhook) "Webhooks")))
            (a :href (content-url space model-name "new") :class "btn btn-primary"
               (~icon :name :plus) "New content")))
-       (~filters :space space :model model-name :state state)
+       (~filters :space space :model model-name :schema-model model :state state)
        (~content-list :space space :model model :state state :contents contents :pages pages)))))
 
 (defun answer-list (space model state &key message kind clear)
@@ -287,7 +295,8 @@
       (hsx (<> (~content-list :space space :model model :state state :contents contents :pages pages)
                (~content-count :space space :model model :state state :total total)
                (if clear
-                   (hsx (~filters :space space :model model-name :state (list :sort-key (getf state :sort-key))))
+                   (hsx (~filters :space space :model model-name :schema-model model
+                                  :state (list :sort-key (getf state :sort-key))))
                    (hsx (<> (~sort-input :sort-key (getf state :sort-key))
                             (~filters-clear :space space :model model-name :state state))))
                (if message (hsx (~toast :message message :kind kind)) (hsx (<>))))))))

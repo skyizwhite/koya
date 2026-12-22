@@ -51,13 +51,11 @@
                                     +columns+ (bound space) (bound id)))))
       (when row (funcall function (row->inquiry row))))))
 
-(defun search-sql (schema-model search)
-  (build-where nil schema-model (sql "data") :and (search-filters schema-model search)))
-
-(defmethod list-inquiries (space model schema-model &key statuses search limit (offset 0))
+(defmethod list-inquiries (space model schema-model &key statuses filters search limit (offset 0))
   (let* ((where (all-of (list (sql "space = ? AND model = ?" space model)
                               (fragment "status IN ~a" (in-list statuses))
-                              (and search (search-sql schema-model search)))))
+                              (build-where filters schema-model (sql "data")
+                                           :and (and search (search-filters schema-model search))))))
          (total (fetch-value (fragment "SELECT COUNT(*) FROM inquiries WHERE ~a" where)))
          (rows (fetch (fragment "SELECT ~a FROM inquiries WHERE ~a ORDER BY created_at DESC, rowid DESC LIMIT ~a OFFSET ~a"
                                 +columns+ where (bound (or limit -1)) (bound offset)))))
