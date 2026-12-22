@@ -56,8 +56,10 @@
                                 +columns+ where (bound (or limit -1)) (bound offset)))))
     (values (mapcar #'row->inquiry rows) total)))
 
-(defmethod count-inquiries (space model)
-  (fetch-value "SELECT COUNT(*) FROM inquiries WHERE space = ? AND model = ?" space model))
+(defmethod count-inquiries (space model &key statuses)
+  (fetch-value (fragment "SELECT COUNT(*) FROM inquiries WHERE ~a"
+                         (all-of (list (sql "space = ? AND model = ?" space model)
+                                       (and statuses (fragment "status IN ~a" (in-list statuses))))))))
 
 (defmethod find-inquiry (space model id)
   (let ((row (fetch-one (fragment "SELECT ~a FROM inquiries WHERE space = ~a AND model = ~a AND id = ~a"

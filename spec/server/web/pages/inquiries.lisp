@@ -65,6 +65,8 @@
       (let ((body (nth-value 1 (request :get "/s/website/m/contact"))))
         (ng (search "a@example.com" body) "and one archived leaves it")
         (ok (search "b@example.com" body)))
+      (ok (search "1 inquiry<" (nth-value 1 (request :get "/s/website")))
+          "the space's page counts the inquiries the list shows")
       (multiple-value-bind (status body headers)
           (call-action :get (browse-inquiries :space "website" :model "contact" :q "" :status "Closed" :page 1 :clear ""))
         (ok (= status 200))

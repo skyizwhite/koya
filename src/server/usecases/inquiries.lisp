@@ -22,6 +22,7 @@
            #:internal-fields
            #:inquiry-page
            #:count-inquiries
+           #:count-listed
            #:resolve-inquiry
            #:change-inquiry
            #:remove-inquiry
@@ -69,6 +70,9 @@
                       :search (unless (blank-p search-text) search-text)
                       :limit page-size :offset (* (1- page) page-size))
     (values inquiries total (max 1 (ceiling total page-size)))))
+
+(defun count-listed (space model)
+  (count-inquiries space (model-name model) :statuses (listed-statuses model nil)))
 
 (defun resolve-inquiry (space model id)
   (or (find-inquiry space (model-name model) id)

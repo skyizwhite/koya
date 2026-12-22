@@ -32,7 +32,8 @@
     (hsx
      (div :class "space-y-1.5"
        (div :class "label" (field-name field))
-       (p :class (clsx "whitespace-pre-wrap break-words text-sm" (if text "" "text-muted")) (or text "—"))))))
+       (p :class (clsx "whitespace-pre-wrap break-words rounded-md bg-base px-3 py-2 text-sm" (if text "" "text-muted"))
+         (or text "—"))))))
 
 (defcomp ~inquiry (&key space model inquiry)
   (let ((model-name (model-name model))
@@ -56,7 +57,8 @@
            (loop :for field :in (model-fields model)
                  :collect (if (field-internal-p field)
                               (multiple-value-bind (value found) (field-value data field)
-                                (hsx (~field-input :space space :field field :value (and found value))))
+                                (hsx (div :class "-mx-2 rounded-md border border-accent/30 bg-accent/5 px-2 py-2"
+                                       (~field-input :space space :field field :value (and found value)))))
                               (hsx (~sent-field :field field :data data)))))
          (input :type "hidden" :name "updated-at" :value (inquiry-updated-at inquiry))
          (div :class "flex justify-end"
