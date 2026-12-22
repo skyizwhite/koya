@@ -31,13 +31,15 @@
                 (ul :class "mt-1 space-y-0.5 pl-5"
                   (loop :for reference :in references
                         :for model := (getf reference :model)
-                        :for object := (eq (model-kind model) :object)
+                        :for id := (getf reference :id)
+                        :for label := (getf reference :label)
+                        :for model-only := (and (eq (model-kind model) :object) (equal label id))
                         :collect
-                    (hsx (li (unless object
+                    (hsx (li (unless model-only
                                (hsx (span :class "mr-2 text-xs text-muted" (model-name model))))
-                             (a :href (editor-url space model (getf reference :id))
+                             (a :href (editor-url space model id)
                                 :class "text-fg hover:underline"
-                               (if object (model-name model) (getf reference :label)))))))))))))
+                               (if model-only (model-name model) label))))))))))))
 
 (defcomp ~empty-state (&key children)
   (hsx (div :class "rounded-md border border-dashed border-line px-6 py-10 text-center text-sm text-muted" children)))
