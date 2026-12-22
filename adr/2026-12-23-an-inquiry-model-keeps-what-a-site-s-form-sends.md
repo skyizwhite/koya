@@ -1,4 +1,4 @@
-# What a site's form sends is kept by a model of its own kind
+# An inquiry model keeps what a site's form sends
 
 *2026-12-23*
 
@@ -29,8 +29,8 @@ has (`docs/compatibility.md`).
   draft, draft key, slug or revision, and nothing reaches them through the
   delivery API or the content routes of the admin API.
 - An inquiry is a record of what was sent. The admin UI changes only its status
-  and a memo, and a deploy that makes a field stricter is not checked against
-  stored inquiries. A status taken away while an inquiry is at it stops the
+  and its internal fields, never what was sent, and a deploy that makes a field
+  stricter is not checked against stored inquiries. A status taken away while an inquiry is at it stops the
   deploy, as a misfit, since an inquiry must always be at a status the model
   has.
 

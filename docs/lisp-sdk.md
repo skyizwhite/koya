@@ -133,6 +133,8 @@ the same name, so the schema can be edited live from the REPL.
   `:statuses`, an `:inquiry` model's and taken literally, lists its statuses,
   each a string or a list of the string and `:archived` or `:was`, as in
   `(defmodel contact (:kind :inquiry :statuses ("New" ("Closed" :archived t))) …)`.
+  A field of an `:inquiry` model takes `:internal t` to be the owner's to fill in
+  on the admin UI, as `(assignee :select :options ("Sato" "Suzuki") :internal t)`.
 - **`(defcustomfield name &body fields)`** — a set of fields a model uses as one
   field of type `:custom`, its value an object of these fields, or as the rows of
   a `:repeater`. The fields are written as in `defmodel`, but none is a `:slug`,

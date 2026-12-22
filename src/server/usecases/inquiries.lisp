@@ -1,6 +1,7 @@
 (defpackage #:koya-server/usecases/inquiries
   (:use #:cl)
-  (:import-from #:koya-core/schema #:model-name #:model-statuses #:status-name)
+  (:import-from #:koya-core/schema
+                #:model-name #:model-fields #:model-statuses #:status-name #:field-name #:field-internal-p #:field-value)
   (:import-from #:koya-core/validate #:validate-content #:validation-error)
   (:import-from #:koya-core/time #:now-iso)
   (:import-from #:koya-server/domain/id #:new-id)
@@ -14,9 +15,15 @@
   (:export #:submit))
 (in-package #:koya-server/usecases/inquiries)
 
+(defun internal-errors (model data)
+  (loop :for field :in (model-fields model)
+        :when (and (field-internal-p field) (nth-value 1 (field-value data field)))
+          :collect (list :field (field-name field) :code "unknown_field"
+                         :message "is filled in later in the admin UI, and a form does not send it")))
+
 (defun receive (space model data)
   (let* ((model (nth-value 1 (resolve-inquiry-model space (model-name model))))
-         (errors (validate-content model data))
+         (errors (append (validate-content model data) (internal-errors model data)))
          (data (without-nulls data)))
     (when errors
       (error 'validation-error :details errors))

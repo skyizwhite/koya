@@ -43,7 +43,8 @@ is sent as what it changes: `delete` when it was published, `discard` when it
 was only a draft. A write that changes nothing sends nothing, and neither does
 importing, duplicating or syncing a space. The bodies have the delivery API's shape
 ([openapi.yaml](openapi.yaml)); an inquiry's holds its fields, its `id`, its
-`status` and `createdAt`, when it was received, and not the admin UI's memo. `draft` and
+`status` and `createdAt`, when it was received, and no `internal` field, which a
+form does not send. `draft` and
 `discard` change only a draft; the others change what the delivery API serves.
 What to act on is up to the receiver.
 

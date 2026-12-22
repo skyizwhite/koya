@@ -159,6 +159,16 @@ nothing is filled in or rounded. A field may not be named `status`, which is the
 inquiry's own. It
 takes `label`, but no `previewUrl`, `publicUrl` or `history`.
 
+A field with `"internal": true` is the owner's, not the form's: it holds notes
+such as who answers or what was done, is filled in on the admin UI, and sits
+among the others where the model declares it. A form does not send it (sent, it
+is `unknown_field`), it starts empty, so it cannot be `required`, and `submit`
+does not carry it. Only an inquiry model's field may be internal.
+
+```json
+{"name": "assignee", "type": "select", "options": ["Sato", "Suzuki"], "internal": true}
+```
+
 `statuses` lists the statuses its inquiries move through, at least one, in the
 order the admin UI offers them. A new inquiry starts at the first.
 
@@ -183,7 +193,7 @@ order the admin UI offers them. A new inquiry starts at the first.
 |---|---|---|
 | `name` | string | `^[a-z][a-zA-Z0-9]*$`; not one of the system fields |
 | `type` | string | one of the types below |
-| *options* | | any other key must be an option allowed for `type`, or `was` or `help`, which every type takes |
+| *options* | | any other key must be an option allowed for `type`, or `was` or `help`, which every type takes, or `internal` on an inquiry model's field |
 
 `id`, `createdAt`, `updatedAt`, `publishedAt` and `revisedAt` are **system
 fields**: every content has them, the server manages them, and a field may not
@@ -221,6 +231,7 @@ model none. Its value is unique within the model without a `unique` option.
 | `customFields` | array of string | custom field names; **required** on `repeater`, non-empty, no duplicates, and each must name a [custom field](#custom-field) of the same schema |
 | `was` | string | a field name other than this one and not a system field, see [Renames](#renames) |
 | `help` | string | non-empty; shown under the field's name in the editor, to say what the field expects |
+| `internal` | boolean | an `inquiry` model's field only: filled in on the admin UI, not sent by a form (see [Inquiry model](#inquiry-model)) |
 
 `default: true` on a `boolean` field sets it to `true` on a new content whose
 `data` leaves it out; an explicit `false` is kept, and a `null` gets no default,

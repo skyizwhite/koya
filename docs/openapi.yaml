@@ -197,7 +197,8 @@ paths:
         Keeps what a site's form sent as a new inquiry of an `inquiry` model,
         at the model's first status, and sends it as `submit` to the webhooks
         that take it (see webhooks.md). `data` is checked as a content's is,
-        and kept as it was sent, a field sent as `null` being one not sent. 404
+        and kept as it was sent, a field sent as `null` being one not sent. An
+        `internal` field is not sent; one that is is `unknown_field`. 404
         for a model that is not an `inquiry` model.
       security: [{ inquiryKey: [] }]
       parameters:
@@ -1372,6 +1373,10 @@ components:
       pattern: "^[a-z][a-zA-Z0-9]*$"
       description: Not one of the system fields `id`, `createdAt`, `updatedAt`, `publishedAt`, `revisedAt`.
 
+    FieldInternal:
+      type: boolean
+      description: "An `inquiry` model's field only: `true` makes it the owner's to fill in on the admin UI. A form does not send it, and it cannot be `required`"
+
     FieldHelp:
       type: string
       minLength: 1
@@ -1386,6 +1391,7 @@ components:
         type: { type: string, const: text }
         was: { $ref: "#/components/schemas/FieldName" }
         help: { $ref: "#/components/schemas/FieldHelp" }
+        internal: { $ref: "#/components/schemas/FieldInternal" }
         required: { type: boolean }
         maxLength: { type: integer, minimum: 1 }
         pattern: { type: string, description: A Perl-style regular expression }
@@ -1400,6 +1406,7 @@ components:
         type: { type: string, const: textarea }
         was: { $ref: "#/components/schemas/FieldName" }
         help: { $ref: "#/components/schemas/FieldHelp" }
+        internal: { $ref: "#/components/schemas/FieldInternal" }
         required: { type: boolean }
         maxLength: { type: integer, minimum: 1 }
 
@@ -1423,6 +1430,7 @@ components:
         type: { type: string, const: number }
         was: { $ref: "#/components/schemas/FieldName" }
         help: { $ref: "#/components/schemas/FieldHelp" }
+        internal: { $ref: "#/components/schemas/FieldInternal" }
         required: { type: boolean }
         min: { type: number }
         max: { type: number }
@@ -1437,6 +1445,7 @@ components:
         type: { type: string, const: boolean }
         was: { $ref: "#/components/schemas/FieldName" }
         help: { $ref: "#/components/schemas/FieldHelp" }
+        internal: { $ref: "#/components/schemas/FieldInternal" }
         required: { type: boolean }
         default: { type: boolean, description: "`true` sets the field on a new content whose data leaves it out; a `false` or `null` given for the field gets no default" }
 
@@ -1449,6 +1458,7 @@ components:
         type: { type: string, const: date }
         was: { $ref: "#/components/schemas/FieldName" }
         help: { $ref: "#/components/schemas/FieldHelp" }
+        internal: { $ref: "#/components/schemas/FieldInternal" }
         required: { type: boolean }
 
     DatetimeField:
@@ -1460,6 +1470,7 @@ components:
         type: { type: string, const: datetime }
         was: { $ref: "#/components/schemas/FieldName" }
         help: { $ref: "#/components/schemas/FieldHelp" }
+        internal: { $ref: "#/components/schemas/FieldInternal" }
         required: { type: boolean }
 
     SelectField:
@@ -1471,6 +1482,7 @@ components:
         type: { type: string, const: select }
         was: { $ref: "#/components/schemas/FieldName" }
         help: { $ref: "#/components/schemas/FieldHelp" }
+        internal: { $ref: "#/components/schemas/FieldInternal" }
         required: { type: boolean }
         options:
           type: array

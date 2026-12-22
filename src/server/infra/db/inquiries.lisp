@@ -5,7 +5,7 @@
   (:import-from #:koya-server/infra/db/contents #:json-column)
   (:import-from #:koya-server/domain/inquiry
                 #:make-inquiry #:inquiry-id #:inquiry-space #:inquiry-model #:inquiry-status
-                #:inquiry-data #:inquiry-memo #:inquiry-created-at #:inquiry-updated-at)
+                #:inquiry-data #:inquiry-created-at #:inquiry-updated-at)
   (:import-from #:koya-core/json #:parse-json)
   (:import-from #:koya-core/case #:jvalue->data)
   (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry #:model-inquiries)
@@ -20,22 +20,21 @@
   (make-inquiry :id (col row "id") :space (col row "space") :model (col row "model")
                 :status (col row "status")
                 :data (jvalue->data (parse-json (col row "data")) :intern t)
-                :memo (col row "memo")
                 :created-at (col row "created_at") :updated-at (col row "updated_at")))
 
 (defmethod insert-inquiry (inquiry)
-  (and (fetch-one "INSERT INTO inquiries (id, space, model, status, data, memo, created_at, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  (and (fetch-one "INSERT INTO inquiries (id, space, model, status, data, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?)
                    ON CONFLICT (space, id) DO NOTHING
                    RETURNING id"
                   (inquiry-id inquiry) (inquiry-space inquiry) (inquiry-model inquiry) (inquiry-status inquiry)
-                  (json-column (inquiry-data inquiry)) (inquiry-memo inquiry)
+                  (json-column (inquiry-data inquiry))
                   (inquiry-created-at inquiry) (inquiry-updated-at inquiry))
        t))
 
 (defmethod model-inquiries (space model)
   (mapcar #'row->inquiry
-          (fetch "SELECT id, space, model, status, data, memo, created_at, updated_at FROM inquiries
+          (fetch "SELECT id, space, model, status, data, created_at, updated_at FROM inquiries
                   WHERE space = ? AND model = ? ORDER BY created_at DESC, id"
                  space model)))
 
