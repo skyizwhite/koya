@@ -95,7 +95,7 @@ an in-memory registry; re-evaluating a form replaces the previous definition of
 the same name, so the schema can be edited live from the REPL.
 
 ```lisp
-;; every model of the space, on every event; :only narrows one -- see Webhooks below
+;; every model of the space, on every event but submit; :only narrows one -- see Webhooks below
 (defwebhooks (webhook "revalidate" "https://example.com/api/revalidate")
              (webhook "preview-build" "https://preview.example/hook" :only 'blog))
 

@@ -77,8 +77,9 @@ is an object of these fields."
 
 (defun webhook (label url &key only)
   "A webhook for DEFWEBHOOKS. It is sent every event (publish, unpublish, delete,
-draft, discard, deploy) and the payload's \"event\" says which. ONLY narrows it to one model or a
-list of them; without it the webhook fires for every model of the space."
+draft, discard, deploy) of the models it covers, and the payload's \"event\" says which. ONLY
+narrows it to one model or a list of them; without it the webhook fires for every model of the
+space. submit, an inquiry received, is sent only to a webhook whose ONLY names its model."
   (make-webhook label url :only only))
 
 (defmacro defwebhooks (&rest webhooks)
