@@ -5,7 +5,7 @@
                 #:custom-field-name #:custom-field-fields #:field-row-kinds #:field-row-kind
                 #:model-name #:model-kind #:model-fields #:model-options #:model-was
                 #:model-statuses #:status-name #:status-archived-p #:status-was
-                #:field-name #:field-type #:field-options #:field-was
+                #:field-name #:field-type #:field-options #:field-was #:field-internal-p
                 #:forget-rename)
   (:import-from #:koya-core/case
                 #:camel-key)
@@ -113,7 +113,10 @@
 (defun field-changes (model old new renames)
   (let ((from (forget-rename (field-options old)))
         (to (forget-rename (field-options new))))
-    (cond ((or (not (eq (field-type old) (field-type new)))
+    (cond ((not (eq (field-internal-p old) (field-internal-p new)))
+           (list (list :op :remove-field :model model :field (field-name new) :from (field-type old))
+                 (list :op :add-field :model model :field (field-name new) :to (field-type new))))
+          ((or (not (eq (field-type old) (field-type new)))
                (not (equal (renamed-target old renames) (field-target new))))
            (list (list :op :change-field-type :model model :field (field-name new)
                        :from (field-type old) :to (field-type new)
@@ -257,7 +260,7 @@
 
 (defun misfit-note (change)
   (let ((ids (remove-duplicates (mapcar (lambda (m) (getf m :id)) (getf change :misfits)) :test #'equal)))
-    (and ids (if (eq (getf change :op) :change-statuses)
+    (and ids (if (not (getf (first (getf change :misfits)) :version))
                  (format nil "~a inquir~:@p ~:*~[~;does~:;do~] not fit" (length ids))
                  (format nil "~a content~:p ~:*~[~;does~:;do~] not fit" (length ids))))))
 

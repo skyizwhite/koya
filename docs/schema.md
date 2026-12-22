@@ -152,12 +152,23 @@ checked as a content's are. The delivery API serves none of it, and no
 }
 ```
 
-Its fields are what a form sends: `text`, `textarea`, `number`, `boolean`,
+Its fields are what a form sends and, when `internal`, the owner's notes:
+`text`, `textarea`, `number`, `boolean`,
 `date`, `datetime` and `select`, none of them `unique`, since the same person may
 write again, and none with a `default`, since an inquiry is kept as it was sent:
 nothing is filled in or rounded. A field may not be named `status`, which is the
 inquiry's own. It
 takes `label`, but no `previewUrl`, `publicUrl` or `history`.
+
+A field with `"internal": true` is the owner's, not the form's: it holds notes
+such as who answers or what was done, is filled in on the admin UI, and sits
+among the others where the model declares it. A form does not send it (sent, it
+is `unknown_field`), it starts empty, so it cannot be `required`, and `submit`
+does not carry it. Only an inquiry model's field may be internal.
+
+```json
+{"name": "assignee", "type": "select", "options": ["Sato", "Suzuki"], "internal": true}
+```
 
 `statuses` lists the statuses its inquiries move through, at least one, in the
 order the admin UI offers them. A new inquiry starts at the first.
@@ -183,7 +194,7 @@ order the admin UI offers them. A new inquiry starts at the first.
 |---|---|---|
 | `name` | string | `^[a-z][a-zA-Z0-9]*$`; not one of the system fields |
 | `type` | string | one of the types below |
-| *options* | | any other key must be an option allowed for `type`, or `was` or `help`, which every type takes |
+| *options* | | any other key must be an option allowed for `type`, or `was` or `help`, which every type takes, or `internal` on an inquiry model's field |
 
 `id`, `createdAt`, `updatedAt`, `publishedAt` and `revisedAt` are **system
 fields**: every content has them, the server manages them, and a field may not
@@ -221,6 +232,7 @@ model none. Its value is unique within the model without a `unique` option.
 | `customFields` | array of string | custom field names; **required** on `repeater`, non-empty, no duplicates, and each must name a [custom field](#custom-field) of the same schema |
 | `was` | string | a field name other than this one and not a system field, see [Renames](#renames) |
 | `help` | string | non-empty; shown under the field's name in the editor, to say what the field expects |
+| `internal` | boolean | an `inquiry` model's field only: filled in on the admin UI, not sent by a form (see [Inquiry model](#inquiry-model)) |
 
 `default: true` on a `boolean` field sets it to `true` on a new content whose
 `data` leaves it out; an explicit `false` is kept, and a `null` gets no default,
@@ -250,7 +262,7 @@ A custom field is a group of fields defined once in the document's
 | `fields` | array of [field](#field) | at least one; names unique within the custom field |
 
 Its fields are written as a model's, with every type and its options except
-`slug`, `custom` and `repeater`, and without `unique` or `was`: renaming a custom
+`slug`, `custom` and `repeater`, and without `unique`, `internal` or `was`: renaming a custom
 field, or a field inside one, is a removal and an addition. No field inside it may
 be named `fieldId`, which names a repeater row's custom field.
 
@@ -432,7 +444,7 @@ checked against every stored published object and draft of the model (not the
 history), unless the same deploy changes the model's `kind`, which deletes them. A value that does not fit it is listed under the change, as
 `"misfits": [{"id", "label", "field", "version", "message"}]` with `version` `published`
 or `draft`, and `label` the name the admin UI shows for the content (see the
-model's `label`). The change's description ends with how many contents do not fit. A deploy
+model's `label`). The change's description ends with how many contents, or inquiries, do not fit. A deploy
 with any is refused with `409 contents_do_not_fit`, `force` or not and before
 `destructive_changes` is, and the
 changes in `details`: change those contents under the schema as it is, then
@@ -458,8 +470,13 @@ empty. Taking `history` away from a model deletes the revisions of its contents;
 giving it one starts its history with the next write.
 
 An inquiry is kept as it was sent, so a tightened option of an inquiry model's
-field is not checked against stored inquiries: it holds for what is sent next. A
-status taken away is: an inquiry at it is listed under `change_statuses` as a
+field is not checked against stored inquiries: it holds for what is sent next.
+An `internal` field's is, as a content's, since the owner can change its value:
+an inquiry whose value does not fit is listed under the change as a misfit with
+no `version`. Turning a field `internal`, or back, is listed as the field
+removed and added again: its values are taken out of every inquiry, and the
+deploy needs `force`. A
+status taken away is checked too: an inquiry at it is listed under `change_statuses` as a
 misfit whose `field` is `status`, with no `version`, and the deploy is refused
 with `409 contents_do_not_fit` as above. Move those inquiries to another status,
 or rename the status with `was`, then deploy again. A field removed, renamed or

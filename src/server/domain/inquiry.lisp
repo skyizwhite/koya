@@ -3,12 +3,12 @@
   (:import-from #:koya-core/schema #:model-label #:model-field #:field-value)
   (:export #:inquiry #:make-inquiry
            #:inquiry-id #:inquiry-space #:inquiry-model #:inquiry-status
-           #:inquiry-data #:inquiry-memo #:inquiry-created-at #:inquiry-updated-at
+           #:inquiry-data #:inquiry-created-at #:inquiry-updated-at
            #:inquiry-label))
 (in-package #:koya-server/domain/inquiry)
 
 (defstruct inquiry
-  id space model status data (memo "") created-at updated-at)
+  id space model status data created-at updated-at)
 
 (defun inquiry-label (inquiry model)
   (let* ((label (model-label model))

@@ -5,7 +5,7 @@
 ## Context
 
 An inquiry model keeps what a site's form sends (see
-`2026-12-23-what-a-site-s-form-sends-is-kept-by-a-model-of-its-own-kind.md`).
+`2026-12-23-an-inquiry-model-keeps-what-a-site-s-form-sends.md`).
 Something has to carry it from the visitor to koya. A form is filled in a
 browser, but koya's keys are secrets: a delivery key reads every published
 content of a space, and a management key changes the space. Neither can be put

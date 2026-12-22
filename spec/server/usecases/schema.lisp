@@ -79,14 +79,16 @@
         (ok (= 1 (count-if (lambda (o) (typep o 'error)) outcomes))
             "either the deploy finds the content, or the content is checked against the body the deploy requires")))))
 
-(defun inbox (&key (statuses '("New" "Done")) (email '()) webhooks)
+(defun inbox (&key (statuses '("New" "Done")) (email '()) assignee webhooks)
   (make-schema :webhooks webhooks
-               :models (list (make-model "contact" :inquiry (list (apply #'make-field :email :text email))
+               :models (list (make-model "contact" :inquiry
+                                         (cons (apply #'make-field :email :text email)
+                                               (and assignee (list (apply #'make-field :assignee :select assignee))))
                                          :label :email :statuses statuses))))
 
-(defun receive (space status email)
+(defun receive (space status email &optional assignee)
   (let ((inquiry (make-inquiry :id (new-id) :space space :model "contact" :status status
-                               :data (and email (list :email email))
+                               :data (append (and email (list :email email)) (and assignee (list :assignee assignee)))
                                :created-at "2026-12-23T00:00:00.000Z" :updated-at "2026-12-23T00:00:00.000Z")))
     (insert-inquiry inquiry)
     inquiry))
@@ -118,6 +120,35 @@
       "a field made stricter holds for what is sent next, not for what was")
   (ok (= 2 (length (model-inquiries "sent" "contact"))))
   (remove-space "sent"))
+
+(deftest an-internal-field-is-checked-as-a-content-s
+  (create-space "notes")
+  (deploy "notes" (inbox :assignee '(:options ("Sato" "Suzuki") :internal t)))
+  (let ((sato (receive "notes" "New" "a@example.com" "Sato")))
+    (receive "notes" "New" "b@example.com" "Suzuki")
+    (let ((outcome (handler-case (deploy "notes" (inbox :assignee '(:options ("Suzuki") :internal t)) :force t)
+                     (conflict (c) c))))
+      (ok (refused-as outcome "contents_do_not_fit")
+          "an internal field is edited on the admin UI, so one made stricter stops a deploy while a value does not fit")
+      (let ((misfits (loop :for change :in (koya-error-details outcome) :append (getf change :misfits))))
+        (ok (equal (mapcar (lambda (m) (list (getf m :id) (getf m :field))) misfits)
+                   (list (list (koya-server/domain/inquiry:inquiry-id sato) "assignee")))
+            "and names each inquiry whose value does not fit"))))
+  (remove-space "notes"))
+
+(deftest an-internal-field-turned-either-way-starts-empty
+  (create-space "turned")
+  (deploy "turned" (inbox :assignee '(:options ("Sato"))))
+  (receive "turned" "New" "a@example.com" "Sato")
+  (ok (equal (koya-error-code (handler-case (deploy "turned" (inbox :assignee '(:options ("Sato") :internal t)))
+                                (conflict (c) c)))
+             "destructive_changes")
+      "what was sent does not become the owner's to edit, so turning a field internal takes its values")
+  (deploy "turned" (inbox :assignee '(:options ("Sato") :internal t)) :force t)
+  (ok (equal (koya-server/domain/inquiry:inquiry-data (first (model-inquiries "turned" "contact")))
+             '(:email "a@example.com"))
+      "and the forced deploy drops them")
+  (remove-space "turned"))
 
 (deftest an-inquiry-model-has-no-contents
   (create-space "no-contents")

@@ -23,6 +23,7 @@
   (:import-from #:koya-core/time
                 #:parse-iso)
   (:export #:validate-content
+           #:validate-fields
            #:unknown-fields
            #:fitted-shape
            #:validation-error

@@ -37,7 +37,6 @@ CREATE TABLE inquiries (
   model TEXT NOT NULL,
   status TEXT NOT NULL,
   data TEXT NOT NULL,
-  memo TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   PRIMARY KEY (space, id),

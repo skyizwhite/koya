@@ -40,6 +40,7 @@
            #:field-required-p
            #:field-unique-p
            #:field-many-p
+           #:field-internal-p
            #:field-was
            #:forget-rename
            #:model
@@ -102,7 +103,7 @@
     (:custom    :required :custom-field)
     (:repeater  :required :custom-fields)))
 
-(defparameter *universal-options* '(:was :help))
+(defparameter *universal-options* '(:was :help :internal))
 
 (defun field-type-p (type)
   (and (assoc type *field-types*) t))
@@ -182,7 +183,7 @@
   (flet ((bad (what &optional (seen value))
            (fail "field ~a: option ~a must be ~a, got ~a" (shown field-name) (camel-key key) what (shown seen))))
     (case key
-      ((:required :unique :integer :many :default)
+      ((:required :unique :integer :many :default :internal)
        (unless (member value '(t nil)) (bad "true or false")))
       (:max-length
        (unless (and (integerp value) (plusp value)) (bad "a positive integer")))
@@ -277,6 +278,7 @@
         (fail "custom field ~a: field ~a cannot be unique inside a custom field" (shown name) (shown (field-name field))))
       (when (field-was field)
         (fail "custom field ~a: field ~a cannot be renamed with was inside a custom field" (shown name) (shown (field-name field)))))
+    (refuse-internal-fields fields (format nil "custom field ~a" (shown name)))
     (%make-custom-field :name name :fields fields)))
 
 (defun field-row-kinds (field) (field-fields field))
@@ -335,6 +337,7 @@
 (defun field-required-p (field) (and (field-option field :required) t))
 (defun field-unique-p (field) (or (eq (field-type field) :slug) (and (field-option field :unique) t)))
 (defun field-many-p (field) (and (field-option field :many) t))
+(defun field-internal-p (field) (and (field-option field :internal) t))
 
 (defun webhook-label (webhook) (getf webhook :label))
 (defun webhook-url (webhook) (getf webhook :url))
@@ -481,7 +484,15 @@
       (fail "model ~a: field ~a cannot have a default in an inquiry model, which keeps what was sent"
             (shown model-name) (shown (field-name field))))
     (when (string= (field-name field) "status")
-      (fail "model ~a: status is an inquiry's own and cannot be a field" (shown model-name)))))
+      (fail "model ~a: status is an inquiry's own and cannot be a field" (shown model-name)))
+    (when (and (field-internal-p field) (field-required-p field))
+      (fail "model ~a: field ~a is internal, filled in later in the admin UI, so it cannot be required"
+            (shown model-name) (shown (field-name field))))))
+
+(defun refuse-internal-fields (fields where)
+  (dolist (field fields)
+    (when (field-internal-p field)
+      (fail "~a: field ~a cannot be internal; only an inquiry model has internal fields" where (shown (field-name field))))))
 
 (defun check-field-renames (model-name fields)
   (let ((names (mapcar #'field-name fields))
@@ -529,6 +540,8 @@
            (check-inquiry-fields name fields))
           (statuses-given
            (fail "model ~a: only an inquiry model has statuses" (shown name))))
+    (unless (eq kind :inquiry)
+      (refuse-internal-fields fields (format nil "model ~a" (shown name))))
     (let ((names (mapcar #'field-name fields)))
       (when (/= (length names) (length (remove-duplicates names :test #'string=)))
         (fail "model ~a has duplicate field names" (shown name))))

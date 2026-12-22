@@ -133,10 +133,12 @@ the same name, so the schema can be edited live from the REPL.
   `:statuses`, an `:inquiry` model's and taken literally, lists its statuses,
   each a string or a list of the string and `:archived` or `:was`, as in
   `(defmodel contact (:kind :inquiry :statuses ("New" ("Closed" :archived t))) …)`.
+  A field of an `:inquiry` model takes `:internal t` to be the owner's to fill in
+  on the admin UI, as `(assignee :select :options ("Sato" "Suzuki") :internal t)`.
 - **`(defcustomfield name &body fields)`** — a set of fields a model uses as one
   field of type `:custom`, its value an object of these fields, or as the rows of
   a `:repeater`. The fields are written as in `defmodel`, but none is a `:slug`,
-  a `:custom` or a `:repeater`, nor `:unique` or `:was`, and none is named
+  a `:custom` or a `:repeater`, nor `:unique`, `:internal` or `:was`, and none is named
   `fieldId`. Its name follows the field rule below.
 - **`:was`**, on the model or on a field, names what it used to be called, so
   that a deploy renames it instead of dropping it — see
@@ -309,8 +311,10 @@ contents, is not destructive (except dropping a custom field from a repeater, as
 above) but is checked: `plan` lists under the change every
 content whose stored value does not fit, and `deploy` is refused with
 `contents_do_not_fit`, `:force` or not, until they are changed to fit. An
-inquiry model's inquiries are kept as they were sent and not checked so; a
-status taken away while an inquiry is at it is refused the same way.
+inquiry model's inquiries are kept as they were sent and not checked so, but
+its `:internal` fields are; a status taken away while an inquiry is at it is
+refused the same way. Turning a field `:internal`, or back, removes its values
+and is destructive.
 
 Every deploy that changed something is recorded — what it changed, and the label
 of the management key that sent it — and is read afterwards on the space's Schema Deploys page in the admin UI.

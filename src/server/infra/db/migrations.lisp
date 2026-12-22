@@ -280,7 +280,9 @@
         space TEXT NOT NULL REFERENCES spaces(name) ON DELETE CASCADE,
         key_hash TEXT NOT NULL UNIQUE,
         label TEXT NOT NULL DEFAULT '',
-        created_at TEXT NOT NULL)")))
+        created_at TEXT NOT NULL)")
+    (26
+     "ALTER TABLE inquiries DROP COLUMN memo")))
 
 (defun drop-slug-options ()
   (dolist (row (fetch "SELECT space, name, definition FROM models"))
