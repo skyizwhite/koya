@@ -5,7 +5,7 @@
                 #:field-was #:model-field #:model-was #:schema-model #:schema-webhooks
                 #:model-preview-url #:model-public-url #:model-label #:model-history-p #:model-options #:schema-error
                 #:custom-field-name #:field-fields #:field-row-kinds #:field-key
-                #:schema-error-message #:make-webhook #:check-schema)
+                #:schema-error-message #:make-webhook #:check-schema #:model-kind #:model-statuses)
   (:import-from #:koya-core/schema-json
                 #:schema->jobject #:jobject->schema #:change->jobject)
   (:import-from #:koya-core/diff
@@ -93,6 +93,35 @@
       (ok (search "\"was\":\"lede\"" json))
       (ok (string= (model-was back) "post"))
       (ok (string= (field-was (model-field back :subtitle)) "lede")))))
+
+(deftest an-inquiry-model-on-the-wire
+  (let* ((obj (parse-json "{\"koyaSchema\":1,\"models\":[{\"name\":\"contact\",\"kind\":\"inquiry\",
+                           \"fields\":[{\"name\":\"email\",\"type\":\"text\"}],
+                           \"statuses\":[{\"name\":\"New\"},{\"name\":\"Done\",\"archived\":true,\"was\":\"Closed\"}]}]}"))
+         (model (schema-model (jobject->schema obj :strict t) "contact")))
+    (ok (eq (model-kind model) :inquiry))
+    (ok (equal (model-statuses model) '((:name "New") (:name "Done" :archived t :was "Closed"))))
+    (ok (search "\"statuses\":[{\"name\":\"New\"},{\"name\":\"Done\",\"archived\":true,\"was\":\"Closed\"}]"
+                (to-json (schema->jobject (make-schema :models (list model)))))
+        "and they are written back as they were read"))
+  (flet ((refusal (statuses)
+           (handler-case
+               (progn (jobject->schema (parse-json (format nil "{\"koyaSchema\":1,\"models\":[{\"name\":\"contact\",\"kind\":\"inquiry\",\"statuses\":~a}]}" statuses))
+                                       :strict t)
+                      nil)
+             (schema-error (e) (schema-error-message e)))))
+    (ok (search "statuses must be an array" (refusal "\"New\"")))
+    (ok (search "each status must be an object" (refusal "[\"New\"]")))
+    (ok (search "status \"New\" has unknown key \"hidden\"" (refusal "[{\"name\":\"New\",\"hidden\":true}]")))
+    (ok (search "archived is null" (refusal "[{\"name\":\"New\",\"archived\":null}]")))
+    (ok (search "a status must be a non-empty string, got true" (refusal "[{\"name\":true}]"))))
+  (let ((misfit (aref (jget (change->jobject (list :op :change-statuses :model "contact" :from '() :to '()
+                                                   :misfits (list (list :id "a" :label "a@example.com" :field "status"
+                                                                        :message "is \"Done\", which the model no longer has"))))
+                            "misfits")
+                      0)))
+    (ok (equal (jget misfit "field") "status") "an inquiry at a status taken away is a misfit")
+    (ng (nth-value 1 (jget misfit "version")) "with no version, since an inquiry has none")))
 
 (deftest a-label-on-the-wire
   (let* ((schema (make-schema :models (list (make-model "m" :list (list (make-field :title :text)) :label :title))))

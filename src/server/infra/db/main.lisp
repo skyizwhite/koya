@@ -6,6 +6,7 @@
   (:import-from #:koya-server/infra/db/lock #:share-store-lock #:release-store-lock)
   (:import-from #:koya-server/infra/db/schema-dump #:write-snapshot)
   (:import-from #:koya-server/infra/db/contents)
+  (:import-from #:koya-server/infra/db/inquiries)
   (:import-from #:koya-server/infra/db/content-revisions)
   (:import-from #:koya-server/infra/db/schema-store)
   (:import-from #:koya-server/infra/db/schema-deploys)

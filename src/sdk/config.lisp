@@ -87,8 +87,9 @@ list of them; without it the webhook fires for every model of the space."
 narrows it. Re-evaluating replaces the whole list."
   `(register-webhooks (list ,@webhooks)))
 
-(defmacro defmodel (name (&key kind preview-url public-url label was history) &body fields)
-  "Define (or redefine) model NAME. KIND is :list or :object and must be given.
+(defmacro defmodel (name (&key kind preview-url public-url label was history statuses) &body fields)
+  "Define (or redefine) model NAME. KIND is :list, :object or :inquiry and must
+be given.
 Each field is (NAME TYPE . OPTIONS) and is taken literally, e.g.
 (tags :reference :model tag :many t).
 WAS names the model this one was called before, and :WAS on a field names the
@@ -111,9 +112,17 @@ content -- in lists, reference pickers and the history. Without one a content
 is shown by its id.
 HISTORY, when true, keeps every write to the model's contents for the admin
 UI's history and its restore. Without it no history is kept, and deploying a
-model that had one deletes its history, which is destructive."
-  (unless (member kind '(:list :object))
-    (error "defmodel ~(~a~): :kind must be given as :list or :object, got ~s" name kind))
+model that had one deletes its history, which is destructive.
+An :inquiry model keeps what a site's form sends; its fields are :text,
+:textarea, :number, :boolean, :date, :datetime or :select, none of them unique.
+STATUSES, taken literally, lists the statuses its inquiries move through, at
+least one; a new inquiry starts at the first. Each is a string, or a list of
+the string and :ARCHIVED or :WAS, e.g.
+(\"New\" \"Replied\" (\"Closed\" :archived t :was \"Done\")): an inquiry at an
+archived status is left out of the admin UI's list until it is filtered by
+that status, and :WAS renames a status and moves its inquiries with it."
+  (unless (member kind '(:list :object :inquiry))
+    (error "defmodel ~(~a~): :kind must be given as :list, :object or :inquiry, got ~s" name kind))
   `(register-model
     (make-model ',name ,kind
                 ,(field-forms fields)
@@ -121,7 +130,8 @@ model that had one deletes its history, which is destructive."
                 :public-url ,public-url
                 :label ',label
                 :history ,history
-                :was ',was)))
+                :was ',was
+                :statuses ',statuses)))
 
 (defun current-schema ()
   "Return the validated schema built from all definitions so far."

@@ -2,14 +2,17 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
-  (:import-from #:koya-server/domain/errors #:conflict #:not-found #:koya-error-code)
+  (:import-from #:koya-server/domain/errors #:conflict #:not-found #:koya-error-code #:koya-error-details)
   (:import-from #:koya-server/usecases/spaces #:create-space #:remove-space)
-  (:import-from #:koya-server/usecases/schema #:deploy)
+  (:import-from #:koya-server/usecases/schema #:deploy #:resolve-list-model #:resolve-object-model)
   (:import-from #:koya-server/usecases/contents #:create)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents)
   (:import-from #:koya-core/schema
-                #:make-schema #:make-model #:make-field #:model-fields #:field-name #:field-required-p)
+                #:make-schema #:make-model #:make-field #:model-fields #:field-name #:field-required-p #:make-webhook)
+  (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry #:model-inquiries)
+  (:import-from #:koya-server/domain/inquiry #:make-inquiry #:inquiry-status)
+  (:import-from #:koya-server/domain/id #:new-id)
   (:import-from #:koya-spec/server/threads #:at-once)
   (:import-from #:koya-spec/server/usecases/media #:media-root)
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
@@ -75,3 +78,67 @@
             "a content without the body is never stored under a schema that requires it")
         (ok (= 1 (count-if (lambda (o) (typep o 'error)) outcomes))
             "either the deploy finds the content, or the content is checked against the body the deploy requires")))))
+
+(defun inbox (&key (statuses '("New" "Done")) (email '()) webhooks)
+  (make-schema :webhooks webhooks
+               :models (list (make-model "contact" :inquiry (list (apply #'make-field :email :text email))
+                                         :label :email :statuses statuses))))
+
+(defun receive (space status email)
+  (insert-inquiry (make-inquiry :id (new-id) :space space :model "contact" :status status
+                                :data (and email (list :email email))
+                                :created-at "2026-12-23T00:00:00.000Z" :updated-at "2026-12-23T00:00:00.000Z")))
+
+(deftest a-status-in-use-is-not-taken-away
+  (create-space "inbox")
+  (deploy "inbox" (inbox))
+  (let ((done (receive "inbox" "Done" "a@example.com")))
+    (receive "inbox" "New" nil)
+    (let ((outcome (handler-case (deploy "inbox" (inbox :statuses '("New")) :force t)
+                     (conflict (c) c))))
+      (ok (refused-as outcome "contents_do_not_fit") "a deploy that drops a status an inquiry is at stops, forced or not")
+      (let ((misfits (loop :for change :in (koya-error-details outcome) :append (getf change :misfits))))
+        (ok (equal (mapcar (lambda (m) (getf m :id)) misfits) (list (koya-server/domain/inquiry:inquiry-id done)))
+            "and names each inquiry at it")
+        (ok (equal (getf (first misfits) :label) "a@example.com") "by its label")
+        (ok (equal (getf (first misfits) :field) "status"))
+        (ng (getf (first misfits) :version) "an inquiry has no versions")))
+    (ok (deploy "inbox" (inbox :statuses '("New" ("Closed" :was "Done")))) "a status renamed takes its inquiries along")
+    (ok (equal (sort (mapcar #'inquiry-status (model-inquiries "inbox" "contact")) #'string<) '("Closed" "New"))))
+  (remove-space "inbox"))
+
+(deftest an-inquiry-stays-as-it-was-sent
+  (create-space "sent")
+  (deploy "sent" (inbox))
+  (receive "sent" "New" nil)
+  (receive "sent" "New" "a-long-address@example.com")
+  (ok (deploy "sent" (inbox :email '(:required t :max-length 5)))
+      "a field made stricter holds for what is sent next, not for what was")
+  (ok (= 2 (length (model-inquiries "sent" "contact"))))
+  (remove-space "sent"))
+
+(deftest an-inquiry-model-has-no-contents
+  (create-space "no-contents")
+  (deploy "no-contents" (inbox))
+  (ok (signals (resolve-list-model "no-contents" "contact") 'not-found) "none to list")
+  (ok (signals (resolve-object-model "no-contents" "contact") 'not-found) "and no object")
+  (remove-space "no-contents"))
+
+(deftest a-deploy-sends-nothing-for-what-is-never-served
+  (create-space "unserved")
+  (let ((sent '())
+        (hooks (list (make-webhook "hook" "https://example.com/hook"))))
+    (setf *webhook-sender* (lambda (url payload headers) (declare (ignore url headers)) (push payload sent) (values 200 "" nil)))
+    (unwind-protect
+         (progn
+           (deploy "unserved" (inbox :webhooks hooks))
+           (deploy "unserved" (make-schema :webhooks hooks
+                                           :models (list (make-model "contact" :inquiry (list (make-field :address :text :was :email))
+                                                                     :statuses '("New")))))
+           (ok (null sent) "a field of an inquiry model renamed changes no answer of the delivery API")
+           (deploy "unserved" (make-schema :webhooks hooks
+                                           :models (list (make-model "contact" :list (list (make-field :address :text)))))
+                   :force t)
+           (ok (= 1 (length sent)) "while a model turned into a list starts being served"))
+      (setf *webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))))
+  (remove-space "unserved"))

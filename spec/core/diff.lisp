@@ -220,6 +220,25 @@
                 (format-change (first (diff-schemas (about :object) (about :list)))))
         "either way")))
 
+(deftest statuses
+  (flet ((contact (&rest statuses)
+           (make-schema :models (list (make-model "contact" :inquiry (list (make-field :email :text)) :statuses statuses)))))
+    (let ((changes (diff-schemas (contact "New" "Done") (contact "New" "Replied" '("Done" :archived t)))))
+      (ok (equal (ops changes) '(:change-statuses)) "a status added or archived changes the statuses")
+      (ng (destructive-changes-p changes) "and deletes nothing")
+      (ok (string= (change-path (first changes)) "contact.statuses"))
+      (ok (search "\"New\", \"Done\" -> \"New\", \"Replied\", \"Done\" (archived)" (format-change (first changes)))))
+    (let ((changes (diff-schemas (contact "New" "Done") (contact "New" '("Closed" :was "Done")))))
+      (ok (equal (ops changes) '(:rename-status :change-statuses)))
+      (ok (equal (getf (first changes) :from) "Done") "a rename says where the inquiries are")
+      (ok (search "\"Closed\" renamed from \"Done\"" (format-change (first changes))))
+      (ng (destructive-changes-p changes)))
+    (ok (null (diff-schemas (contact "New" "Done") (contact "New" "Done"))))
+    (ok (equal (ops (diff-schemas (make-schema :models (list (make-model "contact" :list (list (make-field :email :text)))))
+                                  (contact "New")))
+               '(:change-kind))
+        "a model made anew has its contents deleted, and no statuses to change")))
+
 (deftest field-help
   (flet ((blog (&rest cover-options)
            (make-schema :models (list (make-model "blog" :list

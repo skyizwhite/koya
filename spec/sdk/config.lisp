@@ -6,7 +6,7 @@
                 #:schema-models #:schema-webhooks #:schema-model #:model-field #:model-kind
                 #:field-option #:field-type #:schema-error #:model-preview-url #:model-public-url
                 #:model-label #:model-name #:webhook-url #:model-was #:field-was #:webhook-label
-                #:webhook-only #:field-name #:field-fields #:model-history-p))
+                #:webhook-only #:field-name #:field-fields #:model-history-p #:model-statuses))
 (in-package #:koya-spec/sdk/config)
 
 (defhook :before (clear-schema))
@@ -31,7 +31,7 @@
     (ok (equal (mapcar #'model-name (schema-models schema)) '("blog" "tag" "about")))
     (ok (eq (model-kind (schema-model schema "tag")) :list))
     (ok (signals (macroexpand-1 '(defmodel nokind () (title :text))) 'error) ":kind is required")
-    (ok (signals (macroexpand-1 '(defmodel badkind (:kind :table) (title :text))) 'error) ":kind must be :list or :object")
+    (ok (signals (macroexpand-1 '(defmodel badkind (:kind :table) (title :text))) 'error) ":kind must be :list, :object or :inquiry")
     (ok (eq (model-kind (schema-model schema "about")) :object))
     (ok (string= (model-preview-url (schema-model schema "about")) "https://x/about?draft-key={DRAFT_KEY}") "options are evaluated")
     (ok (string= (model-public-url (schema-model schema "about")) "https://x/about"))
@@ -45,6 +45,14 @@
     (ok (equal (field-option (model-field blog "category") :options) '("news" "tech")))
     (ok (eq (field-type (model-field blog "eventAt")) :datetime))
     (ok (string= (field-option (model-field blog "eventAt") :help) "When the event starts"))))
+
+(deftest an-inquiry-model
+  (defmodel contact (:kind :inquiry :label email :statuses ("New" ("Closed" :archived t :was "Done")))
+    (email :text :required t))
+  (let ((contact (schema-model (current-schema) "contact")))
+    (ok (eq (model-kind contact) :inquiry))
+    (ok (equal (model-statuses contact) '((:name "New") (:name "Closed" :archived t :was "Done")))
+        "its statuses are taken literally")))
 
 (deftest redefinition
   (defmodel blog (:kind :list) (title :text))

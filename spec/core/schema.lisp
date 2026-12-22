@@ -9,7 +9,8 @@
                 #:check-deployable
                 #:make-custom-field #:custom-field-name #:custom-field-fields #:field-fields
                 #:field-row-kinds #:field-row-kind #:model-fields #:model-options #:map-data-fields #:field-key
-                #:field-value #:without-field #:row-kind #:row-field-id #:row-fields #:key-name)
+                #:field-value #:without-field #:row-kind #:row-field-id #:row-fields #:key-name
+                #:model-statuses)
   (:import-from #:access
                 #:access #:accesses)
   (:export #:sample-schema #:with-seo #:blocks-schema))
@@ -198,6 +199,53 @@
       (ok (signals (check-schema broken) 'schema-error)))
     (ok (null (schema-errors (make-schema :webhooks (list (make-webhook "h" "https://h" :only '(m)))
                                           :models (list (make-model "m" :list nil))))))))
+
+(defun inquiry (&rest args &key (statuses '("New" "Closed")) (fields (list (make-field :email :text))) &allow-other-keys)
+  (apply #'make-model "contact" :inquiry fields :statuses statuses
+         (loop :for (key value) :on args :by #'cddr
+               :unless (member key '(:statuses :fields)) :append (list key value))))
+
+(deftest an-inquiry-model
+  (testing "it lists the statuses its inquiries move through"
+    (ok (equal (model-statuses (inquiry :statuses '("New" ("Done" :archived t) ("Spam" :was "Junk"))))
+               '((:name "New") (:name "Done" :archived t) (:name "Spam" :was "Junk"))))
+    (ok (signals (inquiry :statuses '()) 'schema-error) "at least one, where an inquiry starts")
+    (ok (signals (inquiry :statuses '(("Done" :archived t) "New")) 'schema-error)
+        "and the first cannot be archived, or a new inquiry would be hidden")
+    (ok (signals (inquiry :statuses '("New" "New")) 'schema-error) "no status twice")
+    (dolist (bad '(("") (5) (:new) (("Done" :archived "yes")) (("Done" :hidden t)) (("Done" :archived))
+                   (("Done" :was "Done")) (("Done" :was ""))))
+      (ok (signals (inquiry :statuses bad) 'schema-error) (format nil "~s" bad)))
+    (ok (signals (inquiry :statuses '("New" ("Done" :was "Old") ("Closed" :was "Old"))) 'schema-error)
+        "two statuses cannot come from the same one")
+    (ok (signals (inquiry :statuses '("New" ("Done" :was "New"))) 'schema-error)
+        "a status cannot be renamed from one the model still declares")
+    (ok (signals (make-model "blog" :list nil :statuses '("New")) 'schema-error) "only an inquiry model has statuses")
+    (ok (equal (model-statuses (model-forget-renames (inquiry :statuses '("New" ("Done" :was "Old" :archived t)))))
+               '((:name "New") (:name "Done" :archived t)))
+        "the server stores the statuses, not their renames"))
+  (testing "its fields are what a form sends"
+    (dolist (type '(:richtext :media :slug))
+      (ok (signals (inquiry :fields (list (make-field :x type))) 'schema-error) (format nil "no ~(~a~)" type)))
+    (ok (signals (inquiry :fields (list (make-field :x :reference :model "blog"))) 'schema-error) "no reference")
+    (ok (signals (inquiry :fields (list (make-field :x :custom :custom-field "seo"))) 'schema-error) "no custom field")
+    (ok (inquiry :fields (list (make-field :a :text :required t :max-length 50 :pattern "@") (make-field :b :textarea)
+                               (make-field :c :number) (make-field :d :boolean) (make-field :e :date)
+                               (make-field :f :datetime) (make-field :g :select :options '("x"))))
+        "and the types a form has")
+    (ok (signals (inquiry :fields (list (make-field :email :text :unique t))) 'schema-error)
+        "the same person may write again, so no field is unique")
+    (ok (signals (inquiry :fields (list (make-field :status :text))) 'schema-error)
+        "an inquiry's status is its own, not a field's"))
+  (testing "it is not published"
+    (ok (signals (inquiry :public-url "https://x") 'schema-error) "so it has no public URL")
+    (ok (signals (inquiry :preview-url "https://x") 'schema-error) "nor a preview")
+    (ok (signals (inquiry :history t) 'schema-error) "and no history, since it is not edited")
+    (ok (inquiry :label :email) "but a label names its inquiries")
+    (ok (= (length (schema-errors (make-schema :models (list (inquiry)
+                                                             (make-model "blog" :list (list (make-field :from :reference :model "contact")))))))
+           1)
+        "and nothing references it")))
 
 (deftest labels
   (testing "a model names the field that labels its contents"

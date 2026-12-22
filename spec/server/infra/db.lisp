@@ -54,7 +54,9 @@
                 #:fetch-session #:store-session #:remove-session)
   (:import-from #:koya-core/json
                 #:to-json #:jget)
-  (:import-from #:koya-server/usecases/ports/keys #:insert-delivery-key #:insert-management-key))
+  (:import-from #:koya-server/usecases/ports/keys #:insert-delivery-key #:insert-management-key)
+  (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry #:model-inquiries)
+  (:import-from #:koya-server/domain/inquiry #:make-inquiry #:inquiry-status #:inquiry-data #:inquiry-model))
 (in-package #:koya-spec/server/infra/db)
 
 (setup
@@ -85,24 +87,24 @@
   (migrate))
 
 (deftest migrations
-  (ok (= (current-version) 23))
+  (ok (= (current-version) 24))
   (ok (null (migrate)) "second run applies nothing")
   (ok (fetch-one "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'contents'")))
 
 (deftest a-migration-that-fails-leaves-the-database-as-it-was
   (migrated-fully)
-  (dolist (failing '((24 "CREATE TABLE probe (x TEXT)" "INSERT INTO nowhere VALUES (1)")
-                     (24 :foreign-keys-off "CREATE TABLE probe (x TEXT)"
+  (dolist (failing '((25 "CREATE TABLE probe (x TEXT)" "INSERT INTO nowhere VALUES (1)")
+                     (25 :foreign-keys-off "CREATE TABLE probe (x TEXT)"
                       "INSERT INTO delivery_keys (id, space, key_hash, created_at) VALUES ('k', 'nobody', 'h', 'now')")))
     (let ((koya-server/infra/db/migrations::*migrations*
             (append koya-server/infra/db/migrations::*migrations* (list failing))))
       (ok (signals (migrate)) (format nil "a migration ~:[whose statement fails~;that leaves a key pointing nowhere~] fails"
                                       (eq (second failing) :foreign-keys-off)))
-      (ok (= (current-version) 23) "its version is not recorded")
+      (ok (= (current-version) 24) "its version is not recorded")
       (ok (null (fetch-one "SELECT name FROM sqlite_master WHERE name = 'probe'")) "and what it did is undone")
       (ok (null (fetch-one "SELECT id FROM delivery_keys WHERE id = 'k'")))
       (ok (signals (migrate)) "so it fails again on the next start")
-      (ok (= (current-version) 23))))
+      (ok (= (current-version) 24))))
   (migrated-fully))
 
 (deftest a-database-a-newer-koya-migrated-is-not-opened
@@ -111,14 +113,14 @@
   (let ((refusal (handler-case (progn (migrate) nil)
                    (newer-database (e) (princ-to-string e)))))
     (ok (search "version 99" (or refusal "")) "the database's version is named")
-    (ok (search "knows up to 23" (or refusal "")) "and the newest this koya knows"))
+    (ok (search "knows up to 24" (or refusal "")) "and the newest this koya knows"))
   (ok (= (current-version) 99) "and nothing is written to it")
   (migrated-fully))
 
 (deftest a-session-kept-before-sessions-ended-is-ended
   (migrated-to 22)
   (exec "INSERT INTO sessions (id, data, expires_at) VALUES ('kept', '{}', ?)" (iso-from-now 3600))
-  (ok (equal (migrate) '(23)))
+  (ok (equal (migrate) '(23 24)))
   (ok (zerop (session-count)) "every session is ended, so the owner logs in again")
   (migrated-fully))
 
@@ -128,7 +130,7 @@
   (create-space "two")
   (exec "INSERT INTO media (id, space, filename, mime, size, width, height, alt, created_at)
          VALUES ('keptkeptkept', 'one', 'a.png', 'image/png', 3, 2, 1, 'An alt', '2024-01-01T00:00:00.000Z')")
-  (ok (equal (migrate) '(21 22 23)))
+  (ok (equal (migrate) '(21 22 23 24)))
   (ok (equal (col (fetch-one "SELECT * FROM media WHERE space = 'one' AND id = 'keptkeptkept'") "alt") "An alt")
       "a media is kept as it was")
   (ok (insert-media (make-media :space "two" :id "keptkeptkept" :filename "b.png" :mime "image/png" :size 1))
@@ -142,7 +144,7 @@
   (create-space "old")
   (exec "INSERT INTO schema_deploys (id, space, changes, change_count, destructive, deployed_by, created_at)
          VALUES ('d1', 'old', '[]', 1, 0, 'owner', '2024-01-01T00:00:00.000Z')")
-  (ok (equal (migrate) '(22 23)))
+  (ok (equal (migrate) '(22 23 24)))
   (let ((deploy (first (list-deploys "old"))))
     (ok (string= (deploy-by deploy) "owner") "a deploy is kept as it was")
     (ok (string= (deploy-via deploy) "") "and says nothing of an import or a copy it cannot know of"))
@@ -155,7 +157,7 @@
         "legacy" "about" "object"
         "{\"name\":\"about\",\"kind\":\"object\",\"fields\":[],\"previewUrl\":\"javascript:alert(1)\",\"publicUrl\":\"https://x/about\"}"
         0)
-  (ok (equal (migrate) '(10 11 12 13 14 15 16 17 18 19 20 21 22 23)))
+  (ok (equal (migrate) '(10 11 12 13 14 15 16 17 18 19 20 21 22 23 24)))
   (let ((definition (col (fetch-one "SELECT definition FROM models WHERE space = 'legacy'") "definition")))
     (ng (search "previewUrl" definition))
     (ok (search "https://x/about" definition) "a web address is kept"))
@@ -166,7 +168,7 @@
   (create-space "legacy")
   (exec "UPDATE spaces SET webhooks = ? WHERE name = 'legacy'"
         "[{\"label\":\"bare\",\"url\":\"example.com/hook\"},{\"label\":\"site\",\"url\":\"https://x/hook\"},{\"label\":\"ftp\",\"url\":\"ftp://x/hook\"}]")
-  (ok (equal (migrate) '(11 12 13 14 15 16 17 18 19 20 21 22 23)))
+  (ok (equal (migrate) '(11 12 13 14 15 16 17 18 19 20 21 22 23 24)))
   (ok (equal (mapcar (lambda (hook) (getf hook :label)) (space-webhooks "legacy")) '("site"))
       "the space still reads, with the one hook that can be sent")
   (migrated-fully))
@@ -178,7 +180,7 @@
         "older" "post" "list" "{\"name\":\"post\",\"kind\":\"list\",\"fields\":[{\"name\":\"title\",\"type\":\"text\"}]}" 0)
   (exec "INSERT INTO models (space, name, kind, definition, position) VALUES (?, ?, ?, ?, ?)"
         "older" "about" "object" "{\"name\":\"about\",\"kind\":\"object\",\"fields\":[],\"publicUrl\":\"https://x/about\"}" 1)
-  (ok (equal (migrate) '(18 19 20 21 22 23)))
+  (ok (equal (migrate) '(18 19 20 21 22 23 24)))
   (ok (every #'model-history-p (schema-models (load-schema "older")))
       "every model there was keeps the history it was keeping")
   (ok (string= (model-public-url (schema-model (load-schema "older") "about")) "https://x/about")
@@ -206,7 +208,7 @@
                  (format nil "~a-~3,'0d" space n) space)))
     (dotimes (n 200) (call "chatty" n))
     (dotimes (n 3) (call "quiet" n)))
-  (ok (equal (migrate) '(19 20 21 22 23)))
+  (ok (equal (migrate) '(19 20 21 22 23 24)))
   (flet ((ids (space)
            (mapcar (lambda (row) (col row "id"))
                    (fetch "SELECT id FROM webhook_deliveries WHERE space = ? ORDER BY id" space))))
@@ -369,6 +371,36 @@
     (ok (null (contents)) "an object turned into a list starts empty too")
     (delete-space "catalog")))
 
+(deftest a-deploy-carries-the-inquiries-with-it
+  (create-space "inbox")
+  (flet ((contact (name kind fields &rest options)
+           (make-schema :models (list (apply #'make-model name kind fields options))))
+         (receive (model status data)
+           (insert-inquiry (make-inquiry :id (new-id) :space "inbox" :model model :status status :data data
+                                         :created-at "2026-12-23T00:00:00.000Z" :updated-at "2026-12-23T00:00:00.000Z")))
+         (inquiries (model) (model-inquiries "inbox" model)))
+    (replace-schema "inbox" (contact "contact" :inquiry (list (make-field :email :text) (make-field :note :text))
+                                     :statuses '("New" "Done")))
+    (receive "contact" "New" (list :email "a@example.com" :note "Hello"))
+    (receive "contact" "Done" (list :email "b@example.com"))
+    (replace-schema "inbox" (contact "message" :inquiry (list (make-field :address :text :was :email))
+                                     :was 'contact :statuses '("New" ("Closed" :was "Done"))))
+    (let ((moved (inquiries "message")))
+      (ok (= (length moved) 2) "a renamed model keeps its inquiries")
+      (ok (equal (sort (mapcar #'inquiry-status moved) #'string<) '("Closed" "New"))
+          "a renamed status moves its inquiries to the new name")
+      (ok (find "a@example.com" moved :key (lambda (i) (access (inquiry-data i) :address)) :test #'equal)
+          "a renamed field moves its values")
+      (ok (every (lambda (i) (null (access (inquiry-data i) :note))) moved)
+          "and a removed field takes its values with it"))
+    (replace-schema "inbox" (contact "message" :list (list (make-field :address :text))))
+    (ok (null (inquiries "message")) "a model made anew keeps none of them")
+    (replace-schema "inbox" (contact "message" :inquiry (list (make-field :address :text)) :statuses '("New")))
+    (receive "message" "New" '())
+    (replace-schema "inbox" (make-schema))
+    (ok (null (fetch "SELECT id FROM inquiries WHERE space = ?" "inbox")) "and a removed model none")
+    (delete-space "inbox")))
+
 (deftest a-rename-carries-the-content-with-it
   (create-space "magazine")
   (replace-schema "magazine"
@@ -492,7 +524,7 @@
                  '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')")
   (exec "INSERT INTO content_revisions (content_id, event, data, created_at)
          VALUES ('kept', 'publish', '{\"title\":\"Old\",\"gone\":{\"a\":1}}', '2026-01-01T00:00:00.000Z')")
-  (ok (equal (migrate) '(12 13 14 15 16 17 18 19 20 21 22 23)))
+  (ok (equal (migrate) '(12 13 14 15 16 17 18 19 20 21 22 23 24)))
   (let ((content (stored-content "leftover" "kept")))
     (ng (nth-value 1 (access (content-published content) :gone)))
     (ng (nth-value 1 (access (content-draft content) :gone)))
@@ -565,7 +597,7 @@
     (row "live" "published" "{\"body\":\"<p>live</p>\"}" nil)
     (row "both" "published+draft" "{\"body\":\"<p>old</p>\"}" "{\"body\":\"<p>new</p>\"}")
     (row "bare" "draft" nil "{\"n\":1}"))
-  (ok (equal (migrate) '(14 15 16 17 18 19 20 21 22 23)))
+  (ok (equal (migrate) '(14 15 16 17 18 19 20 21 22 23 24)))
   (ok (texts-fit-p "older") "every content gets the text of its data")
   (ok (string= (col (fetch-one "SELECT draft_text FROM contents WHERE id = 'drafted'") "draft_text")
                "{\"body\":\"new & bold\"}"))
@@ -651,7 +683,7 @@
                  '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')")
   (exec "INSERT INTO content_revisions (content_id, event, data, created_at)
          VALUES ('about', 'publish', '{\"title\":\"One\"}', '2026-01-01T00:00:00.000Z')")
-  (ok (equal (migrate) '(13 14 15 16 17 18 19 20 21 22 23)))
+  (ok (equal (migrate) '(13 14 15 16 17 18 19 20 21 22 23 24)))
   (testing "what was stored moves into its space, history and all"
     (ok (string= (access (content-published (stored-content "one" "about")) :title) "One"))
     (ok (equal (mapcar #'revision-event (list-revisions "one" "about")) '("publish"))))
@@ -869,7 +901,7 @@
     (row "second" "page" nil "{\"slug\":\"same\"}")
     (row "only" "page" "{\"slug\":\"only\"}" nil)
     (row "pair" "twin" "{\"a\":\"x\",\"b\":\"y\"}" nil))
-  (ok (equal (migrate) '(16 17 18 19 20 21 22 23)))
+  (ok (equal (migrate) '(16 17 18 19 20 21 22 23 24)))
   (testing "the schema loses what a slug no longer takes, and is read"
     (dolist (row (fetch "SELECT definition FROM models WHERE space = 'older'"))
       (ng (search "\"from\"" (col row "definition")))
@@ -918,7 +950,7 @@
                  '2026-01-01T00:00:00.000Z', '2026-01-01T00:00:00.000Z')")
   (exec "INSERT INTO content_revisions (space, content_id, event, data, written_by, created_at)
          VALUES ('older', 'nulled', 'draft', '{\"title\":null,\"rows\":[{\"fieldId\":\"h\",\"text\":null}]}', '', '2026-01-01T00:00:00.000Z')")
-  (ok (equal (migrate) '(17 18 19 20 21 22 23)))
+  (ok (equal (migrate) '(17 18 19 20 21 22 23 24)))
   (let ((content (stored-content "older" "nulled")))
     (ok (string= (content-status content) "published+draft") "the content is as it was")
     (ok (equal (content-published content) '(:title "Live")) "less the nulls of its published data")

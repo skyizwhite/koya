@@ -260,7 +260,20 @@
      "ALTER TABLE schema_deploys ADD COLUMN deployed_via TEXT NOT NULL DEFAULT ''")
     (23
      "DELETE FROM sessions"
-     "ALTER TABLE sessions ADD COLUMN ends_at TEXT NOT NULL DEFAULT ''")))
+     "ALTER TABLE sessions ADD COLUMN ends_at TEXT NOT NULL DEFAULT ''")
+    (24
+     "CREATE TABLE inquiries (
+        id TEXT NOT NULL,
+        space TEXT NOT NULL,
+        model TEXT NOT NULL,
+        status TEXT NOT NULL,
+        data TEXT NOT NULL,
+        memo TEXT NOT NULL DEFAULT '',
+        created_at TEXT NOT NULL,
+        updated_at TEXT NOT NULL,
+        PRIMARY KEY (space, id),
+        FOREIGN KEY (space, model) REFERENCES models(space, name) ON DELETE CASCADE)"
+     "CREATE INDEX inquiries_by_model ON inquiries (space, model, created_at DESC)")))
 
 (defun drop-slug-options ()
   (dolist (row (fetch "SELECT space, name, definition FROM models"))

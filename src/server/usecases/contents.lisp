@@ -26,7 +26,7 @@
   (:import-from #:koya-server/usecases/delivery #:deliver)
   (:import-from #:koya-server/usecases/webhooks #:notify-webhooks)
   (:import-from #:koya-server/usecases/actor #:*actor*)
-  (:import-from #:koya-server/usecases/schema #:resolve-model)
+  (:import-from #:koya-server/usecases/schema #:resolve-content-model)
   (:import-from #:koya-server/domain/references #:reference-fields #:refers-p #:referrers #:held-references)
   (:import-from #:koya-server/usecases/held #:read-referenced #:usable-id-p)
   (:import-from #:koya-core/data #:data-equal)
@@ -122,7 +122,7 @@
   content)
 
 (defun stored-model (space model)
-  (nth-value 1 (resolve-model space (model-name model))))
+  (nth-value 1 (resolve-content-model space (model-name model))))
 
 (defun create (space model data &key publish created-at updated-at published-at revised-at)
   (let ((space-name space)

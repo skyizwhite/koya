@@ -124,10 +124,15 @@ the same name, so the schema can be edited live from the REPL.
 
 - **`(defwebhooks &rest webhooks)`** — each form is evaluated and must produce a
   `(webhook label url &key only)`. Re-evaluating replaces the whole list.
-- **`(defmodel name (&key kind preview-url public-url label was history) &body fields)`** —
-  `:kind` is required and is `:list` (many contents) or `:object` (exactly one).
+- **`(defmodel name (&key kind preview-url public-url label was history statuses) &body fields)`** —
+  `:kind` is required and is `:list` (many contents), `:object` (exactly one) or
+  `:inquiry` (what a site's form sends, see
+  [schema.md](schema.md#inquiry-model)).
   The URL templates are evaluated; each field form `(name type . options)` is
   taken literally. A model carries no webhooks: they all live in `defwebhooks`.
+  `:statuses`, an `:inquiry` model's and taken literally, lists its statuses,
+  each a string or a list of the string and `:archived` or `:was`, as in
+  `(defmodel contact (:kind :inquiry :statuses ("New" ("Closed" :archived t))) …)`.
 - **`(defcustomfield name &body fields)`** — a set of fields a model uses as one
   field of type `:custom`, its value an object of these fields, or as the rows of
   a `:repeater`. The fields are written as in `defmodel`, but none is a `:slug`,

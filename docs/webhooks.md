@@ -52,7 +52,9 @@ lists the changes to that model that change those answers, in the shape of a pla
 [schema.md](schema.md#changes)). A removed model is sent to the
 webhooks the deploy leaves that cover every model or that covered it until that
 deploy, a webhook being the same one across it while its label is. A deploy that only adds, or changes options, sends
-nothing, and neither does a plan:
+nothing, and neither does a plan. The delivery API serves nothing of an
+`inquiry` model, so a deploy sends nothing for one that is an `inquiry` model
+both before and after it:
 
 ```json
 {
