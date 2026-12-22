@@ -150,10 +150,10 @@
                  '(("email" "unknown_field") ("priority" "option")))
           "what was sent cannot be changed, and an internal field is checked as a content's"))
     (ok (signals (change-inquiry "website" (contact) id :status "Gone") 'invalid-input) "a status the model has not is refused")
-    (ok (equal (koya-error-code (handler-case (change-inquiry "website" (contact) id :status "Done" :since "2000-01-01T00:00:00.000Z")
+    (ok (equal (koya-error-code (handler-case (change-inquiry "website" (contact) id :status "Gone" :since "2000-01-01T00:00:00.000Z")
                                   (conflict (c) c)))
                "changed_elsewhere")
-        "and a change made after another since it was opened")
+        "and a change made after another since it was opened, before what it holds is checked")
     (ok (equal (inquiry-data (stored id)) '(:email "a@example.com")))
     (ok (string= (inquiry-status (stored id)) "New") "leaving it as it was")))
 

@@ -2,7 +2,7 @@
   (:use #:cl)
   (:import-from #:koya-core/schema
                 #:model-name #:model-fields #:model-statuses #:status-name #:status-archived-p
-                #:field-name #:field-key #:field-value #:field-internal-p)
+                #:field-name #:field-key #:field-internal-p)
   (:import-from #:koya-core/data #:blank-p #:data-equal)
   (:import-from #:koya-server/domain/content #:comparable-data)
   (:import-from #:koya-server/domain/errors #:fail #:not-found #:conflict #:invalid-input)
@@ -87,15 +87,6 @@
                   :unless (member key internal) :append (list key value))
             (without-nulls notes))))
 
-(defun notes-equal (model a b)
-  (let ((a (comparable-data model a))
-        (b (comparable-data model b)))
-    (every (lambda (field)
-             (multiple-value-bind (x x-found) (field-value a field)
-               (multiple-value-bind (y y-found) (field-value b field)
-                 (and (eq x-found y-found) (data-equal x y)))))
-           (internal-fields model))))
-
 (defun change-inquiry (space model id &key (status nil status-p) (notes nil notes-p) since)
   (with-transaction
     (let* ((model (nth-value 1 (resolve-inquiry-model space (model-name model))))
@@ -109,7 +100,7 @@
       (let ((status (if status-p status (inquiry-status inquiry)))
             (data (if notes-p (with-notes model (inquiry-data inquiry) notes) (inquiry-data inquiry))))
         (if (and (equal status (inquiry-status inquiry))
-                 (notes-equal model data (inquiry-data inquiry)))
+                 (data-equal (comparable-data model data) (comparable-data model (inquiry-data inquiry))))
             (values inquiry :unchanged)
             (progn
               (setf (inquiry-status inquiry) status
