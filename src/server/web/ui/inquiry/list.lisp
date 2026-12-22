@@ -20,6 +20,7 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal #:action-refused)
   (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options #:target-inquiry-model)
+  (:import-from #:koya-server/web/ui/select-filters #:read-selected #:selected-query #:~select-filters)
   (:import-from #:ningle-actions #:defaction)
   (:export #:show-inquiries
            #:browse-inquiries
@@ -30,8 +31,8 @@
 (defparameter +preview-length+ 80)
 
 (defun list-query (state &key (search-text (getf state :search-text)) (status (getf state :status))
-                              (page (getf state :page)))
-  (list :q (or search-text "") :status (or status "") :page page))
+                              (selected (getf state :selected)) (page (getf state :page)))
+  (list* :q (or search-text "") :status (or status "") :page page (selected-query selected)))
 
 (defun list-url (space model state &rest overrides)
   (render-uri (make-uri :path (model-url space model)
@@ -50,14 +51,16 @@
   (let ((status (param params "status")))
     (list :page (page-number params)
           :search-text (param params "q")
-          :status (and (member status (mapcar #'status-name (model-statuses model)) :test #'equal) status))))
+          :status (and (member status (mapcar #'status-name (model-statuses model)) :test #'equal) status)
+          :selected (read-selected params model))))
 
 (defun filtered-p (state)
-  (not (and (blank-p (getf state :search-text)) (blank-p (getf state :status)))))
+  (not (and (blank-p (getf state :search-text)) (blank-p (getf state :status)) (null (getf state :selected)))))
 
 (defun fetch-page (space model state)
   (inquiry-page space model :page (getf state :page) :page-size +page-size+
-                            :search-text (getf state :search-text) :status (getf state :status)))
+                            :search-text (getf state :search-text) :status (getf state :status)
+                            :selected (getf state :selected)))
 
 (defun preview (text)
   (let ((text (string-trim " " (regex-replace-all "\\s+" text " "))))
@@ -70,7 +73,7 @@
    (span :id "filters-clear" :class "inline-flex min-h-[2.125rem] items-center"
      (when (filtered-p state)
        (hsx (button :type "button" :class "btn"
-                    :data-action (browse-url space model state :search-text "" :status "" :page 1 :clear t)
+                    :data-action (browse-url space model state :search-text "" :status "" :selected nil :page 1 :clear t)
                     :n-on-click "$get(action)"
               "Clear"))))))
 
@@ -88,6 +91,7 @@
            (option :value "" :selected (blank-p (getf state :status))
              (if (some #'status-archived-p (model-statuses model)) "All but archived" "All"))
            (~status-options :model model :selected (getf state :status))))
+       (~select-filters :model model :selected (getf state :selected))
        (~filters-clear :space space :model model-name :state state)))))
 
 (defcomp ~inquiry-count (&key space model state total)
@@ -154,6 +158,7 @@
      (div :id "inquiries"
        (if (null inquiries)
            (hsx (~empty-state (cond ((not (blank-p (getf state :search-text))) "Nothing matches this search.")
+                                    ((getf state :selected) "Nothing matches these filters.")
                                     ((getf state :status) "No inquiries with this status.")
                                     (t "No inquiries yet."))))
            (hsx (form :method "post" :n-scope "koya.bulk({ ids })"

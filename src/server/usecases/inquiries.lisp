@@ -5,6 +5,7 @@
                 #:field-name #:field-key #:field-internal-p)
   (:import-from #:koya-core/data #:blank-p #:data-equal)
   (:import-from #:koya-server/domain/content #:comparable-data)
+  (:import-from #:koya-server/domain/query #:selected-filters)
   (:import-from #:koya-server/domain/errors #:fail #:not-found #:conflict #:invalid-input)
   (:import-from #:koya-core/validate #:validate-fields #:validation-error)
   (:import-from #:koya-core/time #:now-iso)
@@ -63,10 +64,11 @@
       (list status)
       (mapcar #'status-name (remove-if #'status-archived-p (model-statuses model)))))
 
-(defun inquiry-page (space model &key (page 1) page-size search-text status)
+(defun inquiry-page (space model &key (page 1) page-size search-text status selected)
   (multiple-value-bind (inquiries total)
       (list-inquiries space (model-name model) model
                       :statuses (listed-statuses model status)
+                      :filters (selected-filters selected)
                       :search (unless (blank-p search-text) search-text)
                       :limit page-size :offset (* (1- page) page-size))
     (values inquiries total (max 1 (ceiling total page-size)))))

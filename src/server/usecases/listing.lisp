@@ -7,7 +7,7 @@
                 #:list-contents #:count-contents #:find-object-content)
   (:import-from #:koya-server/domain/content #:content-data #:held-ids)
   (:import-from #:koya-server/usecases/ports/media #:find-media-by-ids)
-  (:import-from #:koya-server/domain/query #:make-query #:sortable-p)
+  (:import-from #:koya-server/domain/query #:make-query #:sortable-p #:selected-filters)
   (:export #:parse-sort
            #:content-page
            #:page-media
@@ -25,10 +25,11 @@
 (defun sort-orders (name direction)
   (if name (list (cons name direction)) (list (cons "createdAt" :desc))))
 
-(defun content-page (space model &key (page 1) page-size search-text status sort-name sort-direction published-only)
+(defun content-page (space model &key (page 1) page-size search-text status selected sort-name sort-direction published-only)
   (let ((query (make-query :limit page-size
                            :offset (* (1- page) page-size)
                            :orders (sort-orders sort-name sort-direction)
+                           :filters (selected-filters selected)
                            :search (unless (blank-p search-text) search-text))))
     (multiple-value-bind (contents total)
         (list-contents space (model-name model) model query :status :all

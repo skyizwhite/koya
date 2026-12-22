@@ -508,6 +508,39 @@
     (testing "an object model has no list"
       (ok (= 404 (call-action :get (browse-contents :space "website" :model "about")))))))
 
+(deftest the-list-filters-by-a-select-field
+  (with-schema ("website" (make-schema :models (list (make-model "paint" :list
+                                                               (list (make-field :name :text)
+                                                                     (make-field :main-color :select :options '("Red" "Blue"))
+                                                                     (make-field :finishes :select :options '("Matte" "Gloss") :many t))))))
+    (multiple-value-bind (space model) (resolve-model "website" "paint")
+      (create space model '(:name "Rose" :main-color "Red" :finishes #("Matte")))
+      (create space model '(:name "Ruby" :main-color "Red" :finishes #("Matte" "Gloss")))
+      (create space model '(:name "Sky" :main-color "Blue")))
+    (flet ((names (query)
+             (let ((body (nth-value 1 (request :get "/s/website/m/paint" :query query))))
+               (remove-if-not (lambda (name) (search (format nil ">~a<" name) body)) '("Rose" "Ruby" "Sky")))))
+      (let ((body (nth-value 1 (request :get "/s/website/m/paint"))))
+        (ok (search "<select id=\"f-main-color\" name=\"f-main-color\"" body) "each select field has a filter")
+        (ok (search "<option value=\"Blue\">Blue</option>" body) "offering its options")
+        (ng (search "f-name" body) "and no other field has one"))
+      (ok (equal (names "f-main-color=Red") '("Rose" "Ruby")) "it keeps the contents holding the option")
+      (ok (equal (names "f-finishes=Gloss") '("Ruby")) "or, on a many field, those holding it among others")
+      (ok (equal (names "f-main-color=Red&f-finishes=Matte&q=ru") '("Ruby")) "and goes with the others and the search")
+      (ok (equal (names "f-main-color=Green") '("Rose" "Ruby" "Sky")) "an option the field has not is no filter")
+      (ok (search "Nothing matches these filters."
+                  (nth-value 1 (request :get "/s/website/m/paint" :query "f-main-color=Blue&f-finishes=Gloss"))))
+      (multiple-value-bind (status body headers)
+          (call-action :get (browse-contents :space "website" :model "paint" :q "" :status "" :sort "" :page 1
+                                             :f-main-color "Red"))
+        (ok (= status 200))
+        (ok (search "2 of 3" body))
+        (ok (search "f-main-color=Red" body) "the actions carry it")
+        (ok (string= (replaced-url headers) "/s/website/m/paint?f-main-color=Red") "and so does the URL")
+        (let* ((clear (search ">Clear<" body))
+               (action (search "data-action=\"" body :from-end t :end2 clear)))
+          (ng (search "f-main-color" body :start2 action :end2 clear) "but Clear leaves it behind"))))))
+
 (deftest an-inquiry-model-is-no-list-of-contents
   (with-schema ("website" (make-schema :models (list (make-model "contact" :inquiry (list (make-field :email :text))
                                                                  :statuses '("New")))))

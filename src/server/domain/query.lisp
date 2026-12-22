@@ -14,6 +14,7 @@
            #:query-limit #:query-offset #:query-orders #:query-filters #:query-fields #:query-include
            #:query-search
            #:search-filters
+           #:selected-filters
            #:sortable-field-p
            #:sortable-p))
 (in-package #:koya-server/domain/query)
@@ -117,3 +118,6 @@
                                              :collect (format nil "~a.~a" (field-name field) (field-name inner))))))
     (cons (list (list "id" "equals" search-text))
           (mapcar (lambda (name) (list (list name "contains" search-text))) text-fields))))
+
+(defun selected-filters (selected)
+  (and selected (list (mapcar (lambda (pair) (list (car pair) "equals" (cdr pair))) selected))))
