@@ -198,6 +198,8 @@ adds or alters and what it needs to alter, for these points:
 
 ### How a review goes
 
+- A review is done by a subagent that did not write the change, not by whoever
+  made it. It is given what was asked and the change, not the author's reasons.
 - What a review finds outside the code under review is reported, not changed;
   it is changed only with the user's approval.
 - Whoever says something can or cannot happen runs the code to show it.
