@@ -10,7 +10,7 @@
                 #:media-file-path)
   (:import-from #:koya-server/usecases/ports/archives
                 #:write-archive #:create-upload #:upload-size #:append-to-upload #:delete-upload
-                #:call-with-upload #:archive-document #:map-archive-contents #:archive-entry-size
+                #:call-with-upload #:archive-document #:map-archive-contents #:map-archive-inquiries #:archive-entry-size
                 #:archive-entry-bytes #:purge-stale-archives)
   (:import-from #:koya-core/json
                 #:jobject #:jget
@@ -39,7 +39,9 @@
 (defun archive-file (name)
   (ensure-directories-exist (merge-pathnames name (archive-dir))))
 
-(defparameter +archive-version+ 2)
+(defparameter +archive-version+ 3)
+
+(defparameter +streamed+ '("contents" "inquiries"))
 
 (defstruct (archive (:constructor make-archive (entries)))
   entries document-file)
@@ -62,7 +64,12 @@
                (access content :revisions :test #'eq)))
     out))
 
-(defun write-document (path document contents)
+(defun inquiry->jvalue (inquiry)
+  (let ((out (jvalue-without inquiry '(:data))))
+    (setf (gethash "data" out) (data->jobject (access inquiry :data :test #'eq)))
+    out))
+
+(defun write-document (path document contents inquiries)
   (with-open-file (out path :direction :output :external-format :utf-8 :if-exists :supersede)
     (with-writer (writer :stream out)
       (begin-object writer)
@@ -75,6 +82,10 @@
       (write-key writer "contents")
       (begin-array writer)
       (funcall contents (lambda (content) (write-value writer (content->jvalue content))))
+      (end-array writer)
+      (write-key writer "inquiries")
+      (begin-array writer)
+      (funcall inquiries (lambda (inquiry) (write-value writer (inquiry->jvalue inquiry))))
       (end-array writer)
       (end-object writer))))
 
@@ -108,14 +119,14 @@
                   (loop :for revision :across revisions :do (false-as-null revision '("data"))))))))
 
 (defun document-head (document)
-  (unless (member (jget document "koyaExport") (list 1 +archive-version+))
+  (unless (member (jget document "koyaExport") (list 1 2 +archive-version+))
     (fail 'invalid-input (format nil "Unsupported archive version ~s (expected ~a)"
                                  (jget document "koyaExport") +archive-version+)))
   (when (eql (jget document "koyaExport") 1)
     (with-history (jget document "schema")))
   (let ((schema (jobject->schema (without-slug-options (jget document "schema")))))
     (remhash "schema" document)
-    (false-as-null document '("contents" "media" "deliveryKeys" "managementKeys"))
+    (false-as-null document '("contents" "inquiries" "media" "deliveryKeys" "managementKeys" "inquiryKeys"))
     (list* :schema schema (jvalue->data document))))
 
 (defun skip-value (parser event)
@@ -134,7 +145,7 @@
               (let ((head (jobject)))
                 (loop (multiple-value-bind (event key) (parse-next parser)
                         (when (eq event :end-object) (return))
-                        (if (equal key "contents")
+                        (if (member key +streamed+ :test #'equal)
                             (multiple-value-bind (event value) (parse-next parser)
                               (case event
                                 (:begin-array (skip-value parser event) (remhash key head))
@@ -163,26 +174,36 @@
   (versions-as-written (vector object))
   (jvalue->data object))
 
-(defmethod map-archive-contents (archive function)
+(defun inquiry-data (object)
+  (false-as-null object '("data"))
+  (jvalue->data object))
+
+(defun map-archive-array (archive name convert function)
   (with-parser (parser (document-file archive))
     (parse-next parser)
     (loop (multiple-value-bind (event key) (parse-next parser)
             (when (eq event :end-object) (return))
             (let ((event (parse-next parser)))
-              (if (and (equal key "contents") (eq event :begin-array))
-                  (loop :for content := (handler-case (parse-next-element parser :max-depth t :eof-error-p nil
-                                                                                 :eof-value parser)
-                                          (error () (fail 'invalid-input "space.json is not valid JSON")))
-                        :until (eq content parser)
-                        :do (funcall function (content-data content)))
+              (if (and (equal key name) (eq event :begin-array))
+                  (loop :for item := (handler-case (parse-next-element parser :max-depth t :eof-error-p nil
+                                                                              :eof-value parser)
+                                       (error () (fail 'invalid-input "space.json is not valid JSON")))
+                        :until (eq item parser)
+                        :do (funcall function (funcall convert item)))
                   (skip-value parser event)))))))
 
-(defmethod write-archive (document contents media)
+(defmethod map-archive-contents (archive function)
+  (map-archive-array archive "contents" #'content-data function))
+
+(defmethod map-archive-inquiries (archive function)
+  (map-archive-array archive "inquiries" #'inquiry-data function))
+
+(defmethod write-archive (document contents inquiries media)
   (let ((path (archive-file (format nil "export-~a.zip" (make-ulid))))
         (json (archive-file (format nil "export-~a.json" (make-ulid)))))
     (unwind-protect
          (progn
-           (write-document json document contents)
+           (write-document json document contents inquiries)
            (compress-zip
             (make-instance 'zip-file
                            :entries (map 'vector

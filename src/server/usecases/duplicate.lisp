@@ -21,6 +21,10 @@
                 #:find-space #:insert-space #:load-schema #:space-origin #:set-space-origin)
   (:import-from #:koya-server/usecases/ports/contents
                 #:map-space-contents #:insert-content #:delete-content #:content-history #:record-revision)
+  (:import-from #:koya-server/usecases/ports/inquiries #:map-space-inquiries #:insert-inquiry #:delete-inquiry)
+  (:import-from #:koya-server/domain/inquiry
+                #:make-inquiry #:inquiry-id #:inquiry-model #:inquiry-status #:inquiry-data
+                #:inquiry-created-at #:inquiry-updated-at)
   (:import-from #:koya-server/usecases/ports/media
                 #:space-media #:insert-media #:delete-media #:copy-media-file #:delete-media-file)
   (:import-from #:koya-server/usecases/media #:check-media-file #:call-with-written-media)
@@ -85,6 +89,15 @@
                                                    :data (funcall move model (revision-data r))
                                                    :by (revision-by r) :created-at (revision-created-at r))))))))))
 
+(defun copy-inquiries (source space)
+  (map-space-inquiries
+   source
+   (lambda (inquiry)
+     (insert-inquiry (make-inquiry :id (inquiry-id inquiry) :space space :model (inquiry-model inquiry)
+                                   :status (inquiry-status inquiry) :data (inquiry-data inquiry)
+                                   :created-at (inquiry-created-at inquiry)
+                                   :updated-at (inquiry-updated-at inquiry))))))
+
 (defun duplicate-space (source name &key sync)
   (let ((space (space-name name)))
     (resolve-space source)
@@ -99,7 +112,8 @@
            (insert-space space (new-webhook-secret))
            (replace-schema space schema :via (duplicated-from source))
            (when sync (set-space-origin space source))
-           (copy-contents source space schema moves)))))
+           (copy-contents source space schema moves)
+           (copy-inquiries source space)))))
     (log-info :koya.spaces "space ~a duplicated as ~a~:[~; to sync from it~]" source space sync)
     space))
 
@@ -118,6 +132,7 @@
 
 (defun clear-contents (space)
   (map-space-contents space (lambda (content) (delete-content space (content-id content))))
+  (map-space-inquiries space (lambda (inquiry) (delete-inquiry space (inquiry-model inquiry) (inquiry-id inquiry))))
   (let ((media (space-media space)))
     (dolist (m media) (delete-media space (media-id m)))
     media))
@@ -132,6 +147,7 @@
                     (syncable-origin space)
                     (let ((cleared (clear-contents space)))
                       (copy-contents origin space (load-schema space) moves)
+                      (copy-inquiries origin space)
                       (remove-if (lambda (m) (find (media-id m) moves :key (lambda (move) (media-id (car move)))
                                                                       :test #'string=))
                                  cleared)))))))

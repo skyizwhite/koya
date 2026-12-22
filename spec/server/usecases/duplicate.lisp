@@ -37,7 +37,11 @@
   (:import-from #:koya-spec/server/threads #:at-once)
   (:import-from #:koya-spec/server/logs #:logged)
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
-  (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*))
+  (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*)
+  (:import-from #:koya-server/usecases/inquiries #:submit #:change-inquiry)
+  (:import-from #:koya-server/usecases/ports/inquiries #:model-inquiries)
+  (:import-from #:koya-server/domain/inquiry
+                #:inquiry-id #:inquiry-status #:inquiry-data #:inquiry-created-at #:inquiry-updated-at))
 (in-package #:koya-spec/server/usecases/duplicate)
 
 (setup
@@ -404,3 +408,32 @@
   (ok (= 1 (length (space-contents "going-copy")))
       "a source removed while it is copied is removed after the copy is made with its content")
   (remove-space "going-copy"))
+
+(defun inbox-schema ()
+  (make-schema :models (list (make-model "contact" :inquiry
+                                         (list (make-field :email :text)
+                                               (make-field :priority :select :options '("High" "Low") :internal t))
+                                         :statuses '("New" "Done")))))
+
+(defun inquiries-of (space)
+  (sort (mapcar (lambda (i) (list (inquiry-id i) (inquiry-status i) (inquiry-data i)
+                                  (inquiry-created-at i) (inquiry-updated-at i)))
+                (model-inquiries space "contact"))
+        #'string< :key #'first))
+
+(deftest a-space-s-inquiries-are-copied-and-synced
+  (let ((*actor* "owner"))
+    (create-space "inbox")
+    (replace-schema "inbox" (inbox-schema))
+    (let ((first (inquiry-id (submit "inbox" (find-model "inbox" "contact") '(:email "a@example.com")))))
+      (change-inquiry "inbox" (find-model "inbox" "contact") first :status "Done" :notes '(:priority "High"))
+      (duplicate-space "inbox" "inbox-copy" :sync t)
+      (ok (equal (inquiries-of "inbox-copy") (inquiries-of "inbox"))
+          "a copy has the inquiries, with their ids, statuses, internal fields and times")
+      (submit "inbox-copy" (find-model "inbox-copy" "contact") '(:email "copy-only@example.com"))
+      (submit "inbox" (find-model "inbox" "contact") '(:email "b@example.com"))
+      (sync-space "inbox-copy")
+      (ok (equal (inquiries-of "inbox-copy") (inquiries-of "inbox"))
+          "and a sync makes them the origin's again, taking away the copy's own")
+      (ok (= 2 (length (inquiries-of "inbox"))) "leaving the origin's as they were"))
+    (dolist (space '("inbox-copy" "inbox")) (remove-space space))))

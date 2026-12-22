@@ -35,7 +35,7 @@
            (~icon :name :close)))
        (div :class "px-4 py-4"
          (p :class "text-sm"
-            "This replaces every content of " (strong space) ", with its history and media, by those of "
+            "This replaces every content of " (strong space) ", with its history and media, and every inquiry by those of "
             (strong origin) ". Its models, webhooks and keys stay as they are. Nothing is sent to the webhooks, "
             "and it cannot be undone.")
          (~sync-error))

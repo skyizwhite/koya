@@ -80,7 +80,7 @@
              (~icon :name :close)))
          (div :class "px-4 py-4"
            (p :class "text-sm"
-              "This makes a new space with the models, webhooks, contents, history and media of "
+              "This makes a new space with the models, webhooks, contents, history, media and inquiries of "
               (strong name) ". Its keys are not copied: make the new space's own.")
            (label :for input :class "label mt-4" "Name")
            (input :type "text" :id input :name "name" :value (format nil "~a-copy" name) :required t
