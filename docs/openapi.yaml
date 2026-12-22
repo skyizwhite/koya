@@ -197,8 +197,8 @@ paths:
         Keeps what a site's form sent as a new inquiry of an `inquiry` model,
         at the model's first status, and sends it to the webhooks whose `only`
         names the model (see webhooks.md). `data` is checked as a content's is,
-        and a `boolean` field it leaves out gets its `default`. 404 for a model
-        that is not an `inquiry` model.
+        and kept as it was sent, a field sent as `null` being one not sent. 404
+        for a model that is not an `inquiry` model.
       security: [{ inquiryKey: [] }]
       parameters:
         - $ref: "#/components/parameters/space"

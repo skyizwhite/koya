@@ -22,7 +22,8 @@
                                  (list (make-model "contact" :inquiry
                                                    (list (make-field :email :text :required t)
                                                          (make-field :topic :select :options '("Sales" "Support"))
-                                                         (make-field :reply :boolean :default t))
+                                                         (make-field :reply :boolean)
+                                                         (make-field :at :datetime))
                                                    :label :email :statuses '("New" "Done")))))))
 
 (setup (setup-api) (replace-schema "website" (inbox-schema)))
@@ -40,11 +41,10 @@
       (ok (string= (inquiry-id stored) (inquiry-id inquiry)))
       (ok (equal (inquiry-data stored) '(:email "a@example.com" :topic "Sales" :reply nil)))
       (ok (string= (inquiry-created-at stored) (inquiry-updated-at stored)) "and is received when it is written")))
-  (let ((id (inquiry-id (submit "website" (contact) '(:email "b@example.com" :topic :null)))))
-    (ok (let ((data (inquiry-data (find id (model-inquiries "website" "contact") :key #'inquiry-id :test #'string=))))
-          (and (equal (getf data :email) "b@example.com") (eq (getf data :reply) t)
-               (null (nth-value 1 (get-properties data '(:topic))))))
-      "a field left out starts at its default, and one sent as null is not kept, as for a content")))
+  (let ((id (inquiry-id (submit "website" (contact) '(:email "b@example.com" :topic :null :at "2026-12-23T10:30:45.000Z")))))
+    (ok (equal (inquiry-data (find id (model-inquiries "website" "contact") :key #'inquiry-id :test #'string=))
+               '(:email "b@example.com" :at "2026-12-23T10:30:45.000Z"))
+        "nothing is filled in or rounded, and a field sent as null is one not sent")))
 
 (deftest an-inquiry-that-does-not-fit-is-not-kept
   (dolist (case '(((:topic "Sales") "email" "required")
@@ -70,7 +70,7 @@
       (ok (string= (jget payload "id") (inquiry-id inquiry)))
       (ok (eq (jget payload "contents" "old") json-null) "nothing was there before it")
       (let ((new (jget payload "contents" "new")))
-        (ok (equal (sort (jkeys new) #'string<) '("createdAt" "email" "id" "reply" "status" "topic"))
+        (ok (equal (sort (jkeys new) #'string<) '("createdAt" "email" "id" "status" "topic"))
             "it holds what was sent, its status and when it came, and no memo")
         (ok (string= (jget new "status") "New"))
         (ok (string= (jget new "createdAt") (inquiry-created-at inquiry)))))))

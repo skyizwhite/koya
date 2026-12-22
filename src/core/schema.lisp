@@ -440,6 +440,9 @@
       (fail "model ~a: an inquiry model has no ~(~a~) field" (shown model-name) (field-type field)))
     (when (field-option field :unique)
       (fail "model ~a: field ~a cannot be unique in an inquiry model" (shown model-name) (shown (field-name field))))
+    (when (field-option field :default)
+      (fail "model ~a: field ~a cannot have a default in an inquiry model, which keeps what was sent"
+            (shown model-name) (shown (field-name field))))
     (when (string= (field-name field) "status")
       (fail "model ~a: status is an inquiry's own and cannot be a field" (shown model-name)))))
 

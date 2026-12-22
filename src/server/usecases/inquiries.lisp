@@ -4,7 +4,7 @@
   (:import-from #:koya-core/validate #:validate-content #:validation-error)
   (:import-from #:koya-core/time #:now-iso)
   (:import-from #:koya-server/domain/id #:new-id)
-  (:import-from #:koya-server/domain/content #:initial-data)
+  (:import-from #:koya-core/data #:without-nulls)
   (:import-from #:koya-server/domain/inquiry #:make-inquiry #:inquiry-id)
   (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry)
   (:import-from #:koya-server/usecases/ports/spaces #:space-webhook-secret)
@@ -16,7 +16,7 @@
 
 (defun receive (space model data)
   (let* ((model (nth-value 1 (resolve-inquiry-model space (model-name model))))
-         (data (initial-data model data))
+         (data (without-nulls data))
          (errors (validate-content model data)))
     (when errors
       (error 'validation-error :details errors))

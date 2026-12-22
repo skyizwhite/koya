@@ -23,8 +23,9 @@ every inquiry.
   that space and reaches nothing else, and no other key sends one. The route
   sits in the delivery API, `POST /api/v1/{space}/inquiries/{model}`, and its
   preflight allows only `GET`, so a page on another origin cannot send one.
-- What it sends is checked as a content's data is, kept at the model's first
-  status, and answered with the inquiry's id.
+- What it sends is checked as a content's data is, kept as it was sent at the
+  model's first status, with nothing filled in or rounded, and answered with the
+  inquiry's id.
 - A received inquiry is sent to webhooks as `submit`, and only to those whose
   `only` names its model.
 

@@ -236,6 +236,8 @@
         "and the types a form has")
     (ok (signals (inquiry :fields (list (make-field :email :text :unique t))) 'schema-error)
         "the same person may write again, so no field is unique")
+    (ok (signals (inquiry :fields (list (make-field :reply :boolean :default t))) 'schema-error)
+        "an inquiry is what was sent, so no field has a default to fill in")
     (ok (signals (inquiry :fields (list (make-field :status :text))) 'schema-error)
         "an inquiry's status is its own, not a field's"))
   (testing "it is not published"

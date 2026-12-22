@@ -151,7 +151,9 @@ checked as a content's are. The delivery API serves none of it, and no
 
 Its fields are what a form sends: `text`, `textarea`, `number`, `boolean`,
 `date`, `datetime` and `select`, none of them `unique`, since the same person may
-write again. A field may not be named `status`, which is the inquiry's own. It
+write again, and none with a `default`, since an inquiry is kept as it was sent:
+nothing is filled in or rounded. A field may not be named `status`, which is the
+inquiry's own. It
 takes `label`, but no `previewUrl`, `publicUrl` or `history`.
 
 `statuses` lists the statuses its inquiries move through, at least one, in the
@@ -217,8 +219,8 @@ model none. Its value is unique within the model without a `unique` option.
 | `was` | string | a field name other than this one and not a system field, see [Renames](#renames) |
 | `help` | string | non-empty; shown under the field's name in the editor, to say what the field expects |
 
-`default: true` on a `boolean` field sets it to `true` on a new content, or a
-new inquiry, whose `data` leaves it out; an explicit `false` is kept, and a `null` gets no default,
+`default: true` on a `boolean` field sets it to `true` on a new content whose
+`data` leaves it out; an explicit `false` is kept, and a `null` gets no default,
 so the field reads as `false`. On output the
 options of a field are written in alphabetical key order, so two equal fields
 serialize identically.
