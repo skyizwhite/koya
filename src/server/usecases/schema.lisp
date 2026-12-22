@@ -194,8 +194,11 @@
          (kept (mapcar #'status-name (model-statuses (schema-model schema model))))
          (renamed (loop :for c :in changes
                         :when (and (eq (getf c :op) :rename-status) (equal (getf c :model) model))
-                          :collect (cons (getf c :from) (getf c :status)))))
-    (loop :for inquiry :in (model-inquiries space stored-model)
+                          :collect (cons (getf c :from) (getf c :status))))
+         (taken-away (set-difference (mapcar #'status-name (getf change :from))
+                                     (append kept (mapcar #'car renamed))
+                                     :test #'string=)))
+    (loop :for inquiry :in (and taken-away (model-inquiries space stored-model))
           :for status := (inquiry-status inquiry)
           :unless (member (or (cdr (assoc status renamed :test #'string=)) status) kept :test #'string=)
             :collect (list :id (inquiry-id inquiry)

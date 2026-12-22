@@ -271,7 +271,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: "`destructive_changes`: destructive changes without `force=true`; `contents_do_not_fit`: stored contents do not fit a tightened option or a required field added, with or without `force`. `details` lists every change, with its `misfits`"
+          description: "`destructive_changes`: destructive changes without `force=true`; `contents_do_not_fit`: stored contents do not fit a tightened option or a required field added, or inquiries are at a status taken away, with or without `force`. `details` lists every change, with its `misfits`"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }

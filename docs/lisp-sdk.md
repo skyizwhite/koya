@@ -298,14 +298,16 @@ existing content through, and removing a field or changing its type, its
 target model or its custom field takes its values out of every published
 object, draft and revision (inside a custom field or a repeater's rows too),
 and a custom field dropped from a repeater takes its rows out of every
-revision; changing a model's kind deletes its contents and their history, as
-removing it would.
+revision; changing a model's kind deletes its contents and their history, or
+its inquiries, as removing it would.
 
 Tightening a field's options, or adding a `:required` field to a model that has
 contents, is not destructive (except dropping a custom field from a repeater, as
 above) but is checked: `plan` lists under the change every
 content whose stored value does not fit, and `deploy` is refused with
-`contents_do_not_fit`, `:force` or not, until they are changed to fit.
+`contents_do_not_fit`, `:force` or not, until they are changed to fit. An
+inquiry model's inquiries are kept as they were sent and not checked so; a
+status taken away while an inquiry is at it is refused the same way.
 
 Every deploy that changed something is recorded — what it changed, and the label
 of the management key that sent it — and is read afterwards on the space's Schema Deploys page in the admin UI.

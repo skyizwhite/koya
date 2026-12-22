@@ -87,7 +87,7 @@ list of them; without it the webhook fires for every model of the space."
 narrows it. Re-evaluating replaces the whole list."
   `(register-webhooks (list ,@webhooks)))
 
-(defmacro defmodel (name (&key kind preview-url public-url label was history statuses) &body fields)
+(defmacro defmodel (name (&key kind preview-url public-url label was history (statuses nil statuses-given)) &body fields)
   "Define (or redefine) model NAME. KIND is :list, :object or :inquiry and must
 be given.
 Each field is (NAME TYPE . OPTIONS) and is taken literally, e.g.
@@ -131,7 +131,7 @@ that status, and :WAS renames a status and moves its inquiries with it."
                 :label ',label
                 :history ,history
                 :was ',was
-                :statuses ',statuses)))
+                ,@(and statuses-given `(:statuses ',statuses)))))
 
 (defun current-schema ()
   "Return the validated schema built from all definitions so far."

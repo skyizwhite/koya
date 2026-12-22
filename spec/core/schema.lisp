@@ -221,6 +221,7 @@
     (ok (signals (inquiry :statuses '("New" ("Done" :was "New"))) 'schema-error)
         "a status cannot be renamed from one the model still declares")
     (ok (signals (make-model "blog" :list nil :statuses '("New")) 'schema-error) "only an inquiry model has statuses")
+    (ok (signals (make-model "blog" :list nil :statuses '()) 'schema-error) "not even none")
     (ok (equal (model-statuses (model-forget-renames (inquiry :statuses '("New" ("Done" :was "Old" :archived t)))))
                '((:name "New") (:name "Done" :archived t)))
         "the server stores the statuses, not their renames"))

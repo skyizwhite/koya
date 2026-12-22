@@ -56,7 +56,7 @@
                 #:to-json #:jget)
   (:import-from #:koya-server/usecases/ports/keys #:insert-delivery-key #:insert-management-key)
   (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry #:model-inquiries)
-  (:import-from #:koya-server/domain/inquiry #:make-inquiry #:inquiry-status #:inquiry-data #:inquiry-model))
+  (:import-from #:koya-server/domain/inquiry #:make-inquiry #:inquiry-status #:inquiry-data))
 (in-package #:koya-spec/server/infra/db)
 
 (setup

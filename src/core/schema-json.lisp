@@ -193,14 +193,15 @@
     (unless (or (null statuses) (array-p statuses)) (fail "model ~a: statuses must be an array" (shown name)))
     (refuse-unknown-keys strict obj '("name" "kind" "fields" "previewUrl" "publicUrl" "label" "history" "was" "statuses")
                          (format nil "model ~a" (shown name)))
-    (make-model name kind
-                (map 'list (lambda (f) (jobject->field f :strict strict)) (or fields #()))
-                :preview-url (model-value obj name "previewUrl")
-                :public-url (model-value obj name "publicUrl")
-                :label (model-value obj name "label")
-                :history (model-value obj name "history")
-                :was (model-value obj name "was")
-                :statuses (map 'list (lambda (status) (jobject->status status name :strict strict)) (or statuses #())))))
+    (apply #'make-model name kind
+           (map 'list (lambda (f) (jobject->field f :strict strict)) (or fields #()))
+           :preview-url (model-value obj name "previewUrl")
+           :public-url (model-value obj name "publicUrl")
+           :label (model-value obj name "label")
+           :history (model-value obj name "history")
+           :was (model-value obj name "was")
+           (and (nth-value 1 (jget obj "statuses"))
+                (list :statuses (map 'list (lambda (status) (jobject->status status name :strict strict)) statuses))))))
 
 (defun jobject->schema (obj &key strict)
   (unless (hash-table-p obj) (fail "schema must be a JSON object"))

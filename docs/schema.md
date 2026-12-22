@@ -300,9 +300,12 @@ and tightening the options is checked against the stored content (see
 - If the new name already exists in the deployed schema, the deploy falls back to
   a removal and an addition, which needs `force`.
 
-A status of an [inquiry model](#inquiry-model) is renamed the same way: with
-`was`, its inquiries move to the new name. Two statuses cannot be renamed from
-the same one, nor from one the model still declares.
+A status of an [inquiry model](#inquiry-model) is renamed with `was` too, and its
+inquiries move to the new name. Two statuses cannot be renamed from the same one,
+nor from one the model still declares. Where a field or a model would fall back to
+a removal and an addition, a status is taken away and another added: that is
+refused while an inquiry is at the status, `force` or not (see
+[Changes](#changes)), and needs no `force` otherwise.
 
 ## Content values
 

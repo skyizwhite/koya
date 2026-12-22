@@ -136,7 +136,7 @@ what comes back is not HTTP. KOYA-UNREACHABLE-CAUSE is the condition underneath.
         (format stream "~&~:[ ~;!~] ~a~%" (getf change :destructive) (getf change :description))
         (dolist (misfit (getf change :misfits))
           (let ((id (getf misfit :id)) (label (getf misfit :label)))
-            (format stream "~&    ~:[~a (~a)~;~*~a~] ~a (~a): ~a~%" (equal label id) label id (getf misfit :field)
+            (format stream "~&    ~:[~a (~a)~;~*~a~] ~a~@[ (~a)~]: ~a~%" (equal label id) label id (getf misfit :field)
                     (getf misfit :version) (getf misfit :message)))))))
 
 (defun schema-path (space &optional action)
@@ -166,7 +166,7 @@ confirmation when CONFIRM is true. Returns the applied changes."
                            (send t)
                            (return-from deploy nil)))
                       ((and (= (koya-error-status e) 409) (string= (koya-error-code e) "contents_do_not_fit"))
-                       (format stream "~&The deploy is refused: these contents do not fit it yet:~%")
+                       (format stream "~&The deploy is refused: these contents or inquiries do not fit it yet:~%")
                        (print-changes (koya-error-details e) stream)
                        (error e))
                       (t (error e)))))))

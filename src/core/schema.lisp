@@ -55,7 +55,6 @@
            #:status-name
            #:status-archived-p
            #:status-was
-           #:+inquiry-field-types+
            #:model-forget-renames
            #:make-webhook
            #:webhook-label
@@ -458,7 +457,7 @@
         ((and value (symbolp value)) (string-downcase (symbol-name value)))
         (t value)))
 
-(defun make-model (name kind fields &key preview-url public-url label was history statuses)
+(defun make-model (name kind fields &key preview-url public-url label was history (statuses nil statuses-given))
   (let ((name (string-downcase (string name)))
         (was (name-designator was))
         (label (if (and label (symbolp label)) (camel-name label) label)))
@@ -488,7 +487,7 @@
            (setf statuses (mapcar (lambda (status) (make-status name status)) statuses))
            (check-statuses name statuses)
            (check-inquiry-fields name fields))
-          (statuses
+          (statuses-given
            (fail "model ~a: only an inquiry model has statuses" (shown name))))
     (let ((names (mapcar #'field-name fields)))
       (when (/= (length names) (length (remove-duplicates names :test #'string=)))

@@ -33,8 +33,6 @@ has (`docs/compatibility.md`).
   stored inquiries. A status taken away while an inquiry is at it stops the
   deploy, as a misfit, since an inquiry must always be at a status the model
   has.
-- Its fields are of the types a form sends. None is `unique`, since the same
-  person writes again, and none is named `status`, which is the inquiry's own.
 
 Declaring inquiries under a key of their own in the schema document, beside
 `models`, was weighed: no client would ever see a `kind` it did not know. But a
