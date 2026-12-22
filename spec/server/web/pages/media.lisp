@@ -342,6 +342,16 @@
         (ok (search "Used by" (nth-value 1 (call-action :get (preview-media :space "website" :id id))))
             "and a refused delete leaves it in use")))))
 
+(deftest the-preview-names-an-object-that-uses-a-file-by-its-model
+  (let ((id (media-id (store-upload "website" (png-bytes 1 1) :filename "about.png"))))
+    (multiple-value-bind (space model) (resolve-model "website" "about")
+      (let ((user (content-id (create space model (list :body (format nil "<p><img src=\"/media/website/~a.png\"></p>" id)))))
+            (body (nth-value 1 (call-action :get (preview-media :space "website" :id id)))))
+        (ok (search "Used by 1 content" body))
+        (ok (search "<a href=\"/s/website/m/about\" class=\"text-fg hover:underline\">about</a>" body)
+            "the model's name is the link to its editor")
+        (ng (search user body) "and its id is not shown")))))
+
 (deftest clear-is-offered-only-for-a-field-holding-a-file
   (let ((clear "<button type=\"button\" class=\"btn\" hidden n-on-click=\"clear()\" n-bind-hidden=\"!media.id\"")
         (file (media-id (store-upload "website" (png-bytes 1 1) :filename "clearable.png"))))
