@@ -321,7 +321,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: "`destructive_changes`: destructive changes without `force=true`; `contents_do_not_fit`: stored contents do not fit a tightened option or a required field added, or inquiries are at a status taken away, with or without `force`. `details` lists every change, with its `misfits`"
+          description: "`destructive_changes`: destructive changes without `force=true`; `contents_do_not_fit`: stored contents do not fit a tightened option or a required field added, or inquiries are at a status taken away or hold an internal field's value that does not fit a tightened option, with or without `force`. `details` lists every change, with its `misfits`"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
@@ -1612,7 +1612,7 @@ components:
         destructive: { type: boolean }
         description: { type: string, examples: ["+ blog.title (text)"] }
         misfits:
-          description: Stored contents that do not fit a tightened option or a required field added, or inquiries at a status taken away; present only when there are some
+          description: Stored contents that do not fit a tightened option or a required field added, or inquiries at a status taken away or whose internal field does not fit a tightened option; present only when there are some
           type: array
           items: { $ref: "#/components/schemas/Misfit" }
 
@@ -1622,7 +1622,7 @@ components:
       properties:
         id: { type: string }
         label: { type: string, description: "The name the admin UI shows for the content or the inquiry: its model's label field, or its id", examples: ["Hello world"] }
-        field: { type: string, description: "The field, `field.subfield` inside a custom field, or `field[index]` / `field[index].subfield` in a repeater's row; `status` for an inquiry", examples: ["title", "blocks[1].text"] }
+        field: { type: string, description: "The field, `field.subfield` inside a custom field, or `field[index]` / `field[index].subfield` in a repeater's row; for an inquiry, `status` or an internal field", examples: ["title", "blocks[1].text"] }
         version: { type: string, enum: [published, draft], description: "The content's version that does not fit; an inquiry has none, and its misfit leaves it out" }
         message: { type: string, examples: ["must be at most 50 characters"] }
 

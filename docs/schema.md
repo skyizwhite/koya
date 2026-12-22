@@ -444,7 +444,7 @@ checked against every stored published object and draft of the model (not the
 history), unless the same deploy changes the model's `kind`, which deletes them. A value that does not fit it is listed under the change, as
 `"misfits": [{"id", "label", "field", "version", "message"}]` with `version` `published`
 or `draft`, and `label` the name the admin UI shows for the content (see the
-model's `label`). The change's description ends with how many contents do not fit. A deploy
+model's `label`). The change's description ends with how many contents, or inquiries, do not fit. A deploy
 with any is refused with `409 contents_do_not_fit`, `force` or not and before
 `destructive_changes` is, and the
 changes in `details`: change those contents under the schema as it is, then
@@ -476,7 +476,7 @@ an inquiry whose value does not fit is listed under the change as a misfit with
 no `version`. Turning a field `internal`, or back, is listed as the field
 removed and added again: its values are taken out of every inquiry, and the
 deploy needs `force`. A
-status taken away is: an inquiry at it is listed under `change_statuses` as a
+status taken away is checked too: an inquiry at it is listed under `change_statuses` as a
 misfit whose `field` is `status`, with no `version`, and the deploy is refused
 with `409 contents_do_not_fit` as above. Move those inquiries to another status,
 or rename the status with `was`, then deploy again. A field removed, renamed or

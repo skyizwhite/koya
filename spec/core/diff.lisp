@@ -124,7 +124,11 @@
                             (list :misfits (list (list :id "a" :field "title" :version "draft" :message "is required")
                                                  (list :id "a" :field "title" :version "published" :message "is required")
                                                  (list :id "b" :field "title" :version "draft" :message "is required"))))))
-        (ok (search "2 contents do not fit" (format-change change)))))))
+        (ok (search "2 contents do not fit" (format-change change)))))
+    (testing "and inquiries, which have no versions, as inquiries"
+      (let ((change (append (only (diff-schemas (blog) (blog :required t)))
+                            (list :misfits (list (list :id "a" :field "title" :message "is required"))))))
+        (ok (search "1 inquiry does not fit" (format-change change)))))))
 
 (deftest renames
   (flet ((posts (&rest fields)
