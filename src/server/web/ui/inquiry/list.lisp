@@ -4,7 +4,7 @@
   (:import-from #:quri #:make-uri #:render-uri)
   (:import-from #:cl-ppcre #:regex-replace-all)
   (:import-from #:koya-core/schema
-                #:model-kind #:model-name #:model-fields #:field-name #:model-statuses #:status-name #:status-archived-p)
+                #:model-name #:model-fields #:field-name #:model-statuses #:status-name #:status-archived-p)
   (:import-from #:koya-core/data #:blank-p)
   (:import-from #:koya-server/domain/inquiry
                 #:inquiry-id #:inquiry-status #:inquiry-data #:inquiry-created-at #:inquiry-label)
@@ -15,12 +15,11 @@
   (:import-from #:koya-server/web/lib/urls #:model-url #:content-url)
   (:import-from #:koya-server/web/lib/display #:short-time)
   (:import-from #:koya-server/web/lib/document #:set-title)
-  (:import-from #:koya-server/web/lib/target #:target-model)
   (:import-from #:koya-server/web/ui/layout #:~layout)
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~confirm-dialog #:~search-form)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal #:action-refused)
-  (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options)
+  (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options #:target-inquiry-model)
   (:import-from #:ningle-actions #:defaction)
   (:export #:show-inquiries
            #:browse-inquiries
@@ -205,10 +204,6 @@
                    (hsx (~filters :space space :model model :state (list :page 1)))
                    (hsx (~filters-clear :space space :model model-name :state state)))
                (if message (hsx (~toast :message message :kind kind)) (hsx (<>))))))))
-
-(defun target-inquiry-model (params)
-  (let ((model (target-model params)))
-    (and model (eq (model-kind model) :inquiry) model)))
 
 (defmacro with-inquiry-model ((space model) params &body body)
   `(let ((,space (param ,params "space"))

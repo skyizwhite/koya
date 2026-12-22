@@ -1,32 +1,28 @@
 (defpackage #:koya-server/web/ui/inquiry/detail
   (:use #:cl #:hsx)
   (:import-from #:koya-core/schema
-                #:model-kind #:model-name #:model-fields #:field-name #:field-value #:field-internal-p)
+                #:model-name #:model-fields #:field-name #:field-value #:field-internal-p)
   (:import-from #:koya-core/validate #:validation-error #:validation-error-details)
   (:import-from #:koya-server/domain/inquiry
                 #:inquiry-id #:inquiry-status #:inquiry-data #:inquiry-created-at #:inquiry-updated-at
                 #:inquiry-label)
   (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-code #:not-found)
-  (:import-from #:koya-server/usecases/inquiries #:resolve-inquiry #:change-inquiry #:remove-inquiry)
+  (:import-from #:koya-server/usecases/inquiries #:resolve-inquiry #:change-inquiry #:remove-inquiry #:internal-fields)
   (:import-from #:koya-server/web/lib/http #:param #:param-sent-p #:send-to #:set-response-status)
   (:import-from #:koya-server/web/lib/forms #:form->fields)
   (:import-from #:koya-server/web/lib/urls #:model-url #:content-url)
   (:import-from #:koya-server/web/lib/display #:short-time)
   (:import-from #:koya-server/web/lib/document #:set-title)
-  (:import-from #:koya-server/web/lib/target #:target-model)
   (:import-from #:koya-server/web/ui/layout #:~layout)
   (:import-from #:koya-server/web/ui/elements #:~confirm-dialog #:~errors)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/content/field-input #:~field-input #:~field-error)
   (:import-from #:koya-server/web/ui/toast #:~toast #:set-toast #:action-refusal #:action-refused #:form-missing)
-  (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options)
+  (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options #:target-inquiry-model)
   (:import-from #:ningle-actions #:defaction)
   (:export #:show-inquiry
            #:edit-inquiry))
 (in-package #:koya-server/web/ui/inquiry/detail)
-
-(defun internal-fields (model)
-  (remove-if-not #'field-internal-p (model-fields model)))
 
 (defun field-error (errors field)
   (getf (find (field-name field) errors :key (lambda (e) (getf e :field)) :test #'equal) :message))
@@ -107,7 +103,7 @@
 (defaction edit-inquiry :post (params)
   (let* ((space (param params "space"))
          (op (param params "op"))
-         (model (let ((m (target-model params))) (and m (eq (model-kind m) :inquiry) m)))
+         (model (target-inquiry-model params))
          (inquiry (target-inquiry params model)))
     (cond
       ((null model) (action-refusal "Unknown model." 404))

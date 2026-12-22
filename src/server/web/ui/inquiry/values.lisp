@@ -1,9 +1,11 @@
 (defpackage #:koya-server/web/ui/inquiry/values
   (:use #:cl #:hsx)
-  (:import-from #:koya-core/schema #:field-type #:field-value #:model-statuses #:status-name #:status-archived-p)
+  (:import-from #:koya-core/schema #:model-kind #:field-type #:field-value #:model-statuses #:status-name #:status-archived-p)
   (:import-from #:koya-server/web/lib/value-text #:value-text)
+  (:import-from #:koya-server/web/lib/target #:target-model)
   (:export #:inquiry-value-text
-           #:~status-options))
+           #:~status-options
+           #:target-inquiry-model))
 (in-package #:koya-server/web/ui/inquiry/values)
 
 (defun inquiry-value-text (field data)
@@ -18,3 +20,7 @@
              :for name := (status-name status)
              :collect (hsx (option :value name :selected (equal name selected)
                              (if (status-archived-p status) (format nil "~a (archived)" name) name)))))))
+
+(defun target-inquiry-model (params)
+  (let ((model (target-model params)))
+    (and model (eq (model-kind model) :inquiry) model)))
