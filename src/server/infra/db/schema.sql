@@ -31,6 +31,18 @@ CREATE TABLE "delivery_keys" (
   key_hash TEXT NOT NULL UNIQUE,
   label TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL);
+CREATE TABLE inquiries (
+  id TEXT NOT NULL,
+  space TEXT NOT NULL,
+  model TEXT NOT NULL,
+  status TEXT NOT NULL,
+  data TEXT NOT NULL,
+  memo TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (space, id),
+  FOREIGN KEY (space, model) REFERENCES models(space, name) ON DELETE CASCADE);
+CREATE INDEX inquiries_by_model ON inquiries (space, model, created_at DESC);
 CREATE TABLE management_keys (
   id TEXT PRIMARY KEY,
   space TEXT NOT NULL REFERENCES spaces(name) ON DELETE CASCADE,

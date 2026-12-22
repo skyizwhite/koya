@@ -23,7 +23,9 @@
   (:import-from #:koya-spec/server/usecases/media #:png-bytes #:media-root)
   (:import-from #:usocket #:socket-connect #:socket-close #:socket-error
                 #:socket-listen #:socket-accept #:socket-stream #:get-local-port)
-  (:import-from #:bordeaux-threads-2 #:make-thread #:join-thread))
+  (:import-from #:bordeaux-threads-2 #:make-thread #:join-thread)
+  (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry)
+  (:import-from #:koya-server/domain/inquiry #:make-inquiry))
 (in-package #:koya-spec/sdk/client)
 
 (defvar *port*)
@@ -126,7 +128,7 @@
                   (text (get-output-stream-string said)))
              (ok (and e (= (koya-error-status e) 409) (string= (koya-error-code e) "contents_do_not_fit"))
                  "a deploy that stored contents do not fit is refused even with force, and the refusal is signalled")
-             (ok (search "The deploy is refused: these contents do not fit it yet:" text) "after saying so")
+             (ok (search "The deploy is refused: these contents or inquiries do not fit it yet:" text) "after saying so")
              (ok (search (format nil "lisp (~a) name (" (getf tag :id)) text)
                  "naming each content by its label and id, and the field that does not fit")
              (ok (search (format nil "    ~a title (" (getf post :id)) text) "or by its id alone in a model without a label")
@@ -134,7 +136,21 @@
       (admin-delete-list-content 'tag (getf tag :id))
       (admin-delete-list-content 'blog (getf post :id))
       (declare-site)
-      (deploy :force t :stream (make-broadcast-stream)))))
+      (deploy :force t :stream (make-broadcast-stream))))
+  (unwind-protect
+       (progn
+         (defmodel contact (:kind :inquiry :label email :statuses ("New" "Done")) (email :text))
+         (deploy :stream (make-broadcast-stream))
+         (insert-inquiry (make-inquiry :id "inq1" :space "website" :model "contact" :status "Done"
+                                       :data '(:email "a@example.com")
+                                       :created-at "2026-12-23T00:00:00.000Z" :updated-at "2026-12-23T00:00:00.000Z"))
+         (defmodel contact (:kind :inquiry :label email :statuses ("New")) (email :text))
+         (let ((said (make-string-output-stream)))
+           (handler-case (deploy :force t :stream said) (koya-error () nil))
+           (ok (search "    a@example.com (inq1) status: is \"Done\"" (get-output-stream-string said))
+               "an inquiry at a status taken away is named with no version, since it has none")))
+    (declare-site)
+    (deploy :force t :stream (make-broadcast-stream))))
 
 (deftest contents-and-delivery
   (configure :delivery-key (create-delivery-key "website" :label "client"))

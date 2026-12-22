@@ -19,6 +19,7 @@ problem.
 - [Document](#document)
 - [Webhook](#webhook)
 - [Model](#model)
+- [Inquiry model](#inquiry-model)
 - [Field](#field)
 - [Custom field](#custom-field)
 - [Renames](#renames)
@@ -107,13 +108,14 @@ to:
 | Key | Type | Rules |
 |---|---|---|
 | `name` | string | `^[a-z][a-z0-9-]*$` |
-| `kind` | string | `list` (any number of contents) or `object` (exactly one) |
+| `kind` | string | `list` (any number of contents), `object` (exactly one) or `inquiry` (what a site's form sends, see [Inquiry model](#inquiry-model)) |
 | `fields` | array of [field](#field) | optional; names unique within the model |
 | `previewUrl` | string | optional; template for the editor's *Preview draft* link, starting with `http://` or `https://` |
 | `publicUrl` | string | optional; template for the editor's *Published page* link, starting with `http://` or `https://` |
 | `label` | string | optional; a `text` or `slug` field of this model (not one inside a custom field), whose value the admin UI shows for a content. Without it, or while the field is blank, a content is shown by its id, or an `object` model's by the model's name alone in the lists of what uses a media file and what refers to a content |
 | `history` | boolean | optional; `true` keeps every write to the model's contents as a revision, for the admin UI's history. Without it, or `false`, no revision is kept and the admin UI has no history for its contents |
 | `was` | string | optional; the name this model had, see [Renames](#renames) |
+| `statuses` | array of [status](#inquiry-model) | an `inquiry` model's, and only its |
 
 The URL templates substitute `{CONTENT_ID}`, `{CONTENT_SLUG}` and
 `{DRAFT_KEY}`, which is empty in `publicUrl`. `{CONTENT_SLUG}` is the value of the model's `slug` field: the
@@ -121,6 +123,43 @@ published one in `publicUrl`, the draft's in `previewUrl`. While it is blank
 the link is not shown, and a template that uses it on a model without a slug
 field is refused when the schema is deployed. Optional keys are omitted from
 the output when they have no value. A model carries no webhooks of its own.
+
+## Inquiry model
+
+An `inquiry` model holds what visitors send through a site's form, its
+**inquiries**, for the owner to handle in the admin UI. The delivery API serves
+none of it, and no `reference` field may point at it.
+
+```json
+{
+  "name": "contact",
+  "kind": "inquiry",
+  "label": "email",
+  "statuses": [
+    {"name": "New"},
+    {"name": "Replied"},
+    {"name": "Closed", "archived": true}
+  ],
+  "fields": [
+    {"name": "email", "type": "text", "required": true},
+    {"name": "message", "type": "textarea", "required": true}
+  ]
+}
+```
+
+Its fields are what a form sends: `text`, `textarea`, `number`, `boolean`,
+`date`, `datetime` and `select`, none of them `unique`, since the same person may
+write again. A field may not be named `status`, which is the inquiry's own. It
+takes `label`, but no `previewUrl`, `publicUrl` or `history`.
+
+`statuses` lists the statuses its inquiries move through, at least one, in the
+order the admin UI offers them. A new inquiry starts at the first.
+
+| Key | Type | Rules |
+|---|---|---|
+| `name` | string | non-empty; unique within the model |
+| `archived` | boolean | optional; an inquiry at an archived status is left out of the admin UI's list until the list is filtered by that status. The first status cannot be archived |
+| `was` | string | optional; the name this status had, see [Renames](#renames) |
 
 ## Field
 
@@ -261,6 +300,13 @@ and tightening the options is checked against the stored content (see
 - If the new name already exists in the deployed schema, the deploy falls back to
   a removal and an addition, which needs `force`.
 
+A status of an [inquiry model](#inquiry-model) is renamed with `was` too, and its
+inquiries move to the new name. Two statuses cannot be renamed from the same one,
+nor from one the model still declares. Where a field or a model would fall back to
+a removal and an addition, a status is taken away and another added: that is
+refused while an inquiry is at the status, `force` or not (see
+[Changes](#changes)), and needs no `force` otherwise.
+
 ## Content values
 
 The schema also fixes what a content's `data` object may hold. Every key must be
@@ -348,8 +394,9 @@ list of **changes**:
 |---|---|---|
 | `add_model` `add_field` | something new | no |
 | `remove_model` `remove_field` | something gone | **yes** |
-| `rename_model` `rename_field` | a `was` was matched, see [Renames](#renames) | no |
-| `change_kind` | a model's `kind` changed; its contents and their history are deleted | **yes** |
+| `rename_model` `rename_field` `rename_status` | a `was` was matched, see [Renames](#renames) | no |
+| `change_kind` | a model's `kind` changed; its contents and their history, or its inquiries, are deleted | **yes** |
+| `change_statuses` | an inquiry model's statuses changed | no; refused while an inquiry is at a status taken away, see below |
 | `change_field_type` | a field's `type` changed, the `model` a `reference` points at, or the `customField` a `custom` field uses | **yes** |
 | `change_field_options` | a field's options changed | no, unless a custom field is dropped from a repeater's `customFields`; when tightened, refused while stored content does not fit, see below |
 | `change_model_options` | `previewUrl` / `publicUrl` / `label` / `history` changed | no, unless `history` is taken away: the model's history is deleted |
@@ -387,8 +434,8 @@ tightened option that every stored value fits is applied without `force`, except
 a custom field dropped from a repeater's `customFields`, which is destructive as
 well.
 
-`path` is `webhooks` (the space's own), `customFields`, `model`, `model.field`
-or, inside a custom field, `model.field.subfield` (`model.field[customField].subfield`
+`path` is `webhooks` (the space's own), `customFields`, `model`, `model.field`,
+`model.statuses` or, inside a custom field, `model.field.subfield` (`model.field[customField].subfield`
 in a repeater), where a misfit's `field` is `field.subfield`, such as
 `card.title`, or `field[index].subfield` in a repeater. A `PUT` whose changes
 include a destructive one is refused with `409 destructive_changes` (the changes
@@ -402,6 +449,14 @@ contents and their history are deleted, as if the model were removed and added
 again under the same name. A field added later under that name starts
 empty. Taking `history` away from a model deletes the revisions of its contents;
 giving it one starts its history with the next write.
+
+An inquiry is kept as it was sent, so a tightened option of an inquiry model's
+field is not checked against stored inquiries: it holds for what is sent next. A
+status taken away is: an inquiry at it is listed under `change_statuses` as a
+misfit whose `field` is `status`, with no `version`, and the deploy is refused
+with `409 contents_do_not_fit` as above. Move those inquiries to another status,
+or rename the status with `was`, then deploy again. A field removed, renamed or
+retyped is carried through the inquiries as through the contents.
 
 A space whose server was upgraded to a koya that asks models for `history` had
 `"history": true` given to every model it held then, since their history had

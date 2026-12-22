@@ -16,6 +16,9 @@
   (:import-from #:koya-server/infra/db/schema-deploys #:record-deploy)
   (:import-from #:koya-server/infra/db/contents #:text-column)
   (:import-from #:koya-server/infra/db/sql #:json-path)
+  (:import-from #:koya-server/infra/db/inquiries
+                #:rename-inquiry-models #:rename-inquiry-field #:drop-inquiry-field #:drop-model-inquiries
+                #:rename-inquiry-status)
   (:import-from #:koya-core/time
                 #:now-iso)
   (:import-from #:koya-server/usecases/ports/spaces
@@ -103,6 +106,7 @@
          SELECT space, ?, kind, definition, position FROM models WHERE space = ? AND name = ?"
         to space from)
   (exec "UPDATE contents SET model = ? WHERE space = ? AND model = ?" to space from)
+  (rename-inquiry-models space from to)
   (exec "DELETE FROM models WHERE space = ? AND name = ?" space from))
 
 (defun rewrite-content-data (space model fn)
@@ -136,7 +140,8 @@
       t)))
 
 (defun rename-content-field (space model from to)
-  (rewrite-content-data space model (lambda (data) (rename-key data from to))))
+  (rewrite-content-data space model (lambda (data) (rename-key data from to)))
+  (rename-inquiry-field space model from to))
 
 (defun drop-inner-key (data outer kind inner)
   (let ((value (and data (gethash outer data))))
@@ -166,7 +171,8 @@
           path path path path space model)
     (exec "UPDATE content_revisions SET data = json_remove(data, ?)
            WHERE space = ? AND content_id IN (SELECT id FROM contents WHERE space = ? AND model = ?)"
-          path space space model)))
+          path space space model)
+    (drop-inquiry-field space model field)))
 
 (defun drop-row-kinds (space model field kinds)
   (flet ((gone-p (row) (and (hash-table-p row) (member (gethash "fieldId" row) kinds :test #'equal))))
@@ -183,7 +189,8 @@
         space space model))
 
 (defun drop-model-contents (space model)
-  (exec "DELETE FROM contents WHERE space = ? AND model = ?" space model))
+  (exec "DELETE FROM contents WHERE space = ? AND model = ?" space model)
+  (drop-model-inquiries space model))
 
 (defun apply-changes (space-name changes)
   (dolist (change changes)
@@ -198,6 +205,8 @@
          (when gone (drop-row-kinds space-name (getf change :model) (getf change :field) gone))))
       (:change-model-options
        (when (dropped-history-p change) (drop-model-history space-name (getf change :model))))
+      (:rename-status (rename-inquiry-status space-name (getf change :model)
+                                             (getf change :from) (getf change :status)))
       (:change-kind (drop-model-contents space-name (getf change :model))))))
 
 (defmethod save-schema (space-name schema changes &key (by "") (via ""))

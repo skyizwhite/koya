@@ -507,3 +507,13 @@
           "however far past it"))
     (testing "an object model has no list"
       (ok (= 404 (call-action :get (browse-contents :space "website" :model "about")))))))
+
+(deftest an-inquiry-model-is-no-list-of-contents
+  (with-schema ("website" (make-schema :models (list (make-model "contact" :inquiry (list (make-field :email :text))
+                                                                 :statuses '("New")))))
+    (multiple-value-bind (status body) (request :get "/s/website/m/contact")
+      (ok (= status 200) "it has a page")
+      (ng (search "New content" body) "where no content is made"))
+    (multiple-value-bind (status body) (request :get "/s/website/m/contact/new")
+      (ok (= status 404) "nor has it an editor")
+      (ok (search "Model not found" body)))))

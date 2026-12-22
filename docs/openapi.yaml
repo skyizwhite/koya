@@ -271,7 +271,7 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
-          description: "`destructive_changes`: destructive changes without `force=true`; `contents_do_not_fit`: stored contents do not fit a tightened option or a required field added, with or without `force`. `details` lists every change, with its `misfits`"
+          description: "`destructive_changes`: destructive changes without `force=true`; `contents_do_not_fit`: stored contents do not fit a tightened option or a required field added, or inquiries are at a status taken away, with or without `force`. `details` lists every change, with its `misfits`"
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ApiError" }
@@ -1107,7 +1107,7 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
     NotFound:
-      description: "`not_found`: unknown model, content, media or endpoint; a path ending in a slash or a method the route does not list is no endpoint"
+      description: "`not_found`: unknown model, content, media or endpoint; an `inquiry` model has no contents, so a route to its contents answers it; a path ending in a slash or a method the route does not list is no endpoint"
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
@@ -1223,7 +1223,7 @@ components:
       additionalProperties: false
       properties:
         name: { type: string, pattern: "^[a-z][a-z0-9-]*$" }
-        kind: { type: string, enum: [list, object] }
+        kind: { type: string, enum: [list, object, inquiry] }
         previewUrl:
           type: string
           pattern: "^[Hh][Tt][Tt][Pp][Ss]?://."
@@ -1256,6 +1256,26 @@ components:
           type: array
           description: Responses always carry it.
           items: { $ref: "#/components/schemas/Field" }
+        statuses:
+          type: array
+          description: |
+            An `inquiry` model's statuses, at least one, and no other model's.
+            A new inquiry starts at the first. See schema.md.
+          items: { $ref: "#/components/schemas/Status" }
+
+    Status:
+      type: object
+      required: [name]
+      additionalProperties: false
+      properties:
+        name: { type: string, minLength: 1 }
+        archived:
+          type: boolean
+          description: An inquiry at this status is left out of the admin UI's list until the list is filtered by it. The first status cannot be archived.
+        was:
+          type: string
+          minLength: 1
+          description: The name this status had; a deploy moves its inquiries to the new name, and a GET never returns it.
 
     Field:
       description: |
@@ -1509,23 +1529,23 @@ components:
           type: string
           enum: [change_webhooks, change_custom_fields, add_model, remove_model, rename_model, change_kind,
                  change_model_options, add_field, remove_field, rename_field,
-                 change_field_type, change_field_options]
-        path: { type: string, description: "`webhooks`, `customFields`, `model`, `model.field`, or `model.field.subfield` inside a custom field (`model.field[customField].subfield` in a repeater)", examples: ["blog.title", "page.blocks[heading].level"] }
+                 change_field_type, change_field_options, rename_status, change_statuses]
+        path: { type: string, description: "`webhooks`, `customFields`, `model`, `model.field`, `model.statuses`, or `model.field.subfield` inside a custom field (`model.field[customField].subfield` in a repeater)", examples: ["blog.title", "page.blocks[heading].level"] }
         destructive: { type: boolean }
         description: { type: string, examples: ["+ blog.title (text)"] }
         misfits:
-          description: Stored contents that do not fit a tightened option or a required field added; present only when there are some
+          description: Stored contents that do not fit a tightened option or a required field added, or inquiries at a status taken away; present only when there are some
           type: array
           items: { $ref: "#/components/schemas/Misfit" }
 
     Misfit:
       type: object
-      required: [id, label, field, version, message]
+      required: [id, label, field, message]
       properties:
         id: { type: string }
-        label: { type: string, description: "The name the admin UI shows for the content: its model's label field, or its id", examples: ["Hello world"] }
-        field: { type: string, description: "The field, `field.subfield` inside a custom field, or `field[index]` / `field[index].subfield` in a repeater's row", examples: ["title", "blocks[1].text"] }
-        version: { type: string, enum: [published, draft] }
+        label: { type: string, description: "The name the admin UI shows for the content or the inquiry: its model's label field, or its id", examples: ["Hello world"] }
+        field: { type: string, description: "The field, `field.subfield` inside a custom field, or `field[index]` / `field[index].subfield` in a repeater's row; `status` for an inquiry", examples: ["title", "blocks[1].text"] }
+        version: { type: string, enum: [published, draft], description: "The content's version that does not fit; an inquiry has none, and its misfit leaves it out" }
         message: { type: string, examples: ["must be at most 50 characters"] }
 
     Plan:

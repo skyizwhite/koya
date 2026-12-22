@@ -3,12 +3,15 @@
   (:import-from #:koya-core/schema
                 #:check-schema #:check-deployable #:schema-model #:model-field #:make-model
                 #:field-name #:field-option #:field-unique-p #:model-kind #:field-fields #:field-row-kind
-                #:field-path-parts #:custom-field-fields #:field-key #:field-value #:name-key #:row-field-id)
+                #:field-path-parts #:custom-field-fields #:field-key #:field-value #:name-key #:row-field-id
+                #:model-statuses #:status-name)
   (:import-from #:koya-core/validate #:validate-content #:blank-value-p)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:access #:access)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents #:model-contents #:update-content)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
+  (:import-from #:koya-server/usecases/ports/inquiries #:model-inquiries)
+  (:import-from #:koya-server/domain/inquiry #:inquiry-id #:inquiry-status #:inquiry-label)
   (:import-from #:koya-server/domain/content
                 #:content-id #:content-model #:content-published #:content-draft #:content-slugs
                 #:content-published-p #:content-draft-p #:content-label)
@@ -26,6 +29,7 @@
   (:export #:load-schema
            #:find-model
            #:resolve-model
+           #:resolve-content-model
            #:resolve-list-model
            #:resolve-object-model
            #:space-schema
@@ -47,14 +51,20 @@
                     (fail 'not-found (format nil "Model ~a does not exist" model-name)))))
     (values space model)))
 
-(defun resolve-list-model (space-name model-name)
+(defun resolve-content-model (space-name model-name)
   (multiple-value-bind (space model) (resolve-model space-name model-name)
+    (when (eq (model-kind model) :inquiry)
+      (fail 'not-found (format nil "~a is an inquiry model, which has no contents" model-name)))
+    (values space model)))
+
+(defun resolve-list-model (space-name model-name)
+  (multiple-value-bind (space model) (resolve-content-model space-name model-name)
     (when (eq (model-kind model) :object)
       (fail 'not-found (format nil "~a is an object model; its content is reached through the model, not an id" model-name)))
     (values space model)))
 
 (defun resolve-object-model (space-name model-name)
-  (multiple-value-bind (space model) (resolve-model space-name model-name)
+  (multiple-value-bind (space model) (resolve-content-model space-name model-name)
     (unless (eq (model-kind model) :object)
       (fail 'not-found (format nil "~a is a list model; a content of it is reached through its id" model-name)))
     (values space model)))
@@ -81,8 +91,13 @@
           (find inner (inner-fields field kind) :key #'field-name :test #'string=)
           field))))
 
+(defun inquiry-model-p (schema name)
+  (let ((model (schema-model schema name)))
+    (and model (eq (model-kind model) :inquiry))))
+
 (defun checked-change-p (change schema changes)
   (and (not (made-anew-p changes (getf change :model)))
+       (not (inquiry-model-p schema (getf change :model)))
        (or (tightened-change-p change)
            (and (eq (getf change :op) :add-field)
                 (field-option (changed-field schema change) :required)))))
@@ -173,26 +188,49 @@
                    misfit))
           misfits))
 
+(defun status-misfits (space before schema changes change)
+  (let* ((model (getf change :model))
+         (stored-model (stored-name changes :rename-model model))
+         (kept (mapcar #'status-name (model-statuses (schema-model schema model))))
+         (renamed (loop :for c :in changes
+                        :when (and (eq (getf c :op) :rename-status) (equal (getf c :model) model))
+                          :collect (cons (getf c :from) (getf c :status))))
+         (taken-away (set-difference (mapcar #'status-name (getf change :from))
+                                     (append kept (mapcar #'car renamed))
+                                     :test #'string=)))
+    (loop :for inquiry :in (and taken-away (model-inquiries space stored-model))
+          :for status := (inquiry-status inquiry)
+          :unless (member (or (cdr (assoc status renamed :test #'string=)) status) kept :test #'string=)
+            :collect (list :id (inquiry-id inquiry)
+                           :label (inquiry-label inquiry (schema-model before stored-model))
+                           :field "status"
+                           :message (format nil "is ~s, which the model no longer has" status)))))
+
+(defun field-misfits (before schema changes change contents)
+  (let* ((model (getf change :model))
+         (outer (outer-name (getf change :field)))
+         (field (model-field (schema-model schema model) outer))
+         (stored-model (stored-name changes :rename-model model))
+         (key (stored-name changes :rename-field model outer))
+         (of-model (remove-if-not (lambda (c) (equal (content-model c) stored-model)) contents))
+         (gone (gone-inside changes model outer))
+         (misfits (if (nth-value 2 (field-path-parts (getf change :field)))
+                      (inner-misfits of-model field (nth-value 1 (field-path-parts (getf change :field)))
+                                     (changed-field schema change) key gone)
+                      (append (value-misfits of-model field key gone)
+                              (and (field-unique-p field) (unique-misfits of-model field key))))))
+    (labelled misfits of-model (schema-model before stored-model))))
+
 (defun with-misfits (space before schema changes)
   (let ((contents (space-contents space)))
     (mapcar (lambda (change)
-              (if (checked-change-p change schema changes)
-                  (let* ((model (getf change :model))
-                         (outer (outer-name (getf change :field)))
-                         (field (model-field (schema-model schema model) outer))
-                         (stored-model (stored-name changes :rename-model model))
-                         (key (stored-name changes :rename-field model outer))
-                         (of-model (remove-if-not (lambda (c) (equal (content-model c) stored-model)) contents))
-                         (gone (gone-inside changes model outer))
-                         (misfits (if (nth-value 2 (field-path-parts (getf change :field)))
-                                      (inner-misfits of-model field (nth-value 1 (field-path-parts (getf change :field)))
-                                                     (changed-field schema change) key gone)
-                                      (append (value-misfits of-model field key gone)
-                                              (and (field-unique-p field) (unique-misfits of-model field key))))))
-                    (if misfits
-                        (append change (list :misfits (labelled misfits of-model (schema-model before stored-model))))
-                        change))
-                  change))
+              (let ((misfits (cond ((eq (getf change :op) :change-statuses)
+                                    (status-misfits space before schema changes change))
+                                   ((checked-change-p change schema changes)
+                                    (field-misfits before schema changes change contents)))))
+                (if misfits
+                    (append change (list :misfits misfits))
+                    change)))
             changes)))
 
 (defun plan (name schema)
@@ -230,12 +268,17 @@
     (store-schema space schema changes by via)
     changes))
 
+(defun never-served-p (kept old)
+  (every (lambda (model) (or (null model) (eq (model-kind model) :inquiry))) (list kept old)))
+
 (defun notify-deploy (space before changes)
   (loop :for (model-name . model-changes) :in (changes-by-served-model changes)
         :for kept := (find-model space model-name)
-        :do (notify-webhooks space (or kept (schema-model before model-name)) nil :deploy
-                             :changes model-changes :secret (space-webhook-secret space)
-                             :covered-in (and (not kept) before))))
+        :for old := (and before (schema-model before (stored-name changes :rename-model model-name)))
+        :unless (never-served-p kept old)
+          :do (notify-webhooks space (or kept (schema-model before model-name)) nil :deploy
+                               :changes model-changes :secret (space-webhook-secret space)
+                               :covered-in (and (not kept) before))))
 
 (defun deploy (name schema &key force)
   (check-deployable schema)

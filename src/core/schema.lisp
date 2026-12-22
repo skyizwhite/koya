@@ -51,6 +51,10 @@
            #:model-slug-field
            #:model-options
            #:model-was
+           #:model-statuses
+           #:status-name
+           #:status-archived-p
+           #:status-was
            #:model-forget-renames
            #:make-webhook
            #:webhook-label
@@ -381,7 +385,63 @@
   name
   kind
   fields
-  options)
+  options
+  statuses)
+
+(defparameter +inquiry-field-types+ '(:text :textarea :number :boolean :date :datetime :select))
+
+(defun status-name (status) (getf status :name))
+(defun status-archived-p (status) (getf status :archived))
+(defun status-was (status) (getf status :was))
+
+(defun status-name-p (value)
+  (and (stringp value) (plusp (length value))))
+
+(defun make-status (model-name given)
+  (let* ((given (if (consp given) given (list given)))
+         (name (first given))
+         (options (rest given)))
+    (unless (and (null (cdr (last given))) (evenp (length options)))
+      (fail "model ~a: a status is a name, or a name with archived and was, got ~s" (shown model-name) given))
+    (loop :for (key) :on options :by #'cddr
+          :unless (member key '(:archived :was))
+            :do (fail "model ~a: a status takes archived and was, not ~a" (shown model-name) (option-name key)))
+    (let ((archived (getf options :archived))
+          (was (getf options :was)))
+      (unless (status-name-p name)
+        (fail "model ~a: a status must be a non-empty string, got ~a" (shown model-name) (shown name)))
+      (unless (member archived '(t nil))
+        (fail "model ~a: status ~a: archived must be true or false, got ~a" (shown model-name) (shown name) (shown archived)))
+      (when was
+        (unless (status-name-p was)
+          (fail "model ~a: status ~a: was must be a non-empty string, got ~a" (shown model-name) (shown name) (shown was)))
+        (when (string= was name)
+          (fail "model ~a: status ~a: was must name the status it was renamed from, not itself" (shown model-name) (shown name))))
+      (append (list :name name) (and archived (list :archived t)) (and was (list :was was))))))
+
+(defun check-statuses (model-name statuses)
+  (when (null statuses)
+    (fail "model ~a: an inquiry model needs at least one status" (shown model-name)))
+  (let ((names (mapcar #'status-name statuses))
+        (renames (remove nil (mapcar #'status-was statuses))))
+    (when (/= (length names) (length (remove-duplicates names :test #'string=)))
+      (fail "model ~a has duplicate statuses" (shown model-name)))
+    (when (/= (length renames) (length (remove-duplicates renames :test #'string=)))
+      (fail "model ~a: two statuses are renamed from the same status" (shown model-name)))
+    (dolist (was renames)
+      (when (member was names :test #'string=)
+        (fail "model ~a: a status is renamed from ~a, which the model still declares" (shown model-name) (shown was)))))
+  (when (status-archived-p (first statuses))
+    (fail "model ~a: the first status is where an inquiry starts, so it cannot be archived" (shown model-name))))
+
+(defun check-inquiry-fields (model-name fields)
+  (dolist (field fields)
+    (unless (member (field-type field) +inquiry-field-types+)
+      (fail "model ~a: an inquiry model has no ~(~a~) field" (shown model-name) (field-type field)))
+    (when (field-option field :unique)
+      (fail "model ~a: field ~a cannot be unique in an inquiry model" (shown model-name) (shown (field-name field))))
+    (when (string= (field-name field) "status")
+      (fail "model ~a: status is an inquiry's own and cannot be a field" (shown model-name)))))
 
 (defun check-field-renames (model-name fields)
   (let ((names (mapcar #'field-name fields))
@@ -397,7 +457,7 @@
         ((and value (symbolp value)) (string-downcase (symbol-name value)))
         (t value)))
 
-(defun make-model (name kind fields &key preview-url public-url label was history)
+(defun make-model (name kind fields &key preview-url public-url label was history (statuses nil statuses-given))
   (let ((name (string-downcase (string name)))
         (was (name-designator was))
         (label (if (and label (symbolp label)) (camel-name label) label)))
@@ -417,13 +477,23 @@
         (fail "model ~a: was ~a must be a model name" (shown name) (shown was)))
       (when (string= was name)
         (fail "model ~a: was must name the model it was renamed from, not itself" (shown name))))
-    (unless (member kind '(:list :object))
-      (fail "model ~a: kind must be \"list\" or \"object\", got ~a" (shown name) (shown kind)))
+    (unless (member kind '(:list :object :inquiry))
+      (fail "model ~a: kind must be \"list\", \"object\" or \"inquiry\", got ~a" (shown name) (shown kind)))
+    (unless (listp statuses)
+      (fail "model ~a: statuses must be a list, got ~a" (shown name) (shown statuses)))
+    (cond ((eq kind :inquiry)
+           (when (or preview-url public-url history)
+             (fail "model ~a: an inquiry model has no preview or public URL and no history" (shown name)))
+           (setf statuses (mapcar (lambda (status) (make-status name status)) statuses))
+           (check-statuses name statuses)
+           (check-inquiry-fields name fields))
+          (statuses-given
+           (fail "model ~a: only an inquiry model has statuses" (shown name))))
     (let ((names (mapcar #'field-name fields)))
       (when (/= (length names) (length (remove-duplicates names :test #'string=)))
         (fail "model ~a has duplicate field names" (shown name))))
     (check-field-renames name fields)
-    (%make-model :name name :kind kind :fields fields
+    (%make-model :name name :kind kind :fields fields :statuses statuses
                  :options (append (and preview-url (list :preview-url preview-url))
                                   (and public-url (list :public-url public-url))
                                   (and label (list :label label))
@@ -445,7 +515,8 @@
 (defun model-forget-renames (model)
   (%make-model :name (model-name model) :kind (model-kind model)
                :fields (mapcar #'field-forget-rename (model-fields model))
-               :options (forget-rename (model-options model))))
+               :options (forget-rename (model-options model))
+               :statuses (mapcar #'forget-rename (model-statuses model))))
 
 (defun model-slug-field (model)
   (let ((slugs (remove-if-not (lambda (field) (eq (field-type field) :slug)) (model-fields model))))
@@ -474,7 +545,8 @@
                (t field))))
       (%make-model :name (model-name model) :kind (model-kind model)
                    :fields (mapcar #'resolve (model-fields model))
-                   :options (model-options model)))))
+                   :options (model-options model)
+                   :statuses (model-statuses model)))))
 
 (defun make-schema (&key webhooks custom-fields models)
   (let ((names (mapcar #'model-name models)))
@@ -515,11 +587,16 @@
       (dolist (field (model-fields model))
         (case (field-type field)
           (:reference
-           (let ((target (field-option field :model)))
-             (unless (schema-model schema target)
-               (push (format nil "~a.~a references unknown model ~a"
-                             (model-name model) (field-name field) (shown target))
-                     errors))))
+           (let* ((target (field-option field :model))
+                  (referenced (schema-model schema target)))
+             (cond ((null referenced)
+                    (push (format nil "~a.~a references unknown model ~a"
+                                  (model-name model) (field-name field) (shown target))
+                          errors))
+                   ((eq (model-kind referenced) :inquiry)
+                    (push (format nil "~a.~a references the inquiry model ~a, which has no published contents"
+                                  (model-name model) (field-name field) (shown target))
+                          errors)))))
           (:custom
            (let ((name (field-option field :custom-field)))
              (unless (schema-custom-field schema name)
@@ -542,11 +619,16 @@
     (dolist (custom (schema-custom-fields schema))
       (dolist (field (custom-field-fields custom))
         (when (eq (field-type field) :reference)
-          (let ((target (field-option field :model)))
-            (unless (schema-model schema target)
-              (push (format nil "custom field ~a.~a references unknown model ~a"
-                            (custom-field-name custom) (field-name field) (shown target))
-                    errors))))))
+          (let* ((target (field-option field :model))
+                 (referenced (schema-model schema target)))
+            (cond ((null referenced)
+                   (push (format nil "custom field ~a.~a references unknown model ~a"
+                                 (custom-field-name custom) (field-name field) (shown target))
+                         errors))
+                  ((eq (model-kind referenced) :inquiry)
+                   (push (format nil "custom field ~a.~a references the inquiry model ~a, which has no published contents"
+                                 (custom-field-name custom) (field-name field) (shown target))
+                         errors)))))))
     (dolist (model (schema-models schema))
       (let ((label (model-label model)))
         (when label

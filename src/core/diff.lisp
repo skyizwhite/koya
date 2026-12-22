@@ -4,6 +4,7 @@
                 #:schema-webhooks #:schema-models #:schema-custom-fields #:field-fields
                 #:custom-field-name #:custom-field-fields #:field-row-kinds #:field-row-kind
                 #:model-name #:model-kind #:model-fields #:model-options #:model-was
+                #:model-statuses #:status-name #:status-archived-p #:status-was
                 #:field-name #:field-type #:field-options #:field-was
                 #:forget-rename)
   (:import-from #:koya-core/case
@@ -143,12 +144,22 @@
       (lambda (f) (list (list :op :remove-field :model model :field (field-name f) :from (field-type f))))
       (lambda (o n) (field-changes model o n renames))))))
 
+(defun status-changes (model old new)
+  (let ((pairs (rename-pairs old new #'status-name #'status-was))
+        (from (mapcar #'forget-rename old))
+        (to (mapcar #'forget-rename new)))
+    (append (loop :for (o . n) :in pairs
+                  :collect (list :op :rename-status :model model :status (status-name n) :from (status-name o)))
+            (unless (and (= (length from) (length to)) (every #'plist-equal from to))
+              (list (list :op :change-statuses :model model :from from :to to))))))
+
 (defun model-changes (old new renames)
   (let ((from (forget-rename (model-options old)))
         (to (forget-rename (model-options new))))
-    (append (unless (eq (model-kind old) (model-kind new))
-              (list (list :op :change-kind :model (model-name new)
-                          :from (model-kind old) :to (model-kind new))))
+    (append (if (eq (model-kind old) (model-kind new))
+                (status-changes (model-name new) (model-statuses old) (model-statuses new))
+                (list (list :op :change-kind :model (model-name new)
+                            :from (model-kind old) :to (model-kind new))))
             (unless (plist-equal from to)
               (list (list :op :change-model-options :model (model-name new) :from from :to to)))
             (diff-fields (model-name new) (model-fields old) (model-fields new) renames))))
@@ -234,11 +245,21 @@
 (defun change-path (change)
   (format nil "~@[~a~]~@[.~a~]"
           (or (getf change :model) (if (eq (getf change :op) :change-custom-fields) "customFields" "webhooks"))
-          (getf change :field)))
+          (if (member (getf change :op) '(:rename-status :change-statuses))
+              "statuses"
+              (getf change :field))))
+
+(defun statuses-text (statuses)
+  (format nil "~:[none~;~:*~{~a~^, ~}~]"
+          (mapcar (lambda (status)
+                    (format nil "~s~:[~; (archived)~]" (status-name status) (status-archived-p status)))
+                  statuses)))
 
 (defun misfit-note (change)
   (let ((ids (remove-duplicates (mapcar (lambda (m) (getf m :id)) (getf change :misfits)) :test #'equal)))
-    (and ids (format nil "~a content~:p ~:*~[~;does~:;do~] not fit" (length ids)))))
+    (and ids (if (eq (getf change :op) :change-statuses)
+                 (format nil "~a inquir~:@p ~:*~[~;does~:;do~] not fit" (length ids))
+                 (format nil "~a content~:p ~:*~[~;does~:;do~] not fit" (length ids))))))
 
 (defun format-change (change)
   (let ((op (getf change :op)))
@@ -256,6 +277,10 @@
             (case op
               ((:rename-model :rename-field)
                (format nil "renamed from ~a" (getf change :from)))
+              (:rename-status
+               (format nil "~s renamed from ~s" (getf change :status) (getf change :from)))
+              (:change-statuses
+               (format nil "~a -> ~a" (statuses-text (getf change :from)) (statuses-text (getf change :to))))
               (:change-kind
                (format nil "~(~a~) -> ~(~a~), its contents are deleted" (getf change :from) (getf change :to)))
               (:change-field-type

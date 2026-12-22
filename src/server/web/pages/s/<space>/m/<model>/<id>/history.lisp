@@ -25,7 +25,7 @@
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~confirm-dialog)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
-  (:import-from #:koya-server/usecases/schema #:resolve-model)
+  (:import-from #:koya-server/usecases/schema #:resolve-content-model)
   (:export #:@get #:browse-history #:delete-history))
 (in-package #:koya-server/web/pages/s/<space>/m/<model>/<id>/history)
 
@@ -209,7 +209,7 @@
 
 (defun @get (params)
   (handler-case
-      (multiple-value-bind (space model) (resolve-model (path-param params :space) (path-param params :model))
+      (multiple-value-bind (space model) (resolve-content-model (path-param params :space) (path-param params :model))
         (let ((content (find-content space (model-name model) (path-param params :id))))
           (cond ((null content)
                  (set-response-status 404)

@@ -298,6 +298,11 @@
     (cond ((null model) (hsx (~missing-model :space space)))
           ((eq (model-kind model) :object)
            (show-editor params space model (find-object-content space model-name)))
+          ((eq (model-kind model) :inquiry)
+           (set-title (format nil "~a · ~a · koya" model-name space))
+           (hsx (~layout :space space :crumbs (list (cons model-name nil))
+                  (h1 :class "mb-6 text-2xl font-bold" model-name)
+                  (~empty-state (p "No inquiries yet.")))))
           (t
            (set-title (format nil "~a · ~a · koya" model-name space))
            (let ((state (read-state params model)))

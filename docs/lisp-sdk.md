@@ -124,10 +124,15 @@ the same name, so the schema can be edited live from the REPL.
 
 - **`(defwebhooks &rest webhooks)`** — each form is evaluated and must produce a
   `(webhook label url &key only)`. Re-evaluating replaces the whole list.
-- **`(defmodel name (&key kind preview-url public-url label was history) &body fields)`** —
-  `:kind` is required and is `:list` (many contents) or `:object` (exactly one).
+- **`(defmodel name (&key kind preview-url public-url label was history statuses) &body fields)`** —
+  `:kind` is required and is `:list` (many contents), `:object` (exactly one) or
+  `:inquiry` (what a site's form sends, see
+  [schema.md](schema.md#inquiry-model)).
   The URL templates are evaluated; each field form `(name type . options)` is
   taken literally. A model carries no webhooks: they all live in `defwebhooks`.
+  `:statuses`, an `:inquiry` model's and taken literally, lists its statuses,
+  each a string or a list of the string and `:archived` or `:was`, as in
+  `(defmodel contact (:kind :inquiry :statuses ("New" ("Closed" :archived t))) …)`.
 - **`(defcustomfield name &body fields)`** — a set of fields a model uses as one
   field of type `:custom`, its value an object of these fields, or as the rows of
   a `:repeater`. The fields are written as in `defmodel`, but none is a `:slug`,
@@ -293,14 +298,16 @@ existing content through, and removing a field or changing its type, its
 target model or its custom field takes its values out of every published
 object, draft and revision (inside a custom field or a repeater's rows too),
 and a custom field dropped from a repeater takes its rows out of every
-revision; changing a model's kind deletes its contents and their history, as
-removing it would.
+revision; changing a model's kind deletes its contents and their history, or
+its inquiries, as removing it would.
 
 Tightening a field's options, or adding a `:required` field to a model that has
 contents, is not destructive (except dropping a custom field from a repeater, as
 above) but is checked: `plan` lists under the change every
 content whose stored value does not fit, and `deploy` is refused with
-`contents_do_not_fit`, `:force` or not, until they are changed to fit.
+`contents_do_not_fit`, `:force` or not, until they are changed to fit. An
+inquiry model's inquiries are kept as they were sent and not checked so; a
+status taken away while an inquiry is at it is refused the same way.
 
 Every deploy that changed something is recorded — what it changed, and the label
 of the management key that sent it — and is read afterwards on the space's Schema Deploys page in the admin UI.

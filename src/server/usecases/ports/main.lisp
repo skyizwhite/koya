@@ -5,6 +5,7 @@
   (:import-from #:koya-server/usecases/ports/spaces)
   (:import-from #:koya-server/usecases/ports/deploys)
   (:import-from #:koya-server/usecases/ports/contents)
+  (:import-from #:koya-server/usecases/ports/inquiries)
   (:import-from #:koya-server/usecases/ports/media)
   (:import-from #:koya-server/usecases/ports/keys)
   (:import-from #:koya-server/usecases/ports/webhooks)
@@ -23,6 +24,7 @@
     #:koya-server/usecases/ports/spaces
     #:koya-server/usecases/ports/deploys
     #:koya-server/usecases/ports/contents
+    #:koya-server/usecases/ports/inquiries
     #:koya-server/usecases/ports/media
     #:koya-server/usecases/ports/keys
     #:koya-server/usecases/ports/webhooks
