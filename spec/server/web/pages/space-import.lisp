@@ -46,7 +46,12 @@
   (:import-from #:koya-server/web/pages/index
                 #:start-import #:send-import-piece #:end-import)
   (:import-from #:koya-server/infra/env #:archive-dir)
-  (:import-from #:koya-spec/server/logs #:logged))
+  (:import-from #:koya-spec/server/logs #:logged)
+  (:import-from #:koya-server/usecases/keys #:create-inquiry-key #:space-for-inquiry-key)
+  (:import-from #:koya-server/usecases/inquiries #:submit #:change-inquiry)
+  (:import-from #:koya-server/usecases/ports/inquiries #:model-inquiries)
+  (:import-from #:koya-server/domain/inquiry
+                #:inquiry-id #:inquiry-status #:inquiry-data #:inquiry-created-at #:inquiry-updated-at))
 (in-package #:koya-spec/server/web/pages/space-import)
 
 (setup (setup-pages) (log-in))
@@ -497,8 +502,8 @@
   (ng (model-history-p (find-model "older" "tag")) "while one of version 2 says whether it keeps one")
   (ok (zerop (count-revisions "older" "t1")))
   (delete-space "older")
-  (ok (string= (nth-value 1 (import-archive (archive-before-history 3))) "/"))
-  (ok (search "Unsupported archive version 3" (nth-value 1 (request :get "/"))) "and another version is refused")
+  (ok (string= (nth-value 1 (import-archive (archive-before-history 4))) "/"))
+  (ok (search "Unsupported archive version 4" (nth-value 1 (request :get "/"))) "and another version is refused")
   (ng (find-space "older")))
 
 (deftest a-model-without-a-history-goes-and-comes-back-without-one
@@ -666,7 +671,7 @@
   (post-login :form `(("secret" . ,*secret*)))
   (flet ((archive (key value)
            (tag-archive "lists" (format nil "\"~a\": ~a" key value))))
-    (dolist (key '("contents" "media" "deliveryKeys" "managementKeys"))
+    (dolist (key '("contents" "inquiries" "media" "deliveryKeys" "managementKeys" "inquiryKeys"))
       (ok (string= (nth-value 1 (import-archive (archive key "null"))) "/s/lists")
           (format nil "~a of null is none" key))
       (delete-space "lists")
@@ -733,3 +738,83 @@
         "and one that is not even UTF-8, said the same way")
     (ok (equal (refused (archive-of "[{\"koyaExport\": 2}]")) "space.json must be an object")
         "a space.json that is JSON but not an object")))
+
+(defun inbox-schema ()
+  (make-schema :models (list (make-model "contact" :inquiry
+                                         (list (make-field :email :text :max-length 40)
+                                               (make-field :priority :select :options '("High" "Low") :internal t))
+                                         :statuses '("New" "Done")))))
+
+(defun inquiry-snapshot (space)
+  (sort (mapcar (lambda (i) (list (inquiry-id i) (inquiry-status i) (inquiry-data i)
+                                  (inquiry-created-at i) (inquiry-updated-at i)))
+                (model-inquiries space "contact"))
+        #'string< :key #'first))
+
+(deftest a-space-s-inquiries-and-inquiry-keys-move-with-it
+  (setf *cookie* nil)
+  (post-login :form `(("secret" . ,*secret*)))
+  (create-space "inbox")
+  (replace-schema "inbox" (inbox-schema))
+  (let* ((model (find-model "inbox" "contact"))
+         (first (inquiry-id (submit "inbox" model '(:email "a@example.com"))))
+         (key (create-inquiry-key "inbox" :label "form")))
+    (submit "inbox" model '(:email "b@example.com"))
+    (change-inquiry "inbox" model first :status "Done" :notes '(:priority "High"))
+    (replace-schema "inbox" (make-schema :models (list (make-model "contact" :inquiry
+                                                                   (list (make-field :email :text :max-length 5)
+                                                                         (make-field :priority :select :options '("High" "Low") :internal t))
+                                                                   :statuses '("New" "Done")))))
+    (let ((before (inquiry-snapshot "inbox"))
+          (octets (nth-value 1 (request :get "/s/inbox/export"))))
+      (delete-space "inbox")
+      (ok (string= (nth-value 1 (import-archive octets)) "/s/inbox"))
+      (ok (equal (inquiry-snapshot "inbox") before)
+          "every inquiry comes back with its id, status, internal fields and times, kept as sent though its field is stricter now")
+      (ok (string= (space-for-inquiry-key key) "inbox") "and the site's inquiry key still works")
+      (delete-space "inbox")
+      (create-space "inbox")
+      (create-inquiry-key "inbox" :label "other")
+      (ok (string= (nth-value 1 (import-archive octets)) "/") "a space that holds an inquiry key is no empty space to import into")
+      (ok (search "Space inbox is not empty" (nth-value 1 (request :get "/"))))
+      (delete-space "inbox"))))
+
+(defun inquiry-archive (inquiries)
+  (archive-of (format nil "{\"koyaExport\": 3, \"space\": \"odd\",
+                            \"schema\": {\"koyaSchema\": 1, \"models\": [
+                              {\"name\": \"tag\", \"kind\": \"list\", \"fields\": [{\"name\": \"name\", \"type\": \"text\"}]},
+                              {\"name\": \"contact\", \"kind\": \"inquiry\", \"statuses\": [{\"name\": \"New\"}],
+                               \"fields\": [{\"name\": \"email\", \"type\": \"text\"},
+                                            {\"name\": \"priority\", \"type\": \"select\", \"options\": [\"High\"], \"internal\": true}]}]},
+                            \"inquiries\": [~{~a~^, ~}]}"
+                      inquiries)))
+
+(defun inquiry-json (&key (id "i1") (model "contact") (status "New") (data "{\"email\": \"a@example.com\"}"))
+  (format nil "{\"id\": \"~a\", \"model\": \"~a\", \"status\": \"~a\", ~@[\"data\": ~a, ~]
+               \"createdAt\": \"2026-12-23T00:00:00.000Z\", \"updatedAt\": \"2026-12-23T00:00:00.000Z\"}"
+          id model status data))
+
+(deftest an-import-refuses-an-inquiry-that-does-not-fit
+  (setf *cookie* nil)
+  (post-login :form `(("secret" . ,*secret*)))
+  (ok (equal (refusal (inquiry-archive (list (inquiry-json :model "tag"))))
+             "Inquiry i1 belongs to tag, which the schema has no inquiry model for"))
+  (ok (equal (refusal (inquiry-archive (list (inquiry-json :status "Gone"))))
+             "Inquiry i1 is at &quot;Gone&quot;, which contact has no status for"))
+  (ok (equal (refusal (inquiry-archive (list (inquiry-json :data nil)))) "Inquiry i1 has no data"))
+  (ok (equal (refusal (inquiry-archive (list (inquiry-json :data "{\"phone\": \"1\"}"))))
+             "Inquiry i1: phone is not a field of contact"))
+  (ok (equal (refusal (inquiry-archive (list (inquiry-json :data "{\"priority\": \"Low\"}"))))
+             "Inquiry i1: priority must be one of High")
+      "an internal field is checked, as the owner can change it")
+  (ok (equal (refusal (inquiry-archive (list (inquiry-json) (inquiry-json))))
+             "Inquiry i1 appears twice in the archive"))
+  (ok (equal (refusal (inquiry-archive (list (inquiry-json :id "a/b")))) "&quot;a&#x2F;b&quot; is not an inquiry id"))
+  (ok (equal (refusal (inquiry-archive (list "1"))) "Each inquiry must be an object"))
+  (ok (equal (refusal (inquiry-archive (list (substitute #\1 #\Z (inquiry-json)))))
+             "Inquiry i1: createdAt must be an ISO 8601 datetime with a date, a time and a zone")
+      "and the time it came must say its zone")
+  (ok (string= (nth-value 1 (import-archive (inquiry-archive (list (inquiry-json :data "{\"email\": \"a@example.com\", \"priority\": \"High\"}")))))
+               "/s/odd")
+      "and one that fits is imported")
+  (delete-space "odd"))

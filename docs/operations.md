@@ -117,7 +117,9 @@ on the new server's spaces page, whatever its size; its keys come along, so the
 site's `.env` keeps working.
 
 The archive holds the space's schema, every content with its draft, history
-and preview `draftKey`, its media, its keys and its webhook secret. Its keys
+and preview `draftKey`, every inquiry with its status and internal fields, its
+media, its keys and its webhook secret. Its keys
 are kept as hashes, but the webhook secret and the `draftKey`s are as they are,
-so keep an archive as you keep a secret. Which koya imports it is in
+and the inquiries hold what visitors sent, so keep an archive as you keep a
+secret. Which koya imports it is in
 [compatibility.md](compatibility.md#what-is-kept).

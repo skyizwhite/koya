@@ -14,7 +14,8 @@
            #:insert-inquiry-key
            #:list-inquiry-keys
            #:delete-inquiry-key
-           #:space-by-inquiry-key-hash))
+           #:space-by-inquiry-key-hash
+           #:stored-inquiry-keys))
 (in-package #:koya-server/usecases/ports/keys)
 
 (defgeneric insert-delivery-key (space key))
@@ -46,3 +47,5 @@
 (defgeneric delete-inquiry-key (space id))
 
 (defgeneric space-by-inquiry-key-hash (hash))
+
+(defgeneric stored-inquiry-keys (space))

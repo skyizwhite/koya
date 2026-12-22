@@ -2,6 +2,7 @@
   (:use #:cl)
   (:export #:insert-inquiry
            #:model-inquiries
+           #:map-space-inquiries
            #:list-inquiries
            #:count-inquiries
            #:find-inquiry
@@ -12,6 +13,8 @@
 (defgeneric insert-inquiry (inquiry))
 
 (defgeneric model-inquiries (space model))
+
+(defgeneric map-space-inquiries (space function))
 
 (defgeneric list-inquiries (space model schema-model &key statuses search limit offset))
 

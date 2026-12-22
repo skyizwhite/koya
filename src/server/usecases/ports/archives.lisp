@@ -8,12 +8,13 @@
            #:call-with-upload
            #:archive-document
            #:map-archive-contents
+           #:map-archive-inquiries
            #:archive-entry-size
            #:archive-entry-bytes
            #:purge-stale-archives))
 (in-package #:koya-server/usecases/ports/archives)
 
-(defgeneric write-archive (document contents media))
+(defgeneric write-archive (document contents inquiries media))
 
 (defgeneric create-upload ())
 
@@ -28,6 +29,8 @@
 (defgeneric archive-document (archive))
 
 (defgeneric map-archive-contents (archive function))
+
+(defgeneric map-archive-inquiries (archive function))
 
 (defgeneric archive-entry-size (archive name))
 

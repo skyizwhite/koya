@@ -10,7 +10,12 @@
   (:import-from #:koya-server/usecases/contents #:value-taken-p)
   (:import-from #:koya-server/usecases/ports/keys
                 #:stored-delivery-keys #:insert-delivery-key #:stored-management-keys
-                #:insert-management-key)
+                #:insert-management-key #:stored-inquiry-keys #:insert-inquiry-key)
+  (:import-from #:koya-server/usecases/ports/inquiries #:map-space-inquiries #:insert-inquiry)
+  (:import-from #:koya-server/domain/inquiry
+                #:make-inquiry #:inquiry-id #:inquiry-model #:inquiry-status #:inquiry-data
+                #:inquiry-created-at #:inquiry-updated-at)
+  (:import-from #:koya-server/usecases/inquiries #:internal-fields)
   (:import-from #:koya-server/usecases/ports/contents
                 #:map-space-contents #:insert-content #:content-history #:record-revision)
   (:import-from #:koya-server/domain/content
@@ -25,7 +30,8 @@
   (:import-from #:koya-server/usecases/media #:check-media-file #:call-with-written-media)
   (:import-from #:koya-server/usecases/ports/archives
                 #:write-archive #:create-upload #:upload-size #:append-to-upload #:delete-upload
-                #:call-with-upload #:archive-document #:map-archive-contents #:archive-entry-size #:archive-entry-bytes
+                #:call-with-upload #:archive-document #:map-archive-contents #:map-archive-inquiries
+                #:archive-entry-size #:archive-entry-bytes
                 #:purge-stale-archives)
   (:import-from #:koya-server/domain/media
                 #:make-media #:media-id #:media-filename #:media-mime #:media-size #:media-width
@@ -36,11 +42,12 @@
                 #:make-key #:key-id #:key-hash #:key-label #:key-created-at #:new-webhook-secret)
   (:import-from #:koya-core/schema
                 #:schema-models #:schema-model #:slug-name-p
-                #:model-fields #:field-name #:field-option #:field-value #:key-name #:model-history-p)
+                #:model-fields #:field-name #:field-key #:field-option #:field-value #:key-name #:model-history-p
+                #:model-kind #:model-statuses #:status-name)
   (:import-from #:koya-core/data #:without-nulls #:array-p)
   (:import-from #:access #:access)
   (:import-from #:koya-core/time #:now-iso #:parse-iso #:format-iso)
-  (:import-from #:koya-core/validate #:content-id-p #:validate-content #:fitted-shape #:datetime-string-p
+  (:import-from #:koya-core/validate #:content-id-p #:validate-content #:validate-fields #:fitted-shape #:datetime-string-p
                 #:blank-value-p)
   (:import-from #:cl-ppcre #:scan)
   (:import-from #:bordeaux-threads-2 )
@@ -80,6 +87,14 @@
         :revised-at (or-null (content-revised-at content))
         :revisions (map 'vector #'revision->document (content-history (content-space content) (content-id content)))))
 
+(defun inquiry->document (inquiry)
+  (list :id (inquiry-id inquiry)
+        :model (inquiry-model inquiry)
+        :status (inquiry-status inquiry)
+        :data (inquiry-data inquiry)
+        :created-at (inquiry-created-at inquiry)
+        :updated-at (inquiry-updated-at inquiry)))
+
 (defun media-entry-name (id mime)
   (format nil "media/~a.~a" id (image-extension mime)))
 
@@ -107,13 +122,16 @@
                          :media (map 'vector #'media->document media)
                          :webhook-secret (space-webhook-secret space)
                          :delivery-keys (map 'vector #'key->document (stored-delivery-keys space))
-                         :management-keys (map 'vector #'key->document (stored-management-keys space)))))
+                         :management-keys (map 'vector #'key->document (stored-management-keys space))
+                         :inquiry-keys (map 'vector #'key->document (stored-inquiry-keys space)))))
     (mapc #'check-media-file media)
     (purge-stale-archives)
     (multiple-value-prog1
         (write-archive document
                        (lambda (emit)
                          (map-space-contents space (lambda (content) (funcall emit (content->document content)))))
+                       (lambda (emit)
+                         (map-space-inquiries space (lambda (inquiry) (funcall emit (inquiry->document inquiry)))))
                        (mapcar (lambda (m) (cons (media-entry-name (media-id m) (media-mime m)) m))
                                         media))
       (log-info :koya.archive "space ~a exported" space))))
@@ -139,11 +157,11 @@
           ((array-p value) value)
           (t (fail "~? must be an array" name (or args (list (key-name key))))))))
 
-(defun timestamp-field (object key id &key required)
+(defun timestamp-field (object key id &key required (what "Content"))
   (let ((value (value-of object key)))
     (cond ((and (null value) (not required)) nil)
           ((and (stringp value) (datetime-string-p value)) (format-iso (parse-iso value)))
-          (t (fail "Content ~a: ~a must be an ISO 8601 datetime with a date, a time and a zone" id (key-name key))))))
+          (t (fail "~a ~a: ~a must be an ISO 8601 datetime with a date, a time and a zone" what id (key-name key))))))
 
 (defun check-fits (id model data)
   (let ((error (first (validate-content model data))))
@@ -181,6 +199,37 @@
                               revisions)))
              (and (model-history-p (schema-model schema model)) parsed))))))))
 
+(defun check-inquiry-data (id model-name model data)
+  (let ((known (mapcar #'field-key (model-fields model))))
+    (loop :for key :in data :by #'cddr
+          :unless (member key known)
+            :do (fail "Inquiry ~a: ~a is not a field of ~a" id (key-name key) model-name)))
+  (let ((error (first (validate-fields (internal-fields model)
+                                       (loop :for field :in (internal-fields model)
+                                             :append (multiple-value-bind (value found) (field-value data field)
+                                                       (and found (list (field-key field) value))))
+                                       nil))))
+    (when error
+      (fail "Inquiry ~a: ~a ~a" id (getf error :field) (getf error :message)))))
+
+(defun parse-inquiry (object space schema)
+  (unless (listp object) (fail "Each inquiry must be an object"))
+  (let* ((id (string-field object :id :required t))
+         (model-name (string-field object :model :required t))
+         (model (schema-model schema model-name))
+         (status (string-field object :status :required t)))
+    (unless (content-id-p id) (fail "~s is not an inquiry id" id))
+    (unless (and model (eq (model-kind model) :inquiry))
+      (fail "Inquiry ~a belongs to ~a, which the schema has no inquiry model for" id model-name))
+    (unless (member status (mapcar #'status-name (model-statuses model)) :test #'equal)
+      (fail "Inquiry ~a is at ~s, which ~a has no status for" id status model-name))
+    (multiple-value-bind (data found) (data-field object :data)
+      (unless found (fail "Inquiry ~a has no data" id))
+      (check-inquiry-data id model-name model data)
+      (make-inquiry :id id :space space :model model-name :status status :data data
+                    :created-at (timestamp-field object :created-at id :required t :what "Inquiry")
+                    :updated-at (timestamp-field object :updated-at id :required t :what "Inquiry")))))
+
 (defun parse-media (object space archive)
   (unless (listp object) (fail "Each media must be an object"))
   (let ((id (string-field object :id :required t))
@@ -216,7 +265,8 @@
              (or (schema-models (load-schema space))
                  (plusp (count-media space))
                  (stored-delivery-keys space)
-                 (stored-management-keys space)))
+                 (stored-management-keys space)
+                 (stored-inquiry-keys space)))
     (fail "Space ~a is not empty. Import into a new space, or one with no models, media or keys." space)))
 
 (defun write-media-files (space archive media wrote)
@@ -255,14 +305,17 @@
     (unless (slug-name-p space) (fail "~s is not a space name" space))
     (check-target space)
     (array-field document :contents)
+    (array-field document :inquiries)
     (let ((media (map 'list (lambda (o) (parse-media o space archive))
                       (array-field document :media)))
           (delivery-keys (parse-keys document :delivery-keys))
-          (management-keys (parse-keys document :management-keys)))
+          (management-keys (parse-keys document :management-keys))
+          (inquiry-keys (parse-keys document :inquiry-keys)))
       (prog1 (import-into space archive schema media
                           :secret (string-field document :webhook-secret)
                           :delivery-keys delivery-keys
                           :management-keys management-keys
+                          :inquiry-keys inquiry-keys
                           :by by)
         (log-info :koya.archive "space ~a imported" space)))))
 
@@ -284,7 +337,12 @@
       (fail "Content ~a appears twice in the archive" (content-id content)))
     (dolist (r revisions) (record-revision space r))))
 
-(defun import-into (space archive schema media &key secret delivery-keys management-keys by)
+(defun import-inquiry (space schema object)
+  (let ((inquiry (parse-inquiry object space schema)))
+    (unless (insert-inquiry inquiry)
+      (fail "Inquiry ~a appears twice in the archive" (inquiry-id inquiry)))))
+
+(defun import-into (space archive schema media &key secret delivery-keys management-keys inquiry-keys by)
   (call-with-written-media
    space
    (lambda (wrote)
@@ -295,8 +353,10 @@
        (replace-schema space schema :by by :via +imported+)
        (when secret (set-webhook-secret space secret))
        (unless (and (every (lambda (k) (insert-delivery-key space k)) delivery-keys)
-                    (every (lambda (k) (insert-management-key space k)) management-keys))
+                    (every (lambda (k) (insert-management-key space k)) management-keys)
+                    (every (lambda (k) (insert-inquiry-key space k)) inquiry-keys))
          (fail "A key in the archive is already a key of another space"))
        (loop :for (m) :in media :do (insert-media m))
-       (map-archive-contents archive (lambda (object) (import-content space schema object))))))
+       (map-archive-contents archive (lambda (object) (import-content space schema object)))
+       (map-archive-inquiries archive (lambda (object) (import-inquiry space schema object))))))
   space)

@@ -12,7 +12,7 @@
   (:import-from #:koya-core/json #:parse-json)
   (:import-from #:koya-core/case #:jvalue->data)
   (:import-from #:koya-server/usecases/ports/inquiries
-                #:insert-inquiry #:model-inquiries #:list-inquiries #:count-inquiries
+                #:insert-inquiry #:model-inquiries #:map-space-inquiries #:list-inquiries #:count-inquiries
                 #:find-inquiry #:update-inquiry #:delete-inquiry)
   (:export #:rename-inquiry-models
            #:rename-inquiry-field
@@ -43,6 +43,13 @@
   (mapcar #'row->inquiry
           (fetch (fragment "SELECT ~a FROM inquiries WHERE space = ~a AND model = ~a ORDER BY created_at DESC, rowid DESC"
                            +columns+ (bound space) (bound model)))))
+
+(defmethod map-space-inquiries (space function)
+  (dolist (id (mapcar (lambda (row) (col row "id"))
+                      (fetch "SELECT id FROM inquiries WHERE space = ? ORDER BY created_at, rowid" space)))
+    (let ((row (fetch-one (fragment "SELECT ~a FROM inquiries WHERE space = ~a AND id = ~a"
+                                    +columns+ (bound space) (bound id)))))
+      (when row (funcall function (row->inquiry row))))))
 
 (defun search-sql (schema-model search)
   (build-where nil schema-model (sql "data") :and (search-filters schema-model search)))
