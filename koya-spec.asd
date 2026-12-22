@@ -70,6 +70,7 @@
                "koya-spec/server/web/pages/media"
                "koya-spec/server/web/pages/content-list"
                "koya-spec/server/web/pages/editor"
+               "koya-spec/server/web/pages/inquiries"
                "koya-spec/server/web/pages/space-import"
                "koya-spec/server/usecases/ports/main"
                "koya-spec/server/cli/commands"

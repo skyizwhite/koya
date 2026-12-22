@@ -1,14 +1,19 @@
 (defpackage #:koya-server/infra/db/inquiries
   (:use #:cl)
-  (:import-from #:koya-server/infra/db/connection #:exec #:fetch #:fetch-one #:col)
-  (:import-from #:koya-server/infra/db/sql #:json-path)
+  (:import-from #:koya-server/infra/db/connection #:exec #:fetch #:fetch-one #:fetch-value #:col)
+  (:import-from #:koya-server/infra/db/sql
+                #:json-path #:sql #:bound #:fragment #:all-of #:any-of #:in-list #:like-pattern)
+  (:import-from #:koya-server/infra/db/content-query #:build-where)
+  (:import-from #:koya-server/domain/query #:search-filters)
   (:import-from #:koya-server/infra/db/contents #:json-column)
   (:import-from #:koya-server/domain/inquiry
                 #:make-inquiry #:inquiry-id #:inquiry-space #:inquiry-model #:inquiry-status
                 #:inquiry-data #:inquiry-created-at #:inquiry-updated-at)
   (:import-from #:koya-core/json #:parse-json)
   (:import-from #:koya-core/case #:jvalue->data)
-  (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry #:model-inquiries)
+  (:import-from #:koya-server/usecases/ports/inquiries
+                #:insert-inquiry #:model-inquiries #:list-inquiries #:count-inquiries
+                #:find-inquiry #:update-inquiry #:delete-inquiry)
   (:export #:rename-inquiry-models
            #:rename-inquiry-field
            #:drop-inquiry-field
@@ -32,11 +37,43 @@
                   (inquiry-created-at inquiry) (inquiry-updated-at inquiry))
        t))
 
+(defparameter +columns+ (sql "id, space, model, status, data, created_at, updated_at"))
+
 (defmethod model-inquiries (space model)
   (mapcar #'row->inquiry
-          (fetch "SELECT id, space, model, status, data, created_at, updated_at FROM inquiries
-                  WHERE space = ? AND model = ? ORDER BY created_at DESC, id"
-                 space model)))
+          (fetch (fragment "SELECT ~a FROM inquiries WHERE space = ~a AND model = ~a ORDER BY created_at DESC, rowid DESC"
+                           +columns+ (bound space) (bound model)))))
+
+(defun search-sql (schema-model search)
+  (build-where nil schema-model (sql "data") :and (search-filters schema-model search)))
+
+(defmethod list-inquiries (space model schema-model &key statuses search limit (offset 0))
+  (let* ((where (all-of (list (sql "space = ? AND model = ?" space model)
+                              (fragment "status IN ~a" (in-list statuses))
+                              (and search (search-sql schema-model search)))))
+         (total (fetch-value (fragment "SELECT COUNT(*) FROM inquiries WHERE ~a" where)))
+         (rows (fetch (fragment "SELECT ~a FROM inquiries WHERE ~a ORDER BY created_at DESC, rowid DESC LIMIT ~a OFFSET ~a"
+                                +columns+ where (bound (or limit -1)) (bound offset)))))
+    (values (mapcar #'row->inquiry rows) total)))
+
+(defmethod count-inquiries (space model)
+  (fetch-value "SELECT COUNT(*) FROM inquiries WHERE space = ? AND model = ?" space model))
+
+(defmethod find-inquiry (space model id)
+  (let ((row (fetch-one (fragment "SELECT ~a FROM inquiries WHERE space = ~a AND model = ~a AND id = ~a"
+                                  +columns+ (bound space) (bound model) (bound id)))))
+    (and row (row->inquiry row))))
+
+(defmethod update-inquiry (inquiry)
+  (and (fetch-one "UPDATE inquiries SET status = ?, data = ?, updated_at = ?
+                   WHERE space = ? AND model = ? AND id = ? RETURNING id"
+                  (inquiry-status inquiry) (json-column (inquiry-data inquiry)) (inquiry-updated-at inquiry)
+                  (inquiry-space inquiry) (inquiry-model inquiry) (inquiry-id inquiry))
+       t))
+
+(defmethod delete-inquiry (space model id)
+  (and (fetch-one "DELETE FROM inquiries WHERE space = ? AND model = ? AND id = ? RETURNING id" space model id)
+       t))
 
 (defun rename-inquiry-models (space from to)
   (exec "UPDATE inquiries SET model = ? WHERE space = ? AND model = ?" to space from))

@@ -516,4 +516,4 @@
       (ng (search "New content" body) "where no content is made"))
     (multiple-value-bind (status body) (request :get "/s/website/m/contact/new")
       (ok (= status 404) "nor has it an editor")
-      (ok (search "Model not found" body)))))
+      (ok (search "Inquiry not found" body) "and new is no inquiry"))))
