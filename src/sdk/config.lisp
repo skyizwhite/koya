@@ -71,7 +71,7 @@
   "Define (or redefine) custom field NAME: a set of fields a model uses as one
 field, e.g. (defcustomfield seo (title :text) (image :media)). Each field is
 (NAME TYPE . OPTIONS) as in DEFMODEL, but cannot be a :slug, :custom or :repeater
-field, be :unique, take :was or be named fieldId. A model uses it as (meta :custom :custom-field seo), and its value
+field, be :unique or :internal, take :was or be named fieldId. A model uses it as (meta :custom :custom-field seo), and its value
 is an object of these fields."
   `(register-custom-field (make-custom-field ',name ,(field-forms fields))))
 
@@ -117,6 +117,9 @@ UI's history and its restore. Without it no history is kept, and deploying a
 model that had one deletes its history, which is destructive.
 An :inquiry model keeps what a site's form sends; its fields are :text,
 :textarea, :number, :boolean, :date, :datetime or :select, none of them unique.
+A field of it with :INTERNAL true is the owner's notes, filled in on the admin
+UI and never sent by the form, e.g. (assignee :select :options (\"Sato\") :internal t);
+it cannot be :required, and turning it internal or back removes its values.
 STATUSES, taken literally, lists the statuses its inquiries move through, at
 least one; a new inquiry starts at the first. Each is a string, or a list of
 the string and :ARCHIVED or :WAS, e.g.

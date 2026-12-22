@@ -239,6 +239,17 @@
                '(:change-kind))
         "a model made anew has its contents deleted, and no statuses to change")))
 
+(deftest internal-fields
+  (flet ((contact (&rest note-options)
+           (make-schema :models (list (make-model "contact" :inquiry
+                                                  (list (apply #'make-field :note :textarea note-options))
+                                                  :statuses '("New"))))))
+    (let ((changes (diff-schemas (contact) (contact :internal t))))
+      (ok (equal (ops changes) '(:remove-field :add-field))
+          "a field turned internal is another field under the same name")
+      (ok (destructive-changes-p changes) "whose values go"))
+    (ok (equal (ops (diff-schemas (contact :internal t) (contact))) '(:remove-field :add-field)) "either way")))
+
 (deftest field-help
   (flet ((blog (&rest cover-options)
            (make-schema :models (list (make-model "blog" :list

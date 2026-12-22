@@ -21,12 +21,21 @@ about.
   empty, so it cannot be `required`. It takes the types and options any field of
   an inquiry model takes, and stands among the others where the model declares
   it.
+- An internal field is checked as a content's field is: a deploy that makes it
+  stricter is refused while a stored value does not fit, since the owner can
+  change the value to fit.
+- A field turned internal, or no longer internal, is a field removed and another
+  added under the same name: its values go, and the deploy is destructive.
 - There is no other memo.
 - Only an inquiry model has internal fields.
 
 Keeping the one memo and adding internal fields beside it was weighed. Two ways
 to write a note would have to be explained, searched and archived, for no note
 the fields cannot hold.
+
+Keeping the values of a field turned internal, or no longer internal, was
+weighed. What a visitor sent would become the owner's to rewrite, or the owner's
+notes would pass for what was sent.
 
 Declaring the owner's fields in a list of their own on the model was weighed
 too. It would keep them apart from what the form sends, but they could then

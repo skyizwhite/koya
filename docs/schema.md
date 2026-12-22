@@ -152,7 +152,8 @@ checked as a content's are. The delivery API serves none of it, and no
 }
 ```
 
-Its fields are what a form sends: `text`, `textarea`, `number`, `boolean`,
+Its fields are what a form sends and, when `internal`, the owner's notes:
+`text`, `textarea`, `number`, `boolean`,
 `date`, `datetime` and `select`, none of them `unique`, since the same person may
 write again, and none with a `default`, since an inquiry is kept as it was sent:
 nothing is filled in or rounded. A field may not be named `status`, which is the
@@ -261,7 +262,7 @@ A custom field is a group of fields defined once in the document's
 | `fields` | array of [field](#field) | at least one; names unique within the custom field |
 
 Its fields are written as a model's, with every type and its options except
-`slug`, `custom` and `repeater`, and without `unique` or `was`: renaming a custom
+`slug`, `custom` and `repeater`, and without `unique`, `internal` or `was`: renaming a custom
 field, or a field inside one, is a removal and an addition. No field inside it may
 be named `fieldId`, which names a repeater row's custom field.
 
@@ -469,7 +470,12 @@ empty. Taking `history` away from a model deletes the revisions of its contents;
 giving it one starts its history with the next write.
 
 An inquiry is kept as it was sent, so a tightened option of an inquiry model's
-field is not checked against stored inquiries: it holds for what is sent next. A
+field is not checked against stored inquiries: it holds for what is sent next.
+An `internal` field's is, as a content's, since the owner can change its value:
+an inquiry whose value does not fit is listed under the change as a misfit with
+no `version`. Turning a field `internal`, or back, is listed as the field
+removed and added again: its values are taken out of every inquiry, and the
+deploy needs `force`. A
 status taken away is: an inquiry at it is listed under `change_statuses` as a
 misfit whose `field` is `status`, with no `version`, and the deploy is refused
 with `409 contents_do_not_fit` as above. Move those inquiries to another status,

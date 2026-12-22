@@ -46,9 +46,9 @@ cases, was weighed too. It would reuse their listing, renames and archive, but
 every rule about publishing would have to step around them, and one forgotten
 check would serve personal data.
 
-Checking a stricter field against stored inquiries, as against contents, was
-weighed. Since an inquiry cannot be edited, the only way past a misfit would be
-to delete it.
+Checking a stricter field against what stored inquiries were sent, as against
+contents, was weighed. Since what was sent cannot be edited, the only way past a
+misfit would be to delete the inquiry.
 
 ## Consequences
 

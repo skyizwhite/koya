@@ -2,16 +2,16 @@
   (:use #:cl)
   (:import-from #:koya-core/schema
                 #:check-schema #:check-deployable #:schema-model #:model-field #:make-model
-                #:field-name #:field-option #:field-unique-p #:model-kind #:field-fields #:field-row-kind
+                #:field-name #:field-option #:field-unique-p #:field-internal-p #:model-kind #:field-fields #:field-row-kind
                 #:field-path-parts #:custom-field-fields #:field-key #:field-value #:name-key #:row-field-id
                 #:model-statuses #:status-name)
-  (:import-from #:koya-core/validate #:validate-content #:blank-value-p)
+  (:import-from #:koya-core/validate #:validate-content #:validate-fields #:blank-value-p)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:access #:access)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents #:model-contents #:update-content)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
   (:import-from #:koya-server/usecases/ports/inquiries #:model-inquiries)
-  (:import-from #:koya-server/domain/inquiry #:inquiry-id #:inquiry-status #:inquiry-label)
+  (:import-from #:koya-server/domain/inquiry #:inquiry-id #:inquiry-status #:inquiry-data #:inquiry-label)
   (:import-from #:koya-server/domain/content
                 #:content-id #:content-model #:content-published #:content-draft #:content-slugs
                 #:content-published-p #:content-draft-p #:content-label)
@@ -104,10 +104,11 @@
 
 (defun checked-change-p (change schema changes)
   (and (not (made-anew-p changes (getf change :model)))
-       (not (inquiry-model-p schema (getf change :model)))
-       (or (tightened-change-p change)
-           (and (eq (getf change :op) :add-field)
-                (field-option (changed-field schema change) :required)))))
+       (if (inquiry-model-p schema (getf change :model))
+           (and (tightened-change-p change) (field-internal-p (changed-field schema change)))
+           (or (tightened-change-p change)
+               (and (eq (getf change :op) :add-field)
+                    (field-option (changed-field schema change) :required))))))
 
 (defun stored-name (changes op model &optional field)
   (let ((rename (find-if (lambda (c) (and (eq (getf c :op) op) (equal (getf c :model) model)
@@ -213,6 +214,20 @@
                            :field "status"
                            :message (format nil "is ~s, which the model no longer has" status)))))
 
+(defun inquiry-field-misfits (space before schema changes change)
+  (let* ((model (getf change :model))
+         (field (changed-field schema change))
+         (stored-model (stored-name changes :rename-model model))
+         (key (stored-name changes :rename-field model (field-name field))))
+    (loop :for inquiry :in (model-inquiries space stored-model)
+          :append (multiple-value-bind (value found) (stored-value (inquiry-data inquiry) key)
+                    (mapcar (lambda (e)
+                              (list :id (inquiry-id inquiry)
+                                    :label (inquiry-label inquiry (schema-model before stored-model))
+                                    :field (getf e :field)
+                                    :message (getf e :message)))
+                            (validate-fields (list field) (and found (list (field-key field) value)) nil))))))
+
 (defun field-misfits (before schema changes change contents)
   (let* ((model (getf change :model))
          (outer (outer-name (getf change :field)))
@@ -233,8 +248,10 @@
     (mapcar (lambda (change)
               (let ((misfits (cond ((eq (getf change :op) :change-statuses)
                                     (status-misfits space before schema changes change))
-                                   ((checked-change-p change schema changes)
-                                    (field-misfits before schema changes change contents)))))
+                                   ((not (checked-change-p change schema changes)) nil)
+                                   ((inquiry-model-p schema (getf change :model))
+                                    (inquiry-field-misfits space before schema changes change))
+                                   (t (field-misfits before schema changes change contents)))))
                 (if misfits
                     (append change (list :misfits misfits))
                     change)))
