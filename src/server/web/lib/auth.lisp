@@ -3,7 +3,7 @@
   (:import-from #:koya-server/web/lib/http
                 #:json-response #:error-object #:no-endpoint #:origin-allowed-p)
   (:import-from #:koya-server/usecases/keys
-                #:space-for-delivery-key #:space-for-management-key #:management-key-label)
+                #:space-for-delivery-key #:space-for-inquiry-key #:space-for-management-key #:management-key-label)
   (:import-from #:koya-server/usecases/auth
                 #:check-login)
   (:import-from #:koya-server/usecases/actor
@@ -174,19 +174,27 @@
             (same-origin-writes-middleware (lambda () (html-forbidden "Cross-origin request rejected.")))
             (action-actor-middleware)))
 
+(defun api-key-kind (path)
+  (if (equal (second (versioned-segments path)) "inquiries")
+      (list :space #'space-for-inquiry-key :missing "Send an inquiry key as a Bearer token"
+            :invalid "Invalid inquiry key" :elsewhere "Inquiry key does not belong to this space")
+      (list :space #'space-for-delivery-key :missing "Send a delivery key as a Bearer token"
+            :invalid "Invalid delivery key" :elsewhere "Delivery key does not belong to this space")))
+
 (defun delivery-auth-middleware ()
   (lambda (app)
     (lambda (env)
-      (let* ((key (bearer-token env))
-             (key-space (space-for-delivery-key key)))
+      (let* ((kind (api-key-kind (getf env :path-info)))
+             (key (bearer-token env))
+             (key-space (funcall (getf kind :space) key)))
         (cond ((null key)
-               (unauthorized "Send a delivery key as a Bearer token"))
+               (unauthorized (getf kind :missing)))
               ((null key-space)
-               (unauthorized "Invalid delivery key"))
+               (unauthorized (getf kind :invalid)))
               ((null (named-space (getf env :path-info)))
                (json-response 404 (no-endpoint)))
               ((string/= (named-space (getf env :path-info)) key-space)
-               (json-response 403 (error-object "forbidden" "Delivery key does not belong to this space")))
+               (json-response 403 (error-object "forbidden" (getf kind :elsewhere))))
               (t (funcall app env)))))))
 
 (defun local-path-p (path)

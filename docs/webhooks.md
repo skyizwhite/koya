@@ -12,7 +12,9 @@ sent to. This page specifies what each one is sent.
 ## Events
 
 Every webhook is POSTed **every event** of every model — or only of the models
-its `only` names — and the payload says which:
+its `only` names — and the payload says which. `submit` is the exception: it is
+sent only to a webhook whose `only` names the model, so that what visitors send
+goes nowhere it was not meant for.
 
 ```json
 {
@@ -33,13 +35,15 @@ its `only` names — and the payload says which:
 | `discard` | a draft is discarded, or saved back to the published data | the draft / the published data |
 | `discard` | a content that is only a draft is deleted | the draft / `null` |
 | `deploy` | a deploy changes what the delivery API serves of a model | `null` / `null` |
+| `submit` | a site sends an inquiry to an `inquiry` model | `null` / the inquiry |
 
 Each write to a content is sent as its kind, whether its model keeps a history
 or not. Deleting a content
 is sent as what it changes: `delete` when it was published, `discard` when it
 was only a draft. A write that changes nothing sends nothing, and neither does
 importing, duplicating or syncing a space. The bodies have the delivery API's shape
-([openapi.yaml](openapi.yaml)). `draft` and
+([openapi.yaml](openapi.yaml)); an inquiry's holds its fields, its `id`, its
+`status` and `createdAt`, when it was received, and not the admin UI's memo. `draft` and
 `discard` change only a draft; the others change what the delivery API serves.
 What to act on is up to the receiver.
 

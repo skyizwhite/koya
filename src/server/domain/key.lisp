@@ -9,6 +9,7 @@
            #:key-id #:key-hash #:key-label #:key-created-at
            #:new-delivery-key
            #:new-management-key
+           #:new-inquiry-key
            #:hash-key
            #:new-webhook-secret))
 (in-package #:koya-server/domain/key)
@@ -18,6 +19,7 @@
 
 (defun new-delivery-key () (format nil "koya_~a" (byte-array-to-hex-string (random-data 24))))
 (defun new-management-key () (format nil "koya_mgmt_~a" (byte-array-to-hex-string (random-data 24))))
+(defun new-inquiry-key () (format nil "koya_inq_~a" (byte-array-to-hex-string (random-data 24))))
 
 (defun hash-key (key)
   (byte-array-to-hex-string (digest-sequence :sha256 (string-to-octets key :encoding :utf-8))))

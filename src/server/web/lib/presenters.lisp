@@ -4,7 +4,7 @@
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:koya-core/case #:camel-key #:data->jvalue)
   (:import-from #:koya-core/schema
-                #:model-fields #:field-name #:field-key #:field-type #:field-fields #:custom-field-fields
+                #:model-name #:model-fields #:field-name #:field-key #:field-type #:field-fields #:custom-field-fields
                 #:row-kind #:row-fields #:+system-fields+)
   (:import-from #:koya-core/schema-json #:change->jobject)
   (:import-from #:koya-server/domain/content
@@ -12,6 +12,8 @@
                 #:content-published-p #:content-draft-p
                 #:content-draft-key #:content-created-at #:content-updated-at
                 #:content-published-at #:content-revised-at)
+  (:import-from #:koya-server/domain/inquiry
+                #:inquiry #:inquiry-id #:inquiry-status #:inquiry-data #:inquiry-created-at)
   (:import-from #:koya-server/domain/media
                 #:media #:media-id #:media-filename #:media-mime #:media-size
                 #:media-width #:media-height #:media-alt #:media-created-at #:media-path)
@@ -104,13 +106,26 @@
           (gethash "revisedAt" object) (or (content-revised-at content) json-null))
     (select-fields object fields)))
 
+(defun submitted->jobject (inquiry model)
+  (let ((object (present-fields (model-fields model) (inquiry-data inquiry) nil)))
+    (setf (gethash "id" object) (inquiry-id inquiry)
+          (gethash "status" object) (inquiry-status inquiry)
+          (gethash "createdAt" object) (inquiry-created-at inquiry))
+    object))
+
+(defun payload-record (record model)
+  (typecase record
+    (null json-null)
+    (inquiry (submitted->jobject record model))
+    (t (delivered->jobject record))))
+
 (defmethod webhook-payload (space model id event old new &key changes)
   (let ((payload (jobject "space" space
-                          "model" model
+                          "model" (model-name model)
                           "id" (or id json-null)
                           "event" (string-downcase (symbol-name event))
-                          "contents" (jobject "old" (if old (delivered->jobject old) json-null)
-                                              "new" (if new (delivered->jobject new) json-null)))))
+                          "contents" (jobject "old" (payload-record old model)
+                                              "new" (payload-record new model)))))
     (when changes
       (setf (gethash "changes" payload) (changes->jarray changes)))
     (to-json payload)))

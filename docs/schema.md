@@ -127,8 +127,10 @@ the output when they have no value. A model carries no webhooks of its own.
 ## Inquiry model
 
 An `inquiry` model holds what visitors send through a site's form, its
-**inquiries**, for the owner to handle in the admin UI. The delivery API serves
-none of it, and no `reference` field may point at it.
+**inquiries**, for the owner to handle in the admin UI. The site's server sends
+each with an inquiry key ([openapi.yaml](openapi.yaml)), and its values are
+checked as a content's are. The delivery API serves none of it, and no
+`reference` field may point at it.
 
 ```json
 {
@@ -215,8 +217,8 @@ model none. Its value is unique within the model without a `unique` option.
 | `was` | string | a field name other than this one and not a system field, see [Renames](#renames) |
 | `help` | string | non-empty; shown under the field's name in the editor, to say what the field expects |
 
-`default: true` on a `boolean` field sets it to `true` on a new content whose
-`data` leaves it out; an explicit `false` is kept, and a `null` gets no default,
+`default: true` on a `boolean` field sets it to `true` on a new content, or a
+new inquiry, whose `data` leaves it out; an explicit `false` is kept, and a `null` gets no default,
 so the field reads as `false`. On output the
 options of a field are written in alphabetical key order, so two equal fields
 serialize identically.

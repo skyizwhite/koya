@@ -6,8 +6,9 @@
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/keys
                 #:create-delivery-key #:remove-delivery-key
-                #:create-management-key #:remove-management-key #:list-management-keys)
-  (:import-from #:koya-server/usecases/ports/keys #:delete-delivery-key #:delete-management-key))
+                #:create-management-key #:remove-management-key #:list-management-keys
+                #:create-inquiry-key #:remove-inquiry-key)
+  (:import-from #:koya-server/usecases/ports/keys #:delete-delivery-key #:delete-management-key #:delete-inquiry-key))
 (in-package #:koya-spec/server/usecases/keys)
 
 (setup
@@ -35,9 +36,14 @@
   (meanwhile)
   (call-next-method))
 
+(defmethod delete-inquiry-key :around ((space string) id)
+  (meanwhile)
+  (call-next-method))
+
 (deftest a-key-deleted-by-another-while-it-is-removed-is-not-found
   (dolist (kind (list (list #'create-delivery-key #'remove-delivery-key #'delete-delivery-key)
-                      (list #'create-management-key #'remove-management-key #'delete-management-key)))
+                      (list #'create-management-key #'remove-management-key #'delete-management-key)
+                      (list #'create-inquiry-key #'remove-inquiry-key #'delete-inquiry-key)))
     (destructuring-bind (make remove delete) kind
       (let ((id (nth-value 1 (funcall make "site"))))
         (setf *before-delete* (lambda () (funcall delete "site" id)))

@@ -32,6 +32,7 @@
            #:resolve-content-model
            #:resolve-list-model
            #:resolve-object-model
+           #:resolve-inquiry-model
            #:space-schema
            #:plan
            #:deploy
@@ -55,6 +56,12 @@
   (multiple-value-bind (space model) (resolve-model space-name model-name)
     (when (eq (model-kind model) :inquiry)
       (fail 'not-found (format nil "~a is an inquiry model, which has no contents" model-name)))
+    (values space model)))
+
+(defun resolve-inquiry-model (space-name model-name)
+  (multiple-value-bind (space model) (resolve-model space-name model-name)
+    (unless (eq (model-kind model) :inquiry)
+      (fail 'not-found (format nil "~a is no inquiry model" model-name)))
     (values space model)))
 
 (defun resolve-list-model (space-name model-name)

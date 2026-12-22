@@ -1,7 +1,7 @@
 (defpackage #:koya-server/usecases/webhooks
   (:use #:cl)
   (:import-from #:koya-core/data #:blank-p)
-  (:import-from #:koya-core/schema #:model-name #:schema-webhooks #:webhook-covers-p #:webhook-label #:webhook-url)
+  (:import-from #:koya-core/schema #:model-name #:schema-webhooks #:webhook-covers-p #:webhook-only #:webhook-label #:webhook-url)
   (:import-from #:koya-server/usecases/ports/spaces #:space-webhooks)
   (:import-from #:quri #:uri #:uri-host #:uri-error)
   (:import-from #:koya-server/domain/lib/address #:addresses-reach)
@@ -21,11 +21,15 @@
            #:+deliveries-kept+))
 (in-package #:koya-server/usecases/webhooks)
 
-(defparameter +events+ '(:publish :unpublish :delete :draft :discard :deploy))
+(defparameter +events+ '(:publish :unpublish :delete :draft :discard :deploy :submit))
 
-(defun webhooks-for (space-name model)
+(defun webhooks-for (space-name model &key named)
   (let ((name (model-name model)))
-    (remove-if-not (lambda (hook) (webhook-covers-p hook name)) (space-webhooks space-name))))
+    (remove-if-not (lambda (hook)
+                     (if named
+                         (member name (webhook-only hook) :test #'string=)
+                         (webhook-covers-p hook name)))
+                   (space-webhooks space-name))))
 
 (defun webhooks-that-covered (space-name model schema)
   (let* ((name (model-name model))
@@ -95,12 +99,12 @@
   (assert (member event +events+))
   (let ((hooks (if covered-in
                    (webhooks-that-covered space-name model covered-in)
-                   (webhooks-for space-name model)))
+                   (webhooks-for space-name model :named (eq event :submit))))
         (headers (and secret (list (cons "X-KOYA-WEBHOOK-KEY" secret)))))
     (when hooks
       (let* ((model-name (model-name model))
              (event-name (string-downcase (symbol-name event)))
-             (payload (webhook-payload space-name model-name id event old new :changes changes)))
+             (payload (webhook-payload space-name model id event old new :changes changes)))
         (flet ((send ()
                  (dolist (hook hooks)
                    (send-and-log hook space-name model-name id event-name payload headers))))

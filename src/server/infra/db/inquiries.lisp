@@ -1,6 +1,6 @@
 (defpackage #:koya-server/infra/db/inquiries
   (:use #:cl)
-  (:import-from #:koya-server/infra/db/connection #:exec #:fetch #:col)
+  (:import-from #:koya-server/infra/db/connection #:exec #:fetch #:fetch-one #:col)
   (:import-from #:koya-server/infra/db/sql #:json-path)
   (:import-from #:koya-server/infra/db/contents #:json-column)
   (:import-from #:koya-server/domain/inquiry
@@ -24,12 +24,14 @@
                 :created-at (col row "created_at") :updated-at (col row "updated_at")))
 
 (defmethod insert-inquiry (inquiry)
-  (exec "INSERT INTO inquiries (id, space, model, status, data, memo, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
-        (inquiry-id inquiry) (inquiry-space inquiry) (inquiry-model inquiry) (inquiry-status inquiry)
-        (json-column (inquiry-data inquiry)) (inquiry-memo inquiry)
-        (inquiry-created-at inquiry) (inquiry-updated-at inquiry))
-  inquiry)
+  (and (fetch-one "INSERT INTO inquiries (id, space, model, status, data, memo, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                   ON CONFLICT (space, id) DO NOTHING
+                   RETURNING id"
+                  (inquiry-id inquiry) (inquiry-space inquiry) (inquiry-model inquiry) (inquiry-status inquiry)
+                  (json-column (inquiry-data inquiry)) (inquiry-memo inquiry)
+                  (inquiry-created-at inquiry) (inquiry-updated-at inquiry))
+       t))
 
 (defmethod model-inquiries (space model)
   (mapcar #'row->inquiry
