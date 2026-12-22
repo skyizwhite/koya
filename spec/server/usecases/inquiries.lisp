@@ -54,11 +54,11 @@
     (ok (typep refusal 'validation-error))
     (ok (equal (mapcar (lambda (d) (getf d :code)) (validation-error-details refusal)) '("unknown_field"))
         "a key that is no field is named even when sent empty, as a content's is"))
-  (let ((refusal (handler-case (submit "website" (contact) '(:email "a@example.com" :assignee "Sato"))
+  (let ((refusal (handler-case (submit "website" (contact) '(:email "a@example.com" :assignee 5))
                    (validation-error (e) e))))
     (ok (equal (mapcar (lambda (d) (list (getf d :field) (getf d :code))) (validation-error-details refusal))
                '(("assignee" "unknown_field")))
-        "nor does a form send an internal field, which the owner fills in"))
+        "nor does a form send an internal field, which the owner fills in, whatever value it holds"))
   (ok (null (model-inquiries "website" "contact")) "and nothing is kept")
   (ok (null *webhooks*) "nor sent"))
 
