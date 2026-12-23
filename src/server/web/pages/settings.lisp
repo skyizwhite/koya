@@ -178,11 +178,15 @@
           (t (values nil "That code did not match. Check the app and try again.")))))
 
 (defun disable-two-factor (params)
-  (ecase (turn-off-two-factor (param params "code") :keep-session (session-id))
-    ((t) (values "Two-factor login is off." nil))
-    (:off (values nil nil))
-    (:too-many-codes (values nil "Too many wrong codes. Wait for the next code, then try again." 429))
-    (:wrong-code (values nil "That code did not match; two-factor login is still on."))))
+  (multiple-value-bind (outcome spaces) (turn-off-two-factor (param params "code") :keep-session (session-id))
+    (ecase outcome
+      ((t) (values "Two-factor login is off." nil))
+      (:off (values nil nil))
+      (:inquiries (values nil (format nil "An inquiry model needs two-factor login. Deploy a schema without one to ~{~a~^, ~} first."
+                                      spaces)
+                          409))
+      (:too-many-codes (values nil "Too many wrong codes. Wait for the next code, then try again." 429))
+      (:wrong-code (values nil "That code did not match; two-factor login is still on.")))))
 
 (defun answer (card message)
   (if message

@@ -1,10 +1,12 @@
 (defpackage #:koya-spec/server/usecases/schema
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/schema #:turn-on-two-factor)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
   (:import-from #:koya-server/domain/errors #:conflict #:not-found #:koya-error-code #:koya-error-details)
   (:import-from #:koya-server/usecases/spaces #:create-space #:remove-space)
-  (:import-from #:koya-server/usecases/schema #:deploy #:resolve-list-model #:resolve-object-model)
+  (:import-from #:koya-server/usecases/schema #:deploy #:replace-schema #:resolve-list-model #:resolve-object-model)
+  (:import-from #:koya-server/usecases/ports/settings #:delete-setting)
   (:import-from #:koya-server/usecases/contents #:create)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents)
@@ -24,7 +26,8 @@
   (setf *webhook-async* nil)
   (setf *webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))
   (connect-db ":memory:")
-  (migrate))
+  (migrate)
+  (turn-on-two-factor))
 
 (teardown
   (disconnect-db))
@@ -175,3 +178,22 @@
            (ok (= 1 (length sent)) "while a model turned into a list starts being served"))
       (setf *webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))))
   (remove-space "unserved"))
+
+(deftest an-inquiry-model-needs-two-factor-login
+  (create-space "unguarded")
+  (delete-setting "totp_secret")
+  (unwind-protect
+       (flet ((refusal (thunk)
+                (handler-case (progn (funcall thunk) nil)
+                  (conflict (e) (koya-error-code e)))))
+         (ok (equal (refusal (lambda () (deploy "unguarded" (inbox)))) "two_factor_required")
+             "a deploy with an inquiry model is refused while two-factor login is off")
+         (ok (equal (refusal (lambda () (koya-server/usecases/schema:plan "unguarded" (inbox)))) "two_factor_required")
+             "and its plan says so before")
+         (ok (equal (refusal (lambda () (replace-schema "unguarded" (inbox)))) "two_factor_required")
+             "as does a schema an import, a duplicate or a sync brings")
+         (ok (null (find-model "unguarded" "contact")))
+         (ok (deploy "unguarded" (make-schema :models (list (make-model "post" :list (list (make-field :title :text))))))
+             "a schema with no inquiry model needs none"))
+    (turn-on-two-factor))
+  (ok (deploy "unguarded" (inbox) :force t) "and with it on, the inquiry model is deployed"))

@@ -9,6 +9,7 @@
   (:import-from #:koya-server/usecases/settings
                 #:totp-enabled-p #:totp-code-valid-p #:wrong-codes #:count-wrong-code #:disable-totp)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
+  (:import-from #:koya-server/usecases/schema #:spaces-with-inquiries)
   (:import-from #:koya-server/usecases/ports/sessions
                 #:make-session-store #:delete-sessions #:+session-seconds+)
   (:import-from #:koya-server/usecases/lib/totp #:unix-now)
@@ -62,6 +63,7 @@
 (defun turn-off-two-factor (code &key keep-session (time (unix-now)))
   (with-transaction
     (cond ((not (totp-enabled-p)) :off)
+          ((spaces-with-inquiries) (values :inquiries (spaces-with-inquiries)))
           ((codes-closed-p :turn-off time) :too-many-codes)
           (t (let ((outcome (code-outcome :turn-off code time)))
                (when (eq outcome t)

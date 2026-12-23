@@ -135,6 +135,11 @@ each with an inquiry key ([openapi.yaml](openapi.yaml)), and its values are
 checked as a content's are. The delivery API serves none of it, and no
 `reference` field may point at it.
 
+Inquiries hold what visitors send about themselves, so a schema with an
+inquiry model is deployed, imported, duplicated or synced only while two-factor
+login is on, and two-factor login cannot be turned off while a space has one;
+deploy a schema without it first.
+
 ```json
 {
   "name": "contact",

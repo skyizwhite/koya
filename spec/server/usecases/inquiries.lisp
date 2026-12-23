@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/usecases/inquiries
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/schema #:turn-on-two-factor)
   (:import-from #:koya-spec/server/web/api-support #:*webhooks* #:test-schema #:setup-api #:reset-api)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
   (:import-from #:koya-server/usecases/schema #:replace-schema #:find-model)
@@ -32,7 +33,7 @@
                                                          (make-field :answered :boolean :internal t))
                                                    :label :email :statuses '("New" "Done" ("Closed" :archived t))))))))
 
-(setup (setup-api) (replace-schema "website" (inbox-schema)))
+(setup (setup-api) (turn-on-two-factor) (replace-schema "website" (inbox-schema)))
 
 (teardown (disconnect-db))
 

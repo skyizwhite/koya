@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/infra/db
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/schema #:with-two-factor)
   (:import-from #:koya-server/domain/key #:make-key)
   (:import-from #:koya-server/domain/media #:make-media)
   (:import-from #:koya-spec/server/stored #:stored-content)
@@ -373,6 +374,7 @@
 
 (deftest a-deploy-carries-the-inquiries-with-it
   (create-space "inbox")
+  (with-two-factor
   (flet ((contact (name kind fields &rest options)
            (make-schema :models (list (apply #'make-model name kind fields options))))
          (receive (model status data)
@@ -399,7 +401,7 @@
     (receive "message" "New" '())
     (replace-schema "inbox" (make-schema))
     (ok (null (fetch "SELECT id FROM inquiries WHERE space = ?" "inbox")) "and a removed model none")
-    (delete-space "inbox")))
+    (delete-space "inbox"))))
 
 (deftest a-rename-carries-the-content-with-it
   (create-space "magazine")

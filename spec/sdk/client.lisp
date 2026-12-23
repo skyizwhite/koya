@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/sdk/client
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/schema #:with-two-factor)
   (:import-from #:koya-spec/server/places #:free-port)
   (:import-from #:koya-server #:start #:stop)
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key)
@@ -138,7 +139,7 @@
       (declare-site)
       (deploy :force t :stream (make-broadcast-stream))))
   (unwind-protect
-       (progn
+       (with-two-factor
          (defmodel contact (:kind :inquiry :label email :statuses ("New" "Done")) (email :text))
          (deploy :stream (make-broadcast-stream))
          (insert-inquiry (make-inquiry :id "inq1" :space "website" :model "contact" :status "Done"

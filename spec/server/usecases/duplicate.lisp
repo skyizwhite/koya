@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/usecases/duplicate
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/schema #:turn-on-two-factor)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
   (:import-from #:koya-server/domain/errors #:conflict #:invalid-input #:not-found)
@@ -49,7 +50,8 @@
   (setf *webhook-async* nil)
   (setf *webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))
   (connect-db ":memory:")
-  (migrate))
+  (migrate)
+  (turn-on-two-factor))
 
 (teardown
   (disconnect-db))

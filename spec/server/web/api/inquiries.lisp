@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/web/api/inquiries
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/schema #:turn-on-two-factor)
   (:import-from #:koya-spec/server/web/api-support
                 #:*api-key* #:test-schema #:request #:setup-api #:reset-api)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
@@ -15,6 +16,7 @@
 
 (setup
   (setup-api)
+  (turn-on-two-factor)
   (replace-schema "website"
                   (make-schema :models (append (schema-models (test-schema))
                                                (list (make-model "contact" :inquiry
