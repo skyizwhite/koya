@@ -82,11 +82,13 @@ The server's settings, its logs, how to back it up and how to upgrade it are in
 Open <http://localhost:3100>, log in with `KOYA_SECRET`, and make a **space** —
 one per site, e.g. `website`. On its **Keys** page, make
 
-- a **delivery key** (`koya_…`), which reads published content, and
+- a **delivery key** (`koya_…`), which reads published content,
 - a **management key** (`koya_mgmt_…`), which deploys the schema and manages
-  content. Keep it on the server side.
+  content, and
 - an **inquiry key** (`koya_inq_…`), if your site has a contact form, which
-  sends what the form receives. Keep it on the server side too.
+  sends what the form receives.
+
+Keep the management and inquiry keys on the server side.
 
 ```sh
 # your site's .env

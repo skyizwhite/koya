@@ -121,6 +121,8 @@
   (receive "sent" "New" "a-long-address@example.com")
   (ok (deploy "sent" (inbox :email '(:required t :max-length 5)))
       "a field made stricter holds for what is sent next, not for what was")
+  (ok (deploy "sent" (inbox :email '(:required t :max-length 5) :assignee '(:options ("Sato") :required t)))
+      "and so does a required field added")
   (ok (= 2 (length (model-inquiries "sent" "contact"))))
   (remove-space "sent"))
 
@@ -180,7 +182,12 @@
            (deploy "unserved" (make-schema :webhooks hooks
                                            :models (list (make-model "contact" :list (list (make-field :address :text)))))
                    :force t)
-           (ok (= 1 (length sent)) "while a model turned into a list starts being served"))
+           (ok (= 1 (length sent)) "while a model turned into a list starts being served")
+           (deploy "unserved" (make-schema :webhooks hooks
+                                           :models (list (make-model "contact" :inquiry (list (make-field :address :text))
+                                                                     :statuses '("New"))))
+                   :force t)
+           (ok (= 2 (length sent)) "and one turned into an inquiry model stops being served"))
       (setf *webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))))
   (remove-space "unserved"))
 

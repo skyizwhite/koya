@@ -71,7 +71,8 @@ call time:
 | `koya-sdk:*space*` | `KOYA_SPACE` | the default for every `:space` argument |
 
 **The space is made in the admin UI first**, and both keys are then made on its
-*Keys* page. A management key belongs to that one space and reaches nothing else,
+*Keys* page; the SDK has no call to send an inquiry, so it takes no inquiry
+key. A management key belongs to that one space and reaches nothing else,
 so a site's `.env` cannot touch another site's content; the owner secret
 (`KOYA_SECRET`) only logs into the admin UI and is not accepted here. Note that
 the server's own public URL is `KOYA_BASE_URL`; the client reads `KOYA_URL`, so
@@ -127,9 +128,7 @@ the same name, so the schema can be edited live from the REPL.
 - **`(defmodel name (&key kind preview-url public-url label was history statuses) &body fields)`** —
   `:kind` is required and is `:list` (many contents), `:object` (exactly one) or
   `:inquiry` (what a site's form sends, see
-  [schema.md](schema.md#inquiry-model)); the SDK has no call to send an
-  inquiry, which a site's server does with an inquiry key
-  ([openapi.yaml](openapi.yaml)).
+  [schema.md](schema.md#inquiry-model)).
   The URL templates are evaluated; each field form `(name type . options)` is
   taken literally. A model carries no webhooks: they all live in `defwebhooks`.
   `:statuses`, an `:inquiry` model's and taken literally, lists its statuses,
@@ -154,8 +153,8 @@ the same name, so the schema can be edited live from the REPL.
 - **`:label`** names the `:text` or `:slug` field whose value the admin UI shows
   for a content — in the list's reference previews, the reference cards and
   picker, and the history. It is taken literally, like a field name (`:label title`).
-  Without it no field is guessed at; how a content is shown then is in
-  [schema.md](schema.md#model). It cannot name a field inside a custom field.
+  How a content is shown without it is in [schema.md](schema.md#model). It
+  cannot name a field inside a custom field.
 - **`:history t`** keeps every write to the model's contents, for the admin UI's
   history and its restore. Without it no history is kept, and the admin UI has
   none for the model's contents. Taking it away from a deployed model deletes

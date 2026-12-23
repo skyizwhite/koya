@@ -34,16 +34,15 @@ info:
     Bodies use camelCase keys. A JSON body holding a key
     its operation does not take, or a media upload holding a part it does not
     take, is refused with `400 bad_request`, except the schema document, whose
-    unknown keys are `invalid_schema`. A route that takes no body takes none or
-    `{}`. One that takes a
+    unknown keys are `invalid_schema`. A route under `/api/v1` or
+    `/admin/api/v1` that takes no body takes none or `{}`. One that takes a
     JSON body, or none, answers `400 bad_json` to a body that is not a JSON
     object, such as a form. Timestamps are ISO 8601 in UTC with milliseconds
     (`2026-09-20T05:04:03.123Z`). Every error is
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. An admin API route given a request body over 21 MB,
-    or a route under `/api/v1`, the inquiry route included, given one over
-    64 KB, answers `413 too_large`.
-    A route other than a media upload given JSON it
+    or a route under `/api/v1` given one over 64 KB, answers `413 too_large`.
+    A route under `/api/v1` or `/admin/api/v1` other than a media upload given JSON it
     cannot read, such as JSON that is not well formed or nests more than 128
     levels deep, answers `400 bad_json`. The
     schema document is specified in schema.md, and what a webhook is sent in
