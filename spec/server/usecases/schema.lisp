@@ -172,6 +172,11 @@
                                            :models (list (make-model "contact" :inquiry (list (make-field :address :text :was :email))
                                                                      :statuses '("New")))))
            (ok (null sent) "a field of an inquiry model renamed changes no answer of the delivery API")
+           (deploy "unserved" (make-schema :webhooks hooks) :force t)
+           (ok (null sent) "nor does an inquiry model removed")
+           (deploy "unserved" (make-schema :webhooks hooks
+                                           :models (list (make-model "contact" :inquiry (list (make-field :address :text))
+                                                                     :statuses '("New")))))
            (deploy "unserved" (make-schema :webhooks hooks
                                            :models (list (make-model "contact" :list (list (make-field :address :text)))))
                    :force t)

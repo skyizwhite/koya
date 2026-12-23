@@ -1,5 +1,5 @@
 (defsystem "koya-sdk"
-  :version "1.1.0"
+  :version "1.2.0"
   :description "koya - self-hosted headless CMS optimized for personal use (SDK: the schema DSL and the HTTP client)"
   :author "Akira Tempaku <paku@skyizwhite.dev>"
   :license "MIT"

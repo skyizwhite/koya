@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: koya
-  version: 1.1.0
+  version: 1.2.0
   summary: Delivery and admin APIs of a koya server
   description: |
     Two JSON APIs on one server.
@@ -31,18 +31,19 @@ info:
     carries `WWW-Authenticate: Bearer`. Sent with a valid key, a path outside `v1`, or
     too short to name a space, answers `404`, not `403`.
 
-    Bodies use camelCase keys. A delivery or admin API JSON body holding a key
+    Bodies use camelCase keys. A JSON body holding a key
     its operation does not take, or a media upload holding a part it does not
     take, is refused with `400 bad_request`, except the schema document, whose
-    unknown keys are `invalid_schema`. A delivery or
-    admin API route that takes no body takes none or `{}`. One that takes a
+    unknown keys are `invalid_schema`. A route that takes no body takes none or
+    `{}`. One that takes a
     JSON body, or none, answers `400 bad_json` to a body that is not a JSON
     object, such as a form. Timestamps are ISO 8601 in UTC with milliseconds
     (`2026-09-20T05:04:03.123Z`). Every error is
     `{"error": {"code", "message", "details"?}}`; any route can also answer
     `500 internal_error`. An admin API route given a request body over 21 MB,
-    or a delivery API route given one over 64 KB, answers `413 too_large`.
-    A delivery or admin API route other than a media upload given JSON it
+    or a route under `/api/v1`, the inquiry route included, given one over
+    64 KB, answers `413 too_large`.
+    A route other than a media upload given JSON it
     cannot read, such as JSON that is not well formed or nests more than 128
     levels deep, answers `400 bad_json`. The
     schema document is specified in schema.md, and what a webhook is sent in
@@ -228,7 +229,7 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "413": { $ref: "#/components/responses/TooLarge" }
+        "413": { $ref: "#/components/responses/InquiryTooLarge" }
         "422": { $ref: "#/components/responses/ValidationFailed" }
 
   /health:
@@ -1175,6 +1176,11 @@ components:
       content:
         application/json:
           schema: { $ref: "#/components/schemas/ApiError" }
+    InquiryTooLarge:
+      description: "`too_large`: the request body is over 64 KB"
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ApiError" }
     ValidationFailed:
       description: "`validation_failed`: `details` lists each problem (codes are in schema.md)"
       content:
@@ -1238,7 +1244,7 @@ components:
       required: [space, version]
       properties:
         space: { type: string, description: "the space the management key is limited to" }
-        version: { type: string, examples: ["1.1.0"] }
+        version: { type: string, examples: ["1.2.0"] }
 
     Schema:
       type: object
@@ -1286,24 +1292,26 @@ components:
         previewUrl:
           type: string
           pattern: "^[Hh][Tt][Tt][Pp][Ss]?://."
-          description: Template for the editor's preview link, starting with `http://` or `https://`; `{CONTENT_ID}`, `{CONTENT_SLUG}` (the draft's) and `{DRAFT_KEY}` are substituted. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank.
+          description: Template for the editor's preview link, starting with `http://` or `https://`; `{CONTENT_ID}`, `{CONTENT_SLUG}` (the draft's) and `{DRAFT_KEY}` are substituted. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank. An `inquiry` model takes none.
         publicUrl:
           type: string
           pattern: "^[Hh][Tt][Tt][Pp][Ss]?://."
-          description: Template for the editor's published page link, starting with `http://` or `https://`; `{CONTENT_ID}` and `{CONTENT_SLUG}` (the published one) are substituted, and `{DRAFT_KEY}` by nothing. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank.
+          description: Template for the editor's published page link, starting with `http://` or `https://`; `{CONTENT_ID}` and `{CONTENT_SLUG}` (the published one) are substituted, and `{DRAFT_KEY}` by nothing. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank. An `inquiry` model takes none.
         label:
           type: string
           description: |
             A text or slug field of this model, not one inside a custom
             field, whose value the admin UI
-            shows for a content. Absent, a content is shown by its id.
+            shows for a content. Absent, or while the field is blank, a content
+            is shown by its id, or an `object` model's by the model's name in
+            the lists of what uses a media file and what refers to a content.
         history:
           type: boolean
           description: |
             `true` keeps every write to the model's contents as a revision,
             for the admin UI's history. Absent or `false`, none is kept, and a
             GET leaves it out. Taking it away from a deployed model deletes
-            its history and is destructive.
+            its history and is destructive. An `inquiry` model takes none.
         was:
           type: string
           pattern: "^[a-z][a-z0-9-]*$"
@@ -1318,8 +1326,10 @@ components:
         statuses:
           type: array
           description: |
-            An `inquiry` model's statuses, at least one, and no other model's.
-            A new inquiry starts at the first. See schema.md.
+            An `inquiry` model's statuses, required on it, and no other model's;
+            their names are unique. A new inquiry starts at the first. See
+            schema.md.
+          minItems: 1
           items: { $ref: "#/components/schemas/Status" }
 
     Status:
@@ -1593,7 +1603,7 @@ components:
               uniqueItems: true
               items: { type: string, pattern: "^[a-z][a-z0-9-]*$" }
         on:
-          description: The event, or events without repeats, this webhook is sent; absent means every event but `submit`.
+          description: The event, or events without repeats, this webhook is sent; absent or empty means every event but `submit`.
           oneOf:
             - $ref: "#/components/schemas/WebhookEvent"
             - type: array

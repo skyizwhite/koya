@@ -476,7 +476,8 @@ empty. Taking `history` away from a model deletes the revisions of its contents;
 giving it one starts its history with the next write.
 
 An inquiry is kept as it was sent, so a tightened option of an inquiry model's
-field is not checked against stored inquiries: it holds for what is sent next.
+field, or a `required` field added to it, is not checked against stored
+inquiries: it holds for what is sent next.
 An `internal` field's is, as a content's, since the owner can change its value:
 an inquiry whose value does not fit is listed under the change as a misfit with
 no `version`. Turning a field `internal`, or back, is listed as the field

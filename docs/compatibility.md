@@ -77,8 +77,8 @@ A 1.x release may add, and a client is written to let it:
   ignores when it does not know it;
 - an optional parameter, an optional key in a request body or the schema
   document, or an optional keyword argument;
-- an endpoint, a webhook event, an error `code`, a model kind, a field type or
-  an exported symbol; a receiver ignores an event it does not know, and a client
+- an endpoint, a webhook event, an error `code`, a model kind, a key kind, a
+  field type or an exported symbol; a receiver ignores an event it does not know, and a client
   takes an error `code` it does not know by its status. A model kind or a field
   type, and what an answer says only of it, such as a change a deploy makes to
   it, appear only in a space whose schema uses it;
