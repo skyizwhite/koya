@@ -15,7 +15,8 @@
            #:~toast-message
            #:action-refusal
            #:form-missing
-           #:action-refused))
+           #:action-refused
+           #:changed-elsewhere))
 (in-package #:koya-server/web/ui/toast)
 
 (defun set-toast (message &optional (kind :ok))
@@ -38,3 +39,10 @@
 
 (defun action-refused (condition)
   (action-refusal (koya-error-message condition) (error-status condition)))
+
+(defun changed-elsewhere (what url)
+  (set-response-status 409)
+  (hsx (~toast :kind :error :clickable t
+               :message (hsx (<> (format nil "This ~a was changed elsewhere after you opened it. " what)
+                                 (a :href url :class "font-semibold underline" "Open it again")
+                                 " to see the change; what you typed stays here until you do.")))))

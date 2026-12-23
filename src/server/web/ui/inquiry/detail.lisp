@@ -14,10 +14,11 @@
   (:import-from #:koya-server/web/lib/display #:short-time)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout)
-  (:import-from #:koya-server/web/ui/elements #:~confirm-dialog #:~errors)
+  (:import-from #:koya-server/web/ui/elements #:~confirm-dialog #:~errors #:~sticky-header)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/content/field-input #:~field-input #:~field-error)
-  (:import-from #:koya-server/web/ui/toast #:~toast #:set-toast #:action-refusal #:action-refused #:form-missing)
+  (:import-from #:koya-server/web/ui/toast #:~toast #:set-toast #:action-refusal #:action-refused #:form-missing
+                #:changed-elsewhere)
   (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options #:target-inquiry-model)
   (:import-from #:ningle-actions #:defaction)
   (:export #:show-inquiry
@@ -41,13 +42,14 @@
         (data (inquiry-data inquiry)))
     (hsx
      (div :id "inquiry" :n-scope t
-       (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 flex items-center justify-between gap-3 border-b border-line px-4 py-3 before:absolute before:inset-0 before:-z-10 before:bg-base/95 before:backdrop-blur"
-         (div :class "flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
-           (h1 :class "flex min-w-0 flex-wrap items-baseline gap-x-3 text-2xl font-bold" model-name
-             (span :class "font-mono text-sm font-normal text-muted" id))
-           (span :class "text-sm text-muted" "received at " (short-time (inquiry-created-at inquiry))))
-         (button :type "submit" :form "inquiry-form" :class "btn btn-primary shrink-0" :n-bind-disabled "$fetching"
-           (~icon :name :save) "Save"))
+       (~sticky-header
+         (div :class "flex items-center justify-between gap-3"
+           (div :class "flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
+             (h1 :class "flex min-w-0 flex-wrap items-baseline gap-x-3 text-2xl font-bold" model-name
+               (span :class "font-mono text-sm font-normal text-muted" id))
+             (span :class "text-sm text-muted" "received at " (short-time (inquiry-created-at inquiry))))
+           (button :type "submit" :form "inquiry-form" :class "btn btn-primary shrink-0" :n-bind-disabled "$fetching"
+             (~icon :name :save) "Save")))
        (~errors :id "inquiry-errors" :errors nil)
        (form :id "inquiry-form" :method "post" :class "space-y-6"
              :action (edit-inquiry :space space :model model-name :id id :op "save")
@@ -84,13 +86,6 @@
                   :crumbs (list (cons model-name (model-url space model-name))
                                 (cons (inquiry-label inquiry model) nil))
            (~inquiry :space space :model model :inquiry inquiry)))))
-
-(defun changed-elsewhere (url)
-  (set-response-status 409)
-  (hsx (~toast :kind :error :clickable t
-               :message (hsx (<> "This inquiry was changed elsewhere after you opened it. "
-                                 (a :href url :class "font-semibold underline" "Open it again")
-                                 " to see the change; what you typed stays here until you do.")))))
 
 (defun refused-fields (model errors)
   (set-response-status 422)
@@ -130,5 +125,5 @@
            (validation-error (e) (refused-fields model (validation-error-details e)))
            (koya-error (e)
              (if (equal (koya-error-code e) "changed_elsewhere")
-                 (changed-elsewhere (content-url space model-name id))
+                 (changed-elsewhere "inquiry" (content-url space model-name id))
                  (action-refused e)))))))))

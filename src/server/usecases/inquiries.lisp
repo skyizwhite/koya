@@ -30,8 +30,11 @@
            #:change-each))
 (in-package #:koya-server/usecases/inquiries)
 
+(defun internal-fields (model)
+  (remove-if-not #'field-internal-p (model-fields model)))
+
 (defun sent-errors (model data)
-  (let ((internal (mapcar #'field-name (remove-if-not #'field-internal-p (model-fields model)))))
+  (let ((internal (mapcar #'field-name (internal-fields model))))
     (mapcar (lambda (error)
               (if (member (getf error :field) internal :test #'equal)
                   (list :field (getf error :field) :code "unknown_field"
@@ -83,9 +86,6 @@
 (defun check-status (model status)
   (unless (member status (mapcar #'status-name (model-statuses model)) :test #'equal)
     (fail 'invalid-input (format nil "~a has no status ~s" (model-name model) status))))
-
-(defun internal-fields (model)
-  (remove-if-not #'field-internal-p (model-fields model)))
 
 (defun with-notes (model data notes)
   (let ((internal (mapcar #'field-key (internal-fields model))))
