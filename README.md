@@ -70,9 +70,7 @@ volumes:
 ```
 
 To have the login also ask for a one-time code from an authenticator app, set up
-two-factor login on the admin UI's **Settings** page. A schema with an inquiry
-model, which keeps what visitors send through a form, needs it; what keeping
-that data asks of you is in [operations.md](docs/operations.md#personal-data).
+two-factor login on the admin UI's **Settings** page.
 
 The server's settings, its logs, how to back it up and how to upgrade it are in
 [docs/operations.md](docs/operations.md).
@@ -222,6 +220,9 @@ with the statuses you follow it up by:
   ],
 },
 ```
+
+A schema with an inquiry model is planned and deployed only while two-factor
+login is on (step 1).
 
 Your site's server receives the form, checks it as it would any form, spam
 included, and sends it on:
