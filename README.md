@@ -67,7 +67,8 @@ volumes:
 ```
 
 To have the login also ask for a one-time code from an authenticator app, set up
-two-factor login on the admin UI's **Settings** page.
+two-factor login on the admin UI's **Settings** page. A schema with an inquiry
+model, which keeps what visitors send through a form, needs it.
 
 The server's settings, its logs, how to back it up and how to upgrade it are in
 [docs/operations.md](docs/operations.md).

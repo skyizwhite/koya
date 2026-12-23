@@ -4,7 +4,7 @@
                 #:check-schema #:check-deployable #:schema-model #:model-field #:make-model
                 #:field-name #:field-option #:field-unique-p #:field-internal-p #:model-kind #:field-fields #:field-row-kind
                 #:field-path-parts #:custom-field-fields #:field-key #:field-value #:name-key #:row-field-id
-                #:model-statuses #:status-name)
+                #:model-statuses #:status-name #:schema-models)
   (:import-from #:koya-core/validate #:validate-content #:validate-fields #:blank-value-p)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:access #:access)
@@ -20,13 +20,15 @@
   (:import-from #:koya-core/diff #:diff-schemas #:destructive-changes-p #:tightened-change-p)
   (:import-from #:koya-server/domain/errors #:fail #:conflict #:not-found)
   (:import-from #:koya-server/usecases/ports/spaces
-                #:find-space #:load-schema #:find-model #:save-schema #:space-webhook-secret)
+                #:find-space #:load-schema #:find-model #:save-schema #:space-webhook-secret #:list-spaces)
+  (:import-from #:koya-server/usecases/settings #:totp-enabled-p)
   (:import-from #:koya-server/usecases/ports/deploys
                 #:list-deploys #:count-deploys #:+deploys-kept+)
   (:import-from #:koya-server/usecases/actor #:*actor*)
   (:import-from #:koya-server/usecases/spaces #:resolve-space)
   (:import-from #:koya-server/log #:log-info)
-  (:export #:load-schema
+  (:export #:spaces-with-inquiries
+           #:load-schema
            #:find-model
            #:resolve-model
            #:resolve-content-model
@@ -259,8 +261,22 @@
                     change)))
             changes)))
 
+(defun inquiry-model-in-p (schema)
+  (some (lambda (model) (eq (model-kind model) :inquiry)) (schema-models schema)))
+
+(defun check-two-factor (schema)
+  (when (and (inquiry-model-in-p schema) (not (totp-enabled-p)))
+    (fail 'conflict "An inquiry model holds visitors' personal data; turn on two-factor login before deploying one"
+          :code "two_factor_required")))
+
+(defun spaces-with-inquiries ()
+  (loop :for space :in (list-spaces)
+        :when (inquiry-model-in-p (load-schema (getf space :name)))
+          :collect (getf space :name)))
+
 (defun plan (name schema)
   (check-deployable schema)
+  (check-two-factor schema)
   (let* ((space (existing-space name))
          (before (load-schema space)))
     (with-misfits space before schema (diff-schemas before schema))))
@@ -290,6 +306,7 @@
                   (apply #'update-content content (content-slugs model content)))))))))))
 
 (defun replace-schema (space schema &key (by *actor*) (via ""))
+  (check-two-factor schema)
   (let ((changes (changes-of space schema)))
     (store-schema space schema changes by via)
     changes))
@@ -310,6 +327,7 @@
   (check-deployable schema)
   (multiple-value-bind (space before changes)
       (with-transaction
+        (check-two-factor schema)
         (let* ((space (existing-space name))
                (before (load-schema space))
                (changes (with-misfits space before schema (changes-of space schema))))

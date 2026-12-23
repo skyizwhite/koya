@@ -6,7 +6,10 @@
   (:import-from #:koya-server/infra/db/migrations #:migrate)
   (:import-from #:koya-server/usecases/lib/totp #:totp #:generate-totp-secret)
   (:import-from #:koya-spec/server/logs #:logged)
-  (:import-from #:koya-spec/server/threads #:at-once))
+  (:import-from #:koya-spec/server/threads #:at-once)
+  (:import-from #:koya-server/usecases/spaces #:create-space)
+  (:import-from #:koya-server/usecases/schema #:deploy)
+  (:import-from #:koya-core/schema #:make-schema #:make-model #:make-field))
 (in-package #:koya-spec/server/usecases/auth)
 
 (defparameter *secret* "auth-spec-secret-long-enough-to-log-in")
@@ -135,4 +138,21 @@
              (turn-off-two-factor (wrong-code-at time) :time time))
            (ok (eq (turn-off-two-factor (code-at time) :time time) t)
                "and they leave no wrong code counted, so four more still let the right one in"))
+      (enable-totp *totp-secret*))))
+
+(deftest two-factor-stays-on-while-an-inquiry-model-is-there
+  (let ((time 2100000900))
+    (create-space "inbox")
+    (create-space "form")
+    (dolist (space '("inbox" "form"))
+      (deploy space (make-schema :models (list (make-model "contact" :inquiry (list (make-field :email :text))
+                                                           :statuses '("New"))))))
+    (multiple-value-bind (outcome spaces) (turn-off-two-factor (code-at time) :time time)
+      (ok (eq outcome :inquiries))
+      (ok (equal (sort spaces #'string<) '("form" "inbox")) "naming every space that has one"))
+    (ok (totp-enabled-p))
+    (dolist (space '("inbox" "form"))
+      (deploy space (make-schema) :force t))
+    (unwind-protect
+         (ok (eq (turn-off-two-factor (code-at time) :time time) t) "once they are gone, it turns off")
       (enable-totp *totp-secret*))))

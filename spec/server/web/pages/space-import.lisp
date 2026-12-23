@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/web/pages/space-import
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/schema #:with-two-factor)
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-server/domain/key #:make-key #:key-id #:key-label #:hash-key)
   (:import-from #:koya-server/usecases/ports/keys #:insert-delivery-key #:insert-management-key)
@@ -754,6 +755,7 @@
 (deftest a-space-s-inquiries-and-inquiry-keys-move-with-it
   (setf *cookie* nil)
   (post-login :form `(("secret" . ,*secret*)))
+  (with-two-factor
   (create-space "inbox")
   (replace-schema "inbox" (inbox-schema))
   (let* ((model (find-model "inbox" "contact"))
@@ -777,7 +779,7 @@
       (create-inquiry-key "inbox" :label "other")
       (ok (string= (nth-value 1 (import-archive octets)) "/") "a space that holds an inquiry key is no empty space to import into")
       (ok (search "Space inbox is not empty" (nth-value 1 (request :get "/"))))
-      (delete-space "inbox"))))
+      (delete-space "inbox")))))
 
 (defun inquiry-archive (inquiries)
   (archive-of (format nil "{\"koyaExport\": 3, \"space\": \"odd\",
@@ -797,6 +799,10 @@
 (deftest an-import-refuses-an-inquiry-that-does-not-fit
   (setf *cookie* nil)
   (post-login :form `(("secret" . ,*secret*)))
+  (ok (equal (refusal (inquiry-archive (list (inquiry-json))))
+             "An inquiry model holds visitors&#x27; personal data; turn on two-factor login before deploying one")
+      "an archive with an inquiry model is not imported while two-factor login is off, and leaves no space behind")
+  (with-two-factor
   (ok (equal (refusal (inquiry-archive (list (inquiry-json :model "tag"))))
              "Inquiry i1 belongs to tag, which the schema has no inquiry model for"))
   (ok (equal (refusal (inquiry-archive (list (inquiry-json :status "Gone"))))
@@ -817,4 +823,4 @@
   (ok (string= (nth-value 1 (import-archive (inquiry-archive (list (inquiry-json :data "{\"email\": \"a@example.com\", \"priority\": \"High\"}")))))
                "/s/odd")
       "and one that fits is imported")
-  (delete-space "odd"))
+  (delete-space "odd")))

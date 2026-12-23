@@ -18,7 +18,9 @@
   (:import-from #:koya-server/usecases/ports/settings #:delete-setting)
   (:import-from #:koya-server/domain/query #:parse-query)
   (:import-from #:cl-ppcre #:scan-to-strings)
-  (:import-from #:access #:access))
+  (:import-from #:access #:access)
+  (:import-from #:koya-spec/server/schema #:with-schema #:with-two-factor)
+  (:import-from #:koya-core/schema #:make-schema #:make-model #:make-field))
 (in-package #:koya-spec/server/web/pages/settings)
 
 (setup (setup-pages) (log-in) (load-timezones))
@@ -313,3 +315,12 @@
     (let ((body (checked-release nil)))
       (ok (search "The latest version could not be checked." body))
       (ok (search "href=\"https://github.com/skyizwhite/koya/releases\"" body) "but where to look is told"))))
+
+(deftest two-factor-stays-on-while-a-space-has-an-inquiry-model
+  (with-two-factor
+    (with-schema ("website" (make-schema :models (list (make-model "contact" :inquiry (list (make-field :email :text))
+                                                                   :statuses '("New")))))
+      (multiple-value-bind (status body) (call-action :post (remove-two-factor) :form '(("code" . "000000")))
+        (ok (= status 409))
+        (ok (search "Deploy a schema without one to website first." body) "naming the space that keeps it on"))
+      (ok (totp-enabled-p)))))
