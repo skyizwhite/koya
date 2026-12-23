@@ -238,9 +238,7 @@
 (defun inquiry-misfits (space before schema changes change)
   (cond ((eq (getf change :op) :change-statuses)
          (status-misfits space before schema changes change))
-        ((and (not (made-anew-p changes (getf change :model)))
-              (tightened-change-p change)
-              (field-internal-p (changed-field schema change)))
+        ((and (tightened-change-p change) (field-internal-p (changed-field schema change)))
          (inquiry-field-misfits space before schema changes change))))
 
 (defun content-misfits (before schema changes change contents)
