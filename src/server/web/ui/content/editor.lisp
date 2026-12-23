@@ -32,10 +32,10 @@
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout)
   (:import-from #:koya-server/usecases/spaces #:find-space)
-  (:import-from #:koya-server/web/ui/elements #:~status-badge #:~errors #:~confirm-dialog #:~referrers)
+  (:import-from #:koya-server/web/ui/elements #:~status-badge #:~errors #:~confirm-dialog #:~referrers #:~sticky-header)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast
-                #:set-toast #:~toast #:action-refusal #:action-refused #:form-missing)
+                #:set-toast #:~toast #:action-refusal #:action-refused #:form-missing #:changed-elsewhere)
   (:import-from #:koya-server/web/ui/content/field-input
                 #:~field-input #:~field-error #:~custom-input #:~repeater-input #:reference-entries)
   (:import-from #:koya-server/usecases/revisions #:restore-data #:find-revision)
@@ -237,7 +237,7 @@
     (hsx
      (div :id "editor" :n-scope (if (or restoring original) "koya.editor($el, true)" "koya.editor($el, false)")
           :n-on-fetchredirect.window "koya.leave()"
-       (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 border-b border-line px-4 py-3 before:absolute before:inset-0 before:-z-10 before:bg-base/95 before:backdrop-blur"
+       (~sticky-header
          (div :class "flex items-center justify-between gap-3"
            (div :class "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1"
              (h1 :class "flex min-w-0 flex-wrap items-baseline gap-x-3 text-2xl font-bold" model-name
@@ -369,13 +369,6 @@
   (hsx (<> (~editor :space space :model model :content content :data (content-data content :draft t))
            (~toast :message message))))
 
-(defun changed-elsewhere (url)
-  (set-response-status 409)
-  (hsx (~toast :kind :error :clickable t
-               :message (hsx (<> "This content was changed elsewhere after you opened it. "
-                                 (a :href url :class "font-semibold underline" "Open it again")
-                                 " to see the change; what you typed stays here until you do.")))))
-
 (defun move-on (url message)
   (set-toast message)
   (send-to url))
@@ -436,5 +429,5 @@
                           (hsx (~editor-field-errors :field field :errors errors :params params)))))))
            (koya-error (e)
              (if (equal (koya-error-code e) "changed_elsewhere")
-                 (changed-elsewhere (editor-url space model (content-id content)))
+                 (changed-elsewhere "content" (editor-url space model (content-id content)))
                  (action-refused e)))))))))

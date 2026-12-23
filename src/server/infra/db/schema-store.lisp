@@ -140,8 +140,7 @@
       t)))
 
 (defun rename-content-field (space model from to)
-  (rewrite-content-data space model (lambda (data) (rename-key data from to)))
-  (rename-inquiry-field space model from to))
+  (rewrite-content-data space model (lambda (data) (rename-key data from to))))
 
 (defun drop-inner-key (data outer kind inner)
   (let ((value (and data (gethash outer data))))
@@ -171,8 +170,7 @@
           path path path path space model)
     (exec "UPDATE content_revisions SET data = json_remove(data, ?)
            WHERE space = ? AND content_id IN (SELECT id FROM contents WHERE space = ? AND model = ?)"
-          path space space model)
-    (drop-inquiry-field space model field)))
+          path space space model)))
 
 (defun drop-row-kinds (space model field kinds)
   (flet ((gone-p (row) (and (hash-table-p row) (member (gethash "fieldId" row) kinds :test #'equal))))
@@ -189,31 +187,44 @@
         space space model))
 
 (defun drop-model-contents (space model)
-  (exec "DELETE FROM contents WHERE space = ? AND model = ?" space model)
-  (drop-model-inquiries space model))
+  (exec "DELETE FROM contents WHERE space = ? AND model = ?" space model))
 
-(defun apply-changes (space-name changes)
-  (dolist (change changes)
+(defun apply-content-change (space-name change)
+  (let ((model (getf change :model)))
     (case (getf change :op)
-      (:rename-model (rename-model-rows space-name (getf change :from) (getf change :model)))
-      (:rename-field (rename-content-field space-name (getf change :model)
-                                           (getf change :from) (getf change :field)))
-      ((:remove-field :change-field-type)
-       (drop-content-field space-name (getf change :model) (getf change :field)))
+      (:rename-field (rename-content-field space-name model (getf change :from) (getf change :field)))
+      ((:remove-field :change-field-type) (drop-content-field space-name model (getf change :field)))
       (:change-field-options
        (let ((gone (dropped-custom-fields change)))
-         (when gone (drop-row-kinds space-name (getf change :model) (getf change :field) gone))))
+         (when gone (drop-row-kinds space-name model (getf change :field) gone))))
       (:change-model-options
-       (when (dropped-history-p change) (drop-model-history space-name (getf change :model))))
-      (:rename-status (rename-inquiry-status space-name (getf change :model)
-                                             (getf change :from) (getf change :status)))
-      (:change-kind (drop-model-contents space-name (getf change :model))))))
+       (when (dropped-history-p change) (drop-model-history space-name model))))))
+
+(defun apply-inquiry-change (space-name change)
+  (let ((model (getf change :model)))
+    (case (getf change :op)
+      (:rename-field (rename-inquiry-field space-name model (getf change :from) (getf change :field)))
+      ((:remove-field :change-field-type) (drop-inquiry-field space-name model (getf change :field)))
+      (:rename-status (rename-inquiry-status space-name model (getf change :from) (getf change :status))))))
+
+(defun apply-changes (space-name schema changes)
+  (dolist (change changes)
+    (let ((model (schema-model schema (getf change :model))))
+      (case (getf change :op)
+        (:rename-model (rename-model-rows space-name (getf change :from) (getf change :model)))
+        (:change-kind
+         (drop-model-contents space-name (getf change :model))
+         (drop-model-inquiries space-name (getf change :model)))
+        (t (when model
+             (if (eq (model-kind model) :inquiry)
+                 (apply-inquiry-change space-name change)
+                 (apply-content-change space-name change))))))))
 
 (defmethod save-schema (space-name schema changes &key (by "") (via ""))
   (with-db-transaction
     (progn
       (forget-schema space-name)
-      (apply-changes space-name changes)
+      (apply-changes space-name schema changes)
       (record-deploy space-name changes :by by :via via)
       (exec "UPDATE spaces SET webhooks = ?, custom_fields = ? WHERE name = ?"
             (to-json (map 'vector #'webhook->jobject (schema-webhooks schema)))

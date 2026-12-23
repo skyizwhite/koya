@@ -9,7 +9,8 @@
            #:~status-badge
            #:~pager
            #:~search-form
-           #:~confirm-dialog))
+           #:~confirm-dialog
+           #:~sticky-header))
 (in-package #:koya-server/web/ui/elements)
 
 (defcomp ~errors (&key id errors)
@@ -83,3 +84,8 @@
      (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
        (button :type "button" :commandfor id :command "close" :class "btn" "Cancel")
        children))))
+
+(defcomp ~sticky-header (&key children)
+  (hsx
+   (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 border-b border-line px-4 py-3 before:absolute before:inset-0 before:-z-10 before:bg-base/95 before:backdrop-blur"
+     children)))

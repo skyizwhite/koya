@@ -1,7 +1,7 @@
 (defpackage #:koya-server/domain/content
   (:use #:cl)
   (:import-from #:koya-core/schema
-                #:model-fields #:model-label #:model-slug-field #:model-field #:field-type #:field-option
+                #:model-fields #:model-slug-field #:field-type #:field-option
                 #:map-data-fields #:field-value #:field-unique-p #:without-field)
   (:import-from #:koya-core/validate
                 #:blank-value-p #:datetime-string-p)
@@ -17,6 +17,7 @@
                 #:random-data #:byte-array-to-hex-string)
   (:import-from #:koya-server/domain/errors
                 #:fail #:conflict)
+  (:import-from #:koya-server/domain/lib/label #:data-label)
   (:import-from #:koya-server/domain/lib/html
                 #:html-text)
   (:export #:content #:make-content #:content-p
@@ -170,12 +171,7 @@
         next)))
 
 (defun content-label (content model)
-  (let* ((label (model-label model))
-         (field (and label (model-field model label)))
-         (value (and field (field-value (content-data content :draft t) field))))
-    (if (and (stringp value) (plusp (length value)))
-        value
-        (content-id content))))
+  (data-label model (content-data content :draft t) (content-id content)))
 
 (defun content-labels (contents model)
   (let ((labels (make-hash-table :test 'equal)))
