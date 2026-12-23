@@ -1292,26 +1292,24 @@ components:
         previewUrl:
           type: string
           pattern: "^[Hh][Tt][Tt][Pp][Ss]?://."
-          description: Template for the editor's preview link, starting with `http://` or `https://`; `{CONTENT_ID}`, `{CONTENT_SLUG}` (the draft's) and `{DRAFT_KEY}` are substituted. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank. An `inquiry` model takes none.
+          description: Template for the editor's preview link, starting with `http://` or `https://`; `{CONTENT_ID}`, `{CONTENT_SLUG}` (the draft's) and `{DRAFT_KEY}` are substituted. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank.
         publicUrl:
           type: string
           pattern: "^[Hh][Tt][Tt][Pp][Ss]?://."
-          description: Template for the editor's published page link, starting with `http://` or `https://`; `{CONTENT_ID}` and `{CONTENT_SLUG}` (the published one) are substituted, and `{DRAFT_KEY}` by nothing. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank. An `inquiry` model takes none.
+          description: Template for the editor's published page link, starting with `http://` or `https://`; `{CONTENT_ID}` and `{CONTENT_SLUG}` (the published one) are substituted, and `{DRAFT_KEY}` by nothing. A template with `{CONTENT_SLUG}` needs a slug field, and no link is shown while the slug is blank.
         label:
           type: string
           description: |
             A text or slug field of this model, not one inside a custom
             field, whose value the admin UI
-            shows for a content. Absent, or while the field is blank, a content
-            is shown by its id, or an `object` model's by the model's name in
-            the lists of what uses a media file and what refers to a content.
+            shows for a content. See schema.md.
         history:
           type: boolean
           description: |
             `true` keeps every write to the model's contents as a revision,
             for the admin UI's history. Absent or `false`, none is kept, and a
             GET leaves it out. Taking it away from a deployed model deletes
-            its history and is destructive. An `inquiry` model takes none.
+            its history and is destructive.
         was:
           type: string
           pattern: "^[a-z][a-z0-9-]*$"
@@ -1326,10 +1324,8 @@ components:
         statuses:
           type: array
           description: |
-            An `inquiry` model's statuses, required on it, and no other model's;
-            their names are unique. A new inquiry starts at the first. See
-            schema.md.
-          minItems: 1
+            An `inquiry` model's statuses, at least one, and no other model's.
+            A new inquiry starts at the first. See schema.md.
           items: { $ref: "#/components/schemas/Status" }
 
     Status:
@@ -1603,7 +1599,7 @@ components:
               uniqueItems: true
               items: { type: string, pattern: "^[a-z][a-z0-9-]*$" }
         on:
-          description: The event, or events without repeats, this webhook is sent; absent or empty means every event but `submit`.
+          description: The event, or events without repeats, this webhook is sent; absent means every event but `submit`.
           oneOf:
             - $ref: "#/components/schemas/WebhookEvent"
             - type: array

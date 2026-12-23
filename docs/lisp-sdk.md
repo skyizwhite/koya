@@ -154,10 +154,8 @@ the same name, so the schema can be edited live from the REPL.
 - **`:label`** names the `:text` or `:slug` field whose value the admin UI shows
   for a content — in the list's reference previews, the reference cards and
   picker, and the history. It is taken literally, like a field name (`:label title`).
-  Without it, or while the field is blank, a content is shown by its id, or an
-  `:object` model's by the model's name in the lists of what uses a media file
-  and what refers to a content; no field is guessed at. It cannot name a field
-  inside a custom field.
+  Without it no field is guessed at; how a content is shown then is in
+  [schema.md](schema.md#model). It cannot name a field inside a custom field.
 - **`:history t`** keeps every write to the model's contents, for the admin UI's
   history and its restore. Without it no history is kept, and the admin UI has
   none for the model's contents. Taking it away from a deployed model deletes
@@ -197,8 +195,6 @@ far, models and custom fields, `(koya-sdk:clear-schema)` empties the registry, a
 
 - Every type also takes `:was`, which names the field this one was renamed from —
   see [Renaming a model or a field](#renaming-a-model-or-a-field).
-- A field of an `:inquiry` model also takes `:internal t`, for the owner to fill
-  in on the admin UI; see `defmodel` above.
 - Every type also takes `:help`, a non-empty string the editor shows under the
   field's name to say what it expects, e.g. `(cover :media :help "1200x630")`.
   Changing it changes nothing stored.
@@ -268,9 +264,7 @@ with it.
 
 What `:was` names must be something else: not the field or model itself, not a
 system field, and not another field or model the schema still declares. The full
-rules are in [schema.md, "Renames"](schema.md#renames). An `:inquiry` model's
-status is renamed the same way, `("Replied" :was "Answered")` in its
-`:statuses`, and carries the inquiries at it to the new name.
+rules are in [schema.md, "Renames"](schema.md#renames).
 
 ## Deploying the schema
 
@@ -302,9 +296,8 @@ asking, so a script never applies a destructive change by accident.
 Destructive means a change that can hide or invalidate content already stored:
 removing a model or field, changing a kind or a field type (for a reference,
 the model it points at; for a `:custom` field, the custom field it uses),
-dropping a custom field from a repeater's `:custom-fields`, turning a field
-`:internal` or back, or taking `:history` away from a model, which deletes its
-history. Deleting the space
+dropping a custom field from a repeater's `:custom-fields`, or taking `:history`
+away from a model, which deletes its history. Deleting the space
 itself is not among them — that is done in the admin UI, with its own
 confirmation. The exact list, and the shape of each change, is in
 [schema.md, "Changes"](schema.md#changes). A rename declared with `:was` carries
@@ -320,8 +313,8 @@ contents, is not destructive (except dropping a custom field from a repeater, as
 above) but is checked: `plan` lists under the change every
 content whose stored value does not fit, and `deploy` is refused with
 `contents_do_not_fit`, `:force` or not, until they are changed to fit. An
-inquiry model's inquiries are kept as they were sent and not checked so, a
-`:required` field added included, but its `:internal` fields are; a status taken away while an inquiry is at it is
+inquiry model's inquiries are kept as they were sent and not checked so, but
+its `:internal` fields are; a status taken away while an inquiry is at it is
 refused the same way. Turning a field `:internal`, or back, removes its values
 and is destructive. A schema with an inquiry model is refused, by `plan` and
 `deploy` alike, with `two_factor_required` while two-factor login is off on the
