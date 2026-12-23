@@ -129,7 +129,7 @@ secret. Which koya imports it is in
 An [inquiry model](schema.md#inquiry-model) keeps what visitors send through
 the site's form. That is personal data, which identifies the people who sent
 it. Whoever uses an inquiry model checks which data protection laws apply to
-them, and complies with them.
+them, and complies with those laws.
 
 What visitors send is kept in each of these, and leaves with them:
 
