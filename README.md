@@ -16,6 +16,9 @@ A small, self-hosted headless CMS optimized for personal use.
 - **A simple admin UI that does the job.** Content with drafts and previews,
   version history for the models that keep one, a media library, what the
   latest webhook calls answered, and a log of recent schema deploys.
+- **Your contact form's inquiries, in the same place.** A site's server sends
+  what its form receives, and you read it, give it a status and keep notes on it
+  in the admin UI.
 - **Your site, built the way you want.**
   [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk) reads content with
   types generated from your schema, references embedded on request, and
@@ -82,6 +85,8 @@ one per site, e.g. `website`. On its **Keys** page, make
 - a **delivery key** (`koya_…`), which reads published content, and
 - a **management key** (`koya_mgmt_…`), which deploys the schema and manages
   content. Keep it on the server side.
+- an **inquiry key** (`koya_inq_…`), if your site has a contact form, which
+  sends what the form receives. Keep it on the server side too.
 
 ```sh
 # your site's .env
@@ -89,6 +94,7 @@ KOYA_URL=http://localhost:3100
 KOYA_SPACE=website
 KOYA_DELIVERY_KEY=koya_…
 KOYA_MANAGEMENT_KEY=koya_mgmt_…
+KOYA_INQUIRY_KEY=koya_inq_…
 ```
 
 ### 3. Define your models
@@ -194,6 +200,47 @@ koya calls the webhooks your schema declares when content is edited or
 published, or a deploy changes what is served, so your site can revalidate or
 rebuild. What each call carries and how to check it are
 in [docs/webhooks.md](docs/webhooks.md).
+
+### 6. Receive your contact form
+
+An `inquiry` model keeps what a form sends. Add one to the schema's `models`,
+with the statuses you follow it up by:
+
+```ts
+{
+  name: "contact",
+  kind: "inquiry",
+  label: "email",
+  statuses: [{ name: "New" }, { name: "Replied" }, { name: "Closed", archived: true }],
+  fields: [
+    { name: "name", type: "text", required: true },
+    { name: "email", type: "text", required: true },
+    { name: "message", type: "textarea", required: true },
+    { name: "note", type: "textarea", internal: true }, // yours to fill in, not the form's
+  ],
+},
+```
+
+Your site's server receives the form, checks it as it would any form, spam
+included, and sends it on:
+
+```ts
+import { createInquiryClient } from "koya-ts-sdk";
+
+const inquiries = createInquiryClient<KoyaModels>({
+  baseUrl: process.env.KOYA_URL!,
+  space: process.env.KOYA_SPACE!,
+  inquiryKey: process.env.KOYA_INQUIRY_KEY!,
+});
+
+await inquiries.submit("contact", { name, email, message });
+```
+
+The inquiries are listed on the model's page in the admin UI, and a webhook
+whose `on` names `submit` is called with each one. Say beside the form what you
+use what it asks for, and link your privacy policy: what keeping visitors' data
+asks of you is in [operations.md](docs/operations.md#personal-data), and what an
+inquiry model takes in [schema.md](docs/schema.md#inquiry-model).
 
 ## Documentation
 
