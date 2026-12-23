@@ -62,13 +62,14 @@
 
 (defun turn-off-two-factor (code &key keep-session (time (unix-now)))
   (with-transaction
-    (cond ((not (totp-enabled-p)) :off)
-          ((spaces-with-inquiries) (values :inquiries (spaces-with-inquiries)))
-          ((codes-closed-p :turn-off time) :too-many-codes)
-          (t (let ((outcome (code-outcome :turn-off code time)))
-               (when (eq outcome t)
-                 (disable-totp :keep-session keep-session))
-               outcome)))))
+    (let ((guarded (spaces-with-inquiries)))
+      (cond ((not (totp-enabled-p)) :off)
+            (guarded (values :inquiries guarded))
+            ((codes-closed-p :turn-off time) :too-many-codes)
+            (t (let ((outcome (code-outcome :turn-off code time)))
+                 (when (eq outcome t)
+                   (disable-totp :keep-session keep-session))
+                 outcome))))))
 
 (defun end-other-sessions (session-id)
   (delete-sessions :except session-id))

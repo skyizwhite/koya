@@ -325,9 +325,9 @@
 
 (defun deploy (name schema &key force)
   (check-deployable schema)
-  (check-two-factor schema)
   (multiple-value-bind (space before changes)
       (with-transaction
+        (check-two-factor schema)
         (let* ((space (existing-space name))
                (before (load-schema space))
                (changes (with-misfits space before schema (changes-of space schema))))

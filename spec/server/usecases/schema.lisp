@@ -191,7 +191,7 @@
          (ok (equal (refusal (lambda () (koya-server/usecases/schema:plan "unguarded" (inbox)))) "two_factor_required")
              "and its plan says so before")
          (ok (equal (refusal (lambda () (replace-schema "unguarded" (inbox)))) "two_factor_required")
-             "as does a schema an import, a duplicate or a sync brings")
+             "as does a schema an import or a duplicate brings")
          (ok (null (find-model "unguarded" "contact")))
          (ok (deploy "unguarded" (make-schema :models (list (make-model "post" :list (list (make-field :title :text))))))
              "a schema with no inquiry model needs none"))
