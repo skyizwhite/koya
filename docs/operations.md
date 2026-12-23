@@ -158,8 +158,6 @@ What koya gives you for it:
 
 What is the site's to do:
 
-- say beside the form what the visitor's data is used for, and link the site's
-  privacy policy;
 - keep spam out of the form, with bot protection or a limit on how often it
   sends, since koya takes every inquiry the inquiry key sends that fits the
   model;
