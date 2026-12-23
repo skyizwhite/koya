@@ -123,3 +123,44 @@ are kept as hashes, but the webhook secret and the `draftKey`s are as they are,
 and the inquiries hold what visitors sent, so keep an archive as you keep a
 secret. Which koya imports it is in
 [compatibility.md](compatibility.md#what-is-kept).
+
+## Personal data
+
+A space with an [inquiry model](schema.md#inquiry-model) keeps what visitors
+send through the site's form, such as their names, their email addresses and
+whatever they write. Whoever runs the server and the site keeps that data, not koya, and
+follows the data protection law that applies where the server and the business
+are, and where the visitors are: Japan's Act on the Protection of Personal
+Information, the EU's GDPR, or another. This page gives no legal advice; ask
+someone who can, for what that law asks of you.
+
+What visitors send is kept in each of these, and leaves with them:
+
+- the database on `/data`, and every backup `koya backup` makes of it;
+- an exported archive, and the server an archive is imported into;
+- a space duplicated from it, or synced with it, which copies its inquiries;
+- every receiver of a webhook whose `on` names `submit`
+  ([webhooks.md](webhooks.md)), which gets each inquiry as it comes, without its
+  internal fields.
+
+Deleting an inquiry takes it out of the database only: a backup, an archive, a
+copy or a receiver that already has it keeps it. Webhooks are part of the
+schema, so whoever deploys it, with a management key or through the site's
+code, decides where inquiries go from then on; keep management keys as you keep
+the data.
+
+What koya gives you for it:
+
+- deleting an inquiry on its page, or a selection of them from the inquiry list;
+- two-factor login, which a schema with an inquiry model needs
+  ([schema.md](schema.md#inquiry-model));
+- the inquiry key, which only sends inquiries and reads nothing.
+
+What is the site's to do:
+
+- say beside the form what the visitor's data is used for, and link the site's
+  privacy policy;
+- keep spam out of the form, with bot protection or a limit on how often it
+  sends, since koya takes every inquiry the inquiry key sends that fits the
+  model;
+- keep the inquiry key on the site's server, never in a page a browser loads.

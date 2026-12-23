@@ -68,7 +68,8 @@ volumes:
 
 To have the login also ask for a one-time code from an authenticator app, set up
 two-factor login on the admin UI's **Settings** page. A schema with an inquiry
-model, which keeps what visitors send through a form, needs it.
+model, which keeps what visitors send through a form, needs it; what keeping
+that data asks of you is in [operations.md](docs/operations.md#personal-data).
 
 The server's settings, its logs, how to back it up and how to upgrade it are in
 [docs/operations.md](docs/operations.md).
@@ -203,7 +204,7 @@ in [docs/webhooks.md](docs/webhooks.md).
 | [docs/schema.md](docs/schema.md) | models and fields, the rules content values meet, what a deploy changes |
 | [docs/openapi.yaml](docs/openapi.yaml) | the delivery and admin APIs: queries, what comes back, errors, as an OpenAPI 3.1 document |
 | [docs/webhooks.md](docs/webhooks.md) | what a webhook is sent: events, payloads, delivery |
-| [docs/operations.md](docs/operations.md) | running the server: the image, its settings, logs, backups, upgrading |
+| [docs/operations.md](docs/operations.md) | running the server: the image, its settings, logs, backups, upgrading, personal data |
 | [docs/compatibility.md](docs/compatibility.md) | what a release keeps working, and what it may change |
 | [Releases](https://github.com/skyizwhite/koya/releases) | what each release changes, and what to do to upgrade to it |
 
