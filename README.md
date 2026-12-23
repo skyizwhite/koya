@@ -239,8 +239,8 @@ await inquiries.submit("contact", { name, email, message });
 ```
 
 The inquiries are listed on the model's page in the admin UI, and a webhook
-whose `on` names `submit` is called with each one. What keeping visitors' data
-asks of you is in [operations.md](docs/operations.md#personal-data), and what an
+whose `on` names `submit` is called with each one. What keeping visitors' personal
+data asks of you is in [operations.md](docs/operations.md#personal-data), and what an
 inquiry model takes in [schema.md](docs/schema.md#inquiry-model).
 
 ## Documentation

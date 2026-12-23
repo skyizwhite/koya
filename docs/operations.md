@@ -126,13 +126,10 @@ secret. Which koya imports it is in
 
 ## Personal data
 
-A space with an [inquiry model](schema.md#inquiry-model) keeps what visitors
-send through the site's form, such as their names, their email addresses and
-whatever they write. Whoever runs the server and the site keeps that data, not koya, and
-follows the data protection law that applies where the server and the business
-are, and where the visitors are: Japan's Act on the Protection of Personal
-Information, the EU's GDPR, or another. This page gives no legal advice; ask
-someone who can, for what that law asks of you.
+An [inquiry model](schema.md#inquiry-model) keeps what visitors send through
+the site's form. That is personal data, which identifies the people who sent
+it. Whoever uses an inquiry model checks which data protection laws apply to
+them, and complies with them.
 
 What visitors send is kept in each of these, and leaves with them:
 
