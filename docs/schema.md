@@ -136,10 +136,11 @@ checked as a content's are. The delivery API serves none of it, and no
 `reference` field may point at it.
 
 Inquiries hold what visitors send about themselves, so a schema with an
-inquiry model is planned, deployed, imported or duplicated only while
-two-factor login is on (`409 two_factor_required`), and two-factor login cannot be turned off while a space has one;
-deploy a schema without it first. Where else that data goes, and what is left
-to the site, is in [operations.md](operations.md#personal-data).
+inquiry model is planned or deployed (`409 two_factor_required`), imported or
+duplicated only while two-factor login is on, and two-factor login cannot be
+turned off while a space has one; deploy a schema without it first. Where else
+that data goes, and what is left to the site, is in
+[operations.md](operations.md#personal-data).
 
 ```json
 {
@@ -170,7 +171,8 @@ A field with `"internal": true` is the owner's, not the form's: it holds notes
 such as who answers or what was done, is filled in on the admin UI, and sits
 among the others where the model declares it. A form does not send it (sent, it
 is `unknown_field`), it starts empty, so it cannot be `required`, and `submit`
-does not carry it ([webhooks.md](webhooks.md)). Only an inquiry model's field may be internal.
+does not carry it ([webhooks.md](webhooks.md)). Only an inquiry model's field
+may be internal.
 
 ```json
 {"name": "assignee", "type": "select", "options": ["Sato", "Suzuki"], "internal": true}

@@ -147,8 +147,8 @@ What visitors send is kept in each of these, and leaves with them:
 Deleting an inquiry takes it out of the database only: a backup, an archive, a
 copy or a receiver that already has it keeps it. Webhooks are part of the
 schema, so whoever deploys it, with a management key or through the site's
-code, decides where inquiries go from then on, and its plans name inquiries;
-keep management keys as you keep the data.
+code, decides where inquiries go from then on and sees the inquiries a plan
+names; keep management keys as you keep the data.
 
 What koya gives you for it:
 
