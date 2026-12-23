@@ -121,18 +121,16 @@ and preview `draftKey`, every inquiry with its status and internal fields, its
 media, its keys and its webhook secret. Its keys
 are kept as hashes, but the webhook secret and the `draftKey`s are as they are,
 and the inquiries hold what visitors sent, so keep an archive as you keep a
-secret. Which koya imports it is in
+secret. A space with an inquiry model is imported only while two-factor login
+is on ([schema.md](schema.md#inquiry-model)). Which koya imports it is in
 [compatibility.md](compatibility.md#what-is-kept).
 
 ## Personal data
 
-A space with an [inquiry model](schema.md#inquiry-model) keeps what visitors
-send through the site's form, such as their names, their email addresses and
-whatever they write. Whoever runs the server and the site keeps that data, not koya, and
-follows the data protection law that applies where the server and the business
-are, and where the visitors are: Japan's Act on the Protection of Personal
-Information, the EU's GDPR, or another. This page gives no legal advice; ask
-someone who can, for what that law asks of you.
+An [inquiry model](schema.md#inquiry-model) keeps what visitors send through
+the site's form. That is personal data, which identifies the people who sent
+it. Whoever uses an inquiry model checks which data protection laws apply to
+them, and complies with those laws.
 
 What visitors send is kept in each of these, and leaves with them:
 
@@ -141,13 +139,16 @@ What visitors send is kept in each of these, and leaves with them:
 - a space duplicated from it, or synced with it, which copies its inquiries;
 - every receiver of a webhook whose `on` names `submit`
   ([webhooks.md](webhooks.md)), which gets each inquiry as it comes, without its
-  internal fields.
+  internal fields;
+- the answer to a plan or a deploy, which names each inquiry that does not fit
+  a change by its label ([schema.md](schema.md#changes)), and wherever that
+  answer is printed, such as a CI log.
 
 Deleting an inquiry takes it out of the database only: a backup, an archive, a
 copy or a receiver that already has it keeps it. Webhooks are part of the
 schema, so whoever deploys it, with a management key or through the site's
-code, decides where inquiries go from then on; keep management keys as you keep
-the data.
+code, decides where inquiries go from then on and sees the inquiries a plan
+names; keep management keys as you keep the data.
 
 What koya gives you for it:
 
@@ -158,8 +159,6 @@ What koya gives you for it:
 
 What is the site's to do:
 
-- say beside the form what the visitor's data is used for, and link the site's
-  privacy policy;
 - keep spam out of the form, with bot protection or a limit on how often it
   sends, since koya takes every inquiry the inquiry key sends that fits the
   model;

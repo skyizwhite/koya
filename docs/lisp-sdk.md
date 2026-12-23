@@ -71,7 +71,8 @@ call time:
 | `koya-sdk:*space*` | `KOYA_SPACE` | the default for every `:space` argument |
 
 **The space is made in the admin UI first**, and both keys are then made on its
-*Keys* page. A management key belongs to that one space and reaches nothing else,
+*Keys* page; the SDK has no call to send an inquiry, so it takes no inquiry
+key. A management key belongs to that one space and reaches nothing else,
 so a site's `.env` cannot touch another site's content; the owner secret
 (`KOYA_SECRET`) only logs into the admin UI and is not accepted here. Note that
 the server's own public URL is `KOYA_BASE_URL`; the client reads `KOYA_URL`, so
@@ -81,7 +82,7 @@ set. Calls that take `:space` accept a symbol or
 a string and downcase it, and default to `koya-sdk:*space*`.
 
 ```lisp
-(koya-sdk:me)   ; => (:space "website" :version "1.1.0")
+(koya-sdk:me)   ; => (:space "website" :version "1.2.0")
 ```
 
 `me` gives the space the management key belongs to and the version of the
@@ -152,8 +153,8 @@ the same name, so the schema can be edited live from the REPL.
 - **`:label`** names the `:text` or `:slug` field whose value the admin UI shows
   for a content — in the list's reference previews, the reference cards and
   picker, and the history. It is taken literally, like a field name (`:label title`).
-  Without it a content is shown by its id; no field is guessed at. It cannot name
-  a field inside a custom field.
+  How a content is shown without it is in [schema.md](schema.md#model). It
+  cannot name a field inside a custom field.
 - **`:history t`** keeps every write to the model's contents, for the admin UI's
   history and its restore. Without it no history is kept, and the admin UI has
   none for the model's contents. Taking it away from a deployed model deletes
@@ -187,7 +188,7 @@ far, models and custom fields, `(koya-sdk:clear-schema)` empties the registry, a
 | `:select` | `:required` `:options` `:many` | one of `:options`, or an array of them |
 | `:media` | `:required` `:many` | media id, or an array of them with `:many` (expanded to objects by the delivery API) |
 | `:reference` | `:required` `:model` `:many` | content id (embeddable with `include`) |
-| `:slug` | `:required` `:pattern` | lowercase-hyphen string, unique within the model; a list model has one at most, an object model none, which the server checks when the schema is planned or deployed |
+| `:slug` | `:required` `:pattern` | lowercase-hyphen string, unique within the model; a list model has one at most, an object or inquiry model none, which the server checks when the schema is planned or deployed |
 | `:custom` | `:required` `:custom-field` | an object of the custom field's fields |
 | `:repeater` | `:required` `:custom-fields` | an array of rows, each naming its custom field in `fieldId` beside that custom field's fields |
 
