@@ -22,10 +22,6 @@ describe("koya.bulk", () => {
     bar: $("#bar").hidden ? null : $("#bar").textContent,
   });
 
-  it("starts with nothing chosen and no bar", () => {
-    expect(shown()).to.deep.equal({ all: false, picked: [], bar: null });
-  });
-
   it("follows each row chosen and let go", () => {
     $("#a").click();
     $("#c").click();

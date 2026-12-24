@@ -67,6 +67,8 @@ describe("the rows of a list", () => {
   describe("koya.sortable", () => {
     const press = (selector) => $(selector).dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
 
+    const release = () => document.dispatchEvent(new PointerEvent("pointerup"));
+
     const drag = (type, el, at = {}) => {
       const event = new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: new DataTransfer(), ...at });
       el.dispatchEvent(event);
@@ -86,7 +88,7 @@ describe("the rows of a list", () => {
       expect($("#a").draggable).to.equal(false);
       press("#a .grip");
       expect($("#a").draggable).to.equal(true);
-      document.dispatchEvent(new PointerEvent("pointerup"));
+      release();
       expect($("#a").draggable).to.equal(false);
     });
 
@@ -94,7 +96,7 @@ describe("the rows of a list", () => {
       draw();
       press("#a .grip");
       drag("dragstart", $("#a"));
-      over($("#c"), "start");
+      expect(over($("#c"), "start").defaultPrevented).to.equal(true, "a drop there is taken");
       expect(order()).to.equal("bac");
       over($("#c"), "end");
       expect(order()).to.equal("bca");
@@ -103,13 +105,17 @@ describe("the rows of a list", () => {
       expect(changes).to.equal(1);
       expect($("#a").draggable).to.equal(false);
       expect($("#a").className).to.equal("");
+      press("#b .grip");
+      release();
+      expect($("#b").draggable).to.equal(false, "and the next row is held by its grip as the first was");
     });
 
     it("puts the row last when it is over the list below its rows", () => {
       draw({ style: "padding-bottom: 50px" });
       press("#a .grip");
       drag("dragstart", $("#a"));
-      drag("dragover", $("#list"), { clientX: 10, clientY: $("#list").getBoundingClientRect().bottom - 5 });
+      const below = drag("dragover", $("#list"), { clientX: 10, clientY: $("#list").getBoundingClientRect().bottom - 5 });
+      expect(below.defaultPrevented).to.equal(true);
       expect(order()).to.equal("bca");
       drag("dragend", $("#a"));
     });
@@ -122,6 +128,18 @@ describe("the rows of a list", () => {
       drag("dragover", $("#a"), { clientX: left + width * 0.25, clientY: top + height * 0.75 });
       expect(order()).to.equal("cab");
       drag("dragend", $("#c"));
+    });
+
+    it("puts the image last when it is past the last one of a list that runs across, and not when it is above", () => {
+      draw({ axis: ", 'x'", style: "display: flex; padding: 50px" });
+      press("#a .grip");
+      drag("dragstart", $("#a"));
+      const { right, top, height } = $("#c").getBoundingClientRect();
+      drag("dragover", $("#list"), { clientX: right + 5, clientY: top - 10 });
+      expect(order()).to.equal("abc");
+      drag("dragover", $("#list"), { clientX: right + 5, clientY: top + height / 2 });
+      expect(order()).to.equal("bca");
+      drag("dragend", $("#a"));
     });
 
     it("takes nothing that is not one of its rows being dragged", () => {

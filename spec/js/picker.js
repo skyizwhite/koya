@@ -130,6 +130,17 @@ describe("koya.picker", () => {
       expect($("dialog").open).to.equal(false);
     });
 
+    it("picks the one image from the dialog a field of many used before it", async () => {
+      draw();
+      const many = { many: true, held: ["b"], onpick: () => {} };
+      $("dialog").dispatchEvent(new CustomEvent("openpicker", { detail: many }));
+      $("dialog").close();
+      await open("media-picker", "{ id, url, alt, name }");
+      item("b").click();
+      expect($("#field input").value).to.equal("b");
+      expect($("dialog").open).to.equal(false);
+    });
+
     it("holds nothing once it is cleared, and says it changed", () => {
       draw();
       const heard = listening("change");

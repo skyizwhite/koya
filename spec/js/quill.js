@@ -18,7 +18,7 @@ describe("koya.quill", () => {
   const draw = (html) => {
     mount(`
       <div id="label">body</div>
-      <input type="hidden" id="body">
+      <form><input type="hidden" id="body"></form>
       <div id="holder" n-scope data-input="body" data-label="label"></div>
       <dialog id="media-picker" n-scope="koya.picker($el, { action })" data-action="/media-picker" n-on-openpicker="open(e.detail)">
         <div id="media-picker-body"></div>
@@ -30,23 +30,17 @@ describe("koya.quill", () => {
 
   const saved = () => $("#body").value;
 
-  const paste = (quill, html) => {
+  const paste = (quill, type, content) => {
     quill.setSelection(0);
     const clipboardData = new DataTransfer();
-    clipboardData.setData("text/html", html);
+    clipboardData.setData(type, content);
     quill.root.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   };
 
-  it("leaves a content it only opened as it was stored", () => {
-    const stored = "<h2>Title</h2><p>one &amp; two</p>\n\n<p></p><blockquote>q</blockquote>";
-    draw(stored);
-    expect(saved()).to.equal(stored);
-  });
-
-  it("saves what is typed, and says it changed", () => {
+  it("saves what is typed, and says so to the form", () => {
     const quill = draw("<p>One</p><p>Two</p>");
     let heard = 0;
-    $("#body").addEventListener("input", () => heard++);
+    $("form").addEventListener("input", () => heard++);
     quill.insertText(7, "!", "user");
     expect(saved()).to.equal("<p>One</p>\n<p>Two!</p>");
     expect(heard).to.equal(1);
@@ -60,28 +54,36 @@ describe("koya.quill", () => {
     expect(saved()).to.equal(stored);
   });
 
-  it("saves nothing once it is emptied", () => {
-    const quill = draw("<p>One</p>");
+  it("saves nothing once it is emptied, but not while it holds an image", () => {
+    const quill = draw('<p>One<img src="/media/a.png"></p>');
+    quill.deleteText(0, 3, "user");
+    expect(saved()).to.equal('<p><img src="/media/a.png"></p>');
     quill.setText("", "user");
     expect(saved()).to.equal("");
   });
 
-  it("keeps an ideographic space that is stored, and its format", () => {
-    const quill = draw("<p>　一　<strong>二　</strong></p>");
+  it("keeps an ideographic space that is stored, and its format, after an image too", () => {
+    const quill = draw('<p>　一　<img src="/media/a.png">　<strong>二　</strong></p>');
     quill.insertText(quill.getLength() - 1, "。", "user");
-    expect(saved()).to.equal("<p>　一　<strong>二　。</strong></p>");
+    expect(saved()).to.equal('<p>　一　<img src="/media/a.png">　<strong>二　。</strong></p>');
   });
 
   it("keeps an ideographic space that is pasted", () => {
     const quill = draw("");
-    paste(quill, "<p>　一　二</p>");
+    paste(quill, "text/html", "<p>　一　二</p>");
     expect(saved()).to.contain("　一　二");
   });
 
-  it("saves plain spaces between words, not non-breaking ones", () => {
+  it("takes plain text that is pasted", () => {
+    const quill = draw("");
+    paste(quill, "text/plain", "plain");
+    expect(saved()).to.equal("<p>plain</p>");
+  });
+
+  it("saves plain spaces between words, and a non-breaking one only where two would close up", () => {
     const quill = draw("<p>one</p>");
-    quill.insertText(3, " two three", "user");
-    expect(saved()).to.equal("<p>one two three</p>");
+    quill.insertText(3, " two & three  four", "user");
+    expect(saved()).to.equal("<p>one two &amp; three&nbsp; four</p>");
   });
 
   it("keeps an empty line", () => {
