@@ -151,10 +151,9 @@ the same name, so the schema can be edited live from the REPL.
   `:preview-url`; a template using it needs the model to have one, and the link
   is not shown while it is blank.
 - **`:label`** names the `:text` or `:slug` field whose value the admin UI shows
-  for a content — in the list's reference previews, the reference cards and
-  picker, and the history. It is taken literally, like a field name (`:label title`).
-  How a content is shown without it is in [schema.md](schema.md#model). It
-  cannot name a field inside a custom field.
+  for a content. It is taken literally, like a field name (`:label title`).
+  Where it is shown, and how a content is shown without it, is in
+  [schema.md](schema.md#model). It cannot name a field inside a custom field.
 - **`:history t`** keeps every write to the model's contents, for the admin UI's
   history and its restore. Without it no history is kept, and the admin UI has
   none for the model's contents. Taking it away from a deployed model deletes
