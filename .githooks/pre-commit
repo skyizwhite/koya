@@ -2,3 +2,4 @@
 set -e
 # just lint
 just spec
+just spec-js
