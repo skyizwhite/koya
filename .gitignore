@@ -5,4 +5,5 @@ assets/style/dist.css
 *.db
 *.db-*
 data/
+.claude/worktrees/
 *.fasl
