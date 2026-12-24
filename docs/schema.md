@@ -115,7 +115,7 @@ to:
 | `fields` | array of [field](#field) | optional; names unique within the model |
 | `previewUrl` | string | optional; template for the editor's *Preview draft* link, starting with `http://` or `https://` |
 | `publicUrl` | string | optional; template for the editor's *Published page* link, starting with `http://` or `https://` |
-| `label` | string | optional; a `text` or `slug` field of this model (not one inside a custom field), whose value the admin UI shows for a content and whose column its lists show right after the status. Without it, or while the field is blank, a content is shown by its id, or an `object` model's by the model's name alone in the lists of what uses a media file and what refers to a content |
+| `label` | string | optional; a `text` or `slug` field of this model (not one inside a custom field), whose value the admin UI shows for a content, as in the reference previews, cards and picker and in the history, and whose column its lists show right after the status. Without it, or while the field is blank, a content is shown by its id, or an `object` model's by the model's name alone in the lists of what uses a media file and what refers to a content |
 | `history` | boolean | optional; `true` keeps every write to the model's contents as a revision, for the admin UI's history. Without it, or `false`, no revision is kept and the admin UI has no history for its contents |
 | `was` | string | optional; the name this model had, see [Renames](#renames) |
 | `statuses` | array of [status](#inquiry-model) | an `inquiry` model's, and only its |
