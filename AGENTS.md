@@ -86,6 +86,14 @@ ends within ten seconds. Only when a change alters a test marked `:slow`, or the
 code such a test covers, is the spec also run with `just spec all`, which runs
 every test, as CI does.
 
+`assets/js/koya.js` has its spec in `spec/js/`, run with `just spec-js`: Mocha and
+Chai in Chrome, driven by agent-browser, with no JavaScript runtime beside it. A
+change to what `koya.js` does starts there. It runs with the real Nagi and
+answers its requests in place of the server, on markup written in the spec: it
+checks what `koya.js` does, not the markup the server draws. `just spec-js` fails
+unless every test has run, and `--headed` on its `open` shows the page. A new file
+is named in `spec/js/index.html`.
+
 ## Conventions
 
 - **Tooling is REPL functions, not commands.** `koya-server:start` / `stop` /

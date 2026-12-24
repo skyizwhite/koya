@@ -63,6 +63,15 @@ jobs:
             --eval '(handler-bind ((warning (function muffle-warning))) (ql:quickload :koya-spec :silent t))' \
             --eval '(uiop:quit (if (rove:run :koya-spec :style :dot) 0 1))'
 
+  spec-js:
+    # koya.js in the Chrome the runner has
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends just
+      - run: just install-spec-js
+      - run: just spec-js
+
   openapi:
     # the TypeScript client is generated from it: a description that does not
     # read as written is caught here
@@ -75,9 +84,9 @@ jobs:
       - run: npx --yes @redocly/cli@2.87.0 lint docs/openapi.yaml
 
   publish:
-    # on master and tags, only a commit whose test suite passed is published
+    # on master and tags, only a commit whose test suites passed is published
     if: github.event_name == 'push'
-    needs: test
+    needs: [test, spec-js]
     permissions:
       contents: read
       packages: write

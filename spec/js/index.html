@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <title>koya.js</title>
+  <link rel="stylesheet" href="../../bin/mocha.css">
+  <div id="mocha"></div>
+  <script src="../../bin/mocha.js"></script>
+  <script src="../../assets/js/nagi.min.js"></script>
+  <script src="../../assets/js/koya.js"></script>
+  <script>
+    mocha.setup({ ui: "bdd", forbidOnly: true });
+
+    const run = () =>
+      new Promise((resolve, reject) => {
+        const failed = [];
+        const runner = mocha.run(() => {
+          const { passes, failures } = runner.stats;
+          if (failures || !passes) reject(new Error([`${failures} failed, ${passes} passed`, ...failed].join("\n\n")));
+          else resolve(`${passes} passed`);
+        });
+        runner.on("fail", (test, error) => failed.push(`${test.fullTitle()}\n${error.stack ?? error}`));
+      });
+
+    const results = Promise.all(
+      ["settling", "editor", "uploader", "importer"].map((name) => import(`./${name}.js`)),
+    ).then(run);
+  </script>
+</html>
