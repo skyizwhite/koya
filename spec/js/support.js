@@ -1,7 +1,7 @@
 const realFetch = window.fetch;
 let mounted = null;
 
-export const mount = (html) => {
+export const mount = (html, prepare = () => {}) => {
   mounted = document.createElement("div");
   mounted.innerHTML = `
     <div id="toast"></div>
@@ -9,6 +9,7 @@ export const mount = (html) => {
     <template id="toast-done"><div role="status"></div></template>
     ${html}`;
   document.body.append(mounted);
+  prepare();
   nagi.init(mounted);
 };
 
