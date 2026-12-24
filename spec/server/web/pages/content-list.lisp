@@ -5,7 +5,7 @@
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-spec/server/web/pages/support
                 #:replaced-url #:searching #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
-                #:location #:setup-pages #:log-in #:asked-first #:acting)
+                #:location #:setup-pages #:log-in #:asked-first #:acting #:list-columns)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-contents #:update-content)
@@ -236,6 +236,25 @@
         (ok (search "h-14" body) "every row is the same height")
         (ok (< (search ">status<" body) (search ">title<" body)) "status leads the row"))
       (edit path :form '(("action" . "delete")) :headers '(("origin" . "http://localhost:3000"))))))
+
+(deftest list-shows-the-label-field-first
+  (flet ((columns-of (&rest options)
+           (with-schema ("website" (make-schema :models (list (blog-model)
+                                                              (make-model "about" :object (list (make-field :body :richtext)))
+                                                              (apply #'make-model "event" :list
+                                                                     (list (make-field :place :text)
+                                                                           (make-field :event-title :text)
+                                                                           (make-field :host :text))
+                                                                     options))))
+             (unwind-protect
+                  (progn
+                    (create "website" (find-model "website" "event") '(:place "Kyoto" :event-title "Meetup" :host "Ann"))
+                    (multiple-value-list (list-columns (nth-value 1 (request :get "/s/website/m/event")))))
+               (exec "DELETE FROM contents WHERE model = 'event'")))))
+    (ok (equal (columns-of :label :event-title) '(("eventTitle" "place" "host") ("Meetup" "Kyoto" "Ann")))
+        "the field the label names leads, once, and the others keep the schema's order")
+    (ok (equal (columns-of) '(("place" "eventTitle" "host") ("Kyoto" "Meetup" "Ann")))
+        "without a label the fields are in the schema's order")))
 
 (deftest list-shows-media-as-images
   (let ((origin '(("origin" . "http://localhost:3000")))

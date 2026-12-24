@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/web/pages/inquiries
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:request #:call-action #:setup-pages #:log-in #:moved-to #:replaced-url #:location)
+                #:request #:call-action #:setup-pages #:log-in #:moved-to #:replaced-url #:location #:list-columns)
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-core/schema #:make-schema #:make-model #:make-field)
@@ -111,6 +111,20 @@
           "an action it has not is refused"))
     (ok (= 404 (call-action :get (browse-inquiries :space "website" :model "nowhere" :q "" :status "" :page 1 :clear "")))
         "as is a model that is no inquiry model")))
+
+(deftest the-list-shows-the-label-field-first
+  (with-schema ("website" (make-schema :models (list (make-model "contact" :inquiry
+                                                                 (list (make-field :message :textarea)
+                                                                       (make-field :email :text)
+                                                                       (make-field :phone :text))
+                                                                 :label :email :statuses '("New")))))
+    (receive '(:message "Hello" :email "a@example.com" :phone "123"))
+    (let ((body (nth-value 1 (request :get "/s/website/m/contact"))))
+      (ok (equal (multiple-value-list (list-columns body))
+                 '(("email" "message" "phone") ("a@example.com" "Hello" "123")))
+          "the field the label names leads, once, and the others keep the schema's order")
+      (ok (< (search ">received at<" body) (search ">status<" body) (search ">email<" body))
+          "after when it was received and its status"))))
 
 (deftest an-inquiry-s-page-edits-only-its-status-and-internal-fields
   (with-inbox
