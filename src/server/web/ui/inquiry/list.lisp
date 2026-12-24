@@ -4,7 +4,7 @@
   (:import-from #:quri #:make-uri #:render-uri)
   (:import-from #:cl-ppcre #:regex-replace-all)
   (:import-from #:koya-core/schema
-                #:model-name #:model-fields #:field-name #:model-statuses #:status-name #:status-archived-p)
+                #:model-name #:field-name #:model-statuses #:status-name #:status-archived-p)
   (:import-from #:koya-core/data #:blank-p)
   (:import-from #:koya-server/domain/inquiry
                 #:inquiry-id #:inquiry-status #:inquiry-data #:inquiry-created-at #:inquiry-label)
@@ -20,6 +20,7 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal #:action-refused)
   (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options #:target-inquiry-model)
+  (:import-from #:koya-server/web/ui/list-fields #:list-fields)
   (:import-from #:koya-server/web/ui/select-filters #:read-selected #:selected-query #:~select-filters)
   (:import-from #:ningle-actions #:defaction)
   (:export #:show-inquiries
@@ -142,7 +143,7 @@
                  :data-id (inquiry-id inquiry)
                  :n-on-change "$post(action, { id, to: $el.value })"
            (~status-options :model model :selected (inquiry-status inquiry))))
-       (loop :for field :in (model-fields model)
+       (loop :for field :in (list-fields model)
              :for text := (inquiry-value-text field (inquiry-data inquiry))
              :collect (hsx (td :class (clsx "py-2 pr-4" (if text "" "text-muted"))
                              (div :class "line-clamp-2 w-48" (if text (preview text) "—")))))
@@ -173,7 +174,7 @@
                                             :aria-label "Select every inquiry on this page"))
                                    (th :class "py-2 pr-4 font-medium whitespace-nowrap" "received at")
                                    (th :class "py-2 pr-4 font-medium" "status")
-                                   (loop :for field :in (model-fields model) :collect
+                                   (loop :for field :in (list-fields model) :collect
                                      (hsx (th :class "py-2 pr-4 font-medium" (span :class "block w-48 truncate" (field-name field)))))
                                    (th)))
                           (tbody :class "divide-y divide-line"

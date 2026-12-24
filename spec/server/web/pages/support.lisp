@@ -11,7 +11,7 @@
   (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema)
   (:export #:*secret* #:*cookie* #:*set-cookie* #:blog-model #:request #:location #:request-url #:call-action #:edit #:moved-to #:post-login #:setup-pages #:log-in
-           #:asked-first #:count-ids #:replaced-url #:bound #:acting #:submitting #:searching #:revealing #:escaped #:count-matches))
+           #:asked-first #:count-ids #:replaced-url #:bound #:acting #:submitting #:searching #:revealing #:escaped #:count-matches #:list-columns))
 (in-package #:koya-spec/server/web/pages/support)
 
 (defparameter *secret* "ui-secret-long-enough-to-log-in-with-it")
@@ -145,3 +145,12 @@
 (defun log-in ()
   (setf *cookie* nil)
   (post-login :form `(("secret" . ,*secret*))))
+
+(defun list-columns (body)
+  (flet ((texts (regex from to)
+           (let ((found '()))
+             (cl-ppcre:do-register-groups (text) (regex body (nreverse found)
+                                                        :start (search from body) :end (search to body))
+               (push text found)))))
+    (values (texts "<span class=\"[^\"]*truncate[^\"]*\">([^<]*)</span>" "<thead" "</thead>")
+            (texts "<div class=\"line-clamp-2[^\"]*\">([^<]*)</div>" "<tbody" "</tbody>"))))

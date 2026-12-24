@@ -32,6 +32,7 @@
   (:import-from #:koya-server/usecases/webhooks #:space-webhooks)
   (:import-from #:koya-server/web/ui/content/editor #:show-editor)
   (:import-from #:koya-server/web/ui/inquiry/list #:show-inquiries)
+  (:import-from #:koya-server/web/ui/list-fields #:list-fields)
   (:import-from #:koya-server/web/ui/select-filters #:read-selected #:selected-query #:~select-filters)
   (:export #:@get #:bulk-contents #:browse-contents))
 (in-package #:koya-server/web/pages/s/<space>/m/<model>/index)
@@ -224,7 +225,7 @@
 
 (defcomp ~content-list (&key space model state contents pages)
   (let ((model-name (model-name model))
-        (fields (model-fields model))
+        (fields (list-fields model))
         (label (id-label-for space model contents))
         (media (page-media space model contents))
         (page (getf state :page))
