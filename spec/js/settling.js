@@ -40,10 +40,10 @@ describe("koya.settling", () => {
   it("goes back to the last choice saved when the server cannot be reached", async () => {
     draw();
     answering(() => {});
-    await choose("Closed");
-    answering(unreachable);
     await choose("New");
-    expect($("select").value).to.equal("Closed");
+    answering(unreachable);
+    await choose("Closed");
+    expect($("select").value).to.equal("New");
     expect(toast()).to.equal("The server could not be reached.");
   });
 });

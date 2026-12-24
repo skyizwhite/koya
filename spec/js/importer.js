@@ -11,6 +11,7 @@ describe("koya.importer", () => {
         <input type="hidden" id="import-id" n-ref="id" value="">
         <input type="file" n-ref="file">
         <progress n-ref="bar" n-bind-max="total || 1" n-bind-value="sent"></progress>
+        <p id="status" n-bind-textcontent="status"></p>
         <p id="error" n-bind-textcontent="error"></p>
         <button n-bind-disabled="busy">Import</button>
       </form>`),
@@ -38,6 +39,25 @@ describe("koya.importer", () => {
       ["/finish", { id: "i1" }],
     ]);
     expect($("#error").textContent).to.equal("The space exists.");
+  });
+
+  it("shows how much is sent, then waits with no measure while the space is made", async () => {
+    const shown = [];
+    const show = () => shown.push([$("progress").position, $("#status").textContent]);
+    await start({
+      "/begin": () => begun,
+      "/next": () => show(),
+      "/finish": () => {
+        show();
+        return refusal(409, "The space exists.");
+      },
+    });
+    expect(shown).to.deep.equal([
+      [0, "Uploading 0.0 MB of 0.0 MB"],
+      [0.4, "Uploading 0.0 MB of 0.0 MB"],
+      [0.8, "Uploading 0.0 MB of 0.0 MB"],
+      [-1, "Making the space. The server answers nothing else until it is done."],
+    ]);
   });
 
   it("stops at a piece that is refused, and says why", async () => {

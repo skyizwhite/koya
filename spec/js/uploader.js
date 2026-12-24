@@ -10,7 +10,7 @@ describe("koya.uploader", () => {
       <form method="post" n-scope="koya.uploader({ action, limit, limitMessage, redraw, search })" n-on-change="upload(e.target)"
             data-action="/upload" data-limit="4" data-limit-message="Too large." data-redraw="/media" data-search="search">
         <input type="file" multiple n-bind-disabled="busy">
-        <dialog n-ref="dialog"><p id="status" n-bind-textcontent="status"></p><p id="error" n-bind-textcontent="error"></p></dialog>
+        <dialog n-ref="dialog"><progress n-bind-max="total || 1" n-bind-value="sent"></progress><p id="status" n-bind-textcontent="status"></p><p id="error" n-bind-textcontent="error"></p></dialog>
       </form>`),
   );
 
@@ -34,15 +34,33 @@ describe("koya.uploader", () => {
     expect(toast()).to.equal("Uploaded 2 files.");
   });
 
+  it("shows how far it is, and takes no other files until it is done", async () => {
+    const shown = [];
+    await upload(() => {
+      const { disabled, value } = $("input[type=file]");
+      shown.push([$("#status").textContent, $("progress").position, disabled, value]);
+    }, image("a.png"), image("b.png"));
+    expect(shown).to.deep.equal([
+      ["Uploading a.png (1 of 2)", 0, true, ""],
+      ["Uploading b.png (2 of 2)", 0.5, true, ""],
+    ]);
+  });
+
   it("goes on past an image that is too large or refused, and says why of each", async () => {
     const requests = await upload(
-      (name) => (name === "b.png" ? refusal(422, "Not an image.") : undefined),
-      image("a.png", "large"), image("b.png"), image("c.png"),
+      (name) => ({ "b.png": refusal(422, "Not an image."), "c.png": refusal(413, "Too long.") })[name],
+      image("a.png", "large"), image("b.png"), image("c.png"), image("d.png"),
     );
-    expect(sent(requests)).to.deep.equal(["b.png", "c.png"]);
+    expect(sent(requests)).to.deep.equal(["b.png", "c.png", "d.png"]);
     expect($("dialog").open).to.equal(true);
-    expect($("#status").textContent).to.equal("Uploaded 1 of 3 files.");
-    expect($("#error").textContent).to.equal("a.png: Too large.\nb.png: Not an image.");
+    expect($("#status").textContent).to.equal("Uploaded 1 of 4 files.");
+    expect($("#error").textContent).to.equal("a.png: Too large.\nb.png: Not an image.\nc.png: Too long.");
+  });
+
+  it("says nothing of an earlier refusal once an upload goes well", async () => {
+    await upload(() => refusal(422, "Not an image."), image("a.png"));
+    await upload(() => {}, image("b.png"));
+    expect($("#error").textContent).to.equal("");
   });
 
   it("stops when the server cannot be reached, and says the rest were not sent", async () => {
@@ -53,11 +71,31 @@ describe("koya.uploader", () => {
     expect($("input[type=file]").disabled).to.equal(false);
   });
 
-  it("says what was refused in a toast when its dialog was closed meanwhile", async () => {
-    await upload(() => {
-      $("dialog").close();
-      return { status: 422, html: "Not an image." };
-    }, image("a.png"));
-    expect(toast()).to.equal("Uploaded 0 of 1 file. a.png: Not an image.");
+  it("says the status of a refusal that gives no reason", async () => {
+    await upload(() => ({ status: 502 }), image("a.png"));
+    expect($("#error").textContent).to.equal("The rest were not sent: the upload was refused (502)");
+  });
+
+  describe("when its dialog was closed meanwhile", () => {
+    const closedMeanwhile = (answer) =>
+      upload(() => {
+        $("dialog").close();
+        return answer();
+      }, image("a.png"));
+
+    it("says in a toast what was refused", async () => {
+      await closedMeanwhile(() => refusal(422, "Not an image."));
+      expect(toast()).to.equal("Uploaded 0 of 1 file. a.png: Not an image.");
+    });
+
+    it("says in a toast that the server could not be reached", async () => {
+      await closedMeanwhile(unreachable);
+      expect(toast()).to.equal("Uploaded 0 of 1 file. The rest were not sent: The server could not be reached.");
+    });
+
+    it("leaves the toast the server drew when it stops", async () => {
+      await closedMeanwhile(() => refusal(404, "Space not found."));
+      expect(toast()).to.equal("Space not found.");
+    });
   });
 });

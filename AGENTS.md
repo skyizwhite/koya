@@ -91,8 +91,8 @@ and Chai in the browser of agent-browser, which is to be set up beforehand, with
 no JavaScript runtime beside it. A change to what `koya.js` does starts there.
 It runs with the real Nagi and answers its requests in place of the server, on
 markup written in the spec: it checks what `koya.js` does, not the markup the
-server draws. `just spec-js` fails unless every test has run, and `--headed` on
-its `open` shows the page. A new file is named in `spec/js/index.html`.
+server draws. `spec/js/index.html` names the files that run, a new one included,
+and `just spec-js` fails unless every test in them has run.
 
 ## Conventions
 

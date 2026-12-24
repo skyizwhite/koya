@@ -4,12 +4,14 @@ import { $, mount, unmount } from "./support.js";
 describe("koya.editor", () => {
   const realConfirm = window.confirm;
   let asked;
+  let agrees;
 
   beforeEach(() => {
     asked = 0;
+    agrees = false;
     window.confirm = () => {
       asked++;
-      return false;
+      return agrees;
     };
   });
 
@@ -50,6 +52,8 @@ describe("koya.editor", () => {
     expect(koya.mayLeave()).to.equal(false);
     expect(asked).to.equal(1);
     expect(browserAsks()).to.equal(true);
+    agrees = true;
+    expect(koya.mayLeave()).to.equal(true, "and goes when told to");
   });
 
   it("has nothing to save once what was typed is taken back", () => {

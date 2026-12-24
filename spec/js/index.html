@@ -8,7 +8,7 @@
   <script src="../../assets/js/nagi.min.js"></script>
   <script src="../../assets/js/koya.js"></script>
   <script>
-    mocha.setup({ ui: "bdd", forbidOnly: true });
+    mocha.setup({ ui: "bdd", forbidOnly: true, forbidPending: true });
 
     const run = () =>
       new Promise((resolve, reject) => {
