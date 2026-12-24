@@ -119,9 +119,12 @@
                                                                        (make-field :phone :text))
                                                                  :label :email :statuses '("New")))))
     (receive '(:message "Hello" :email "a@example.com" :phone "123"))
-    (ok (equal (multiple-value-list (list-columns (nth-value 1 (request :get "/s/website/m/contact"))))
-               '(("email" "message" "phone") ("a@example.com" "Hello" "123")))
-        "the field the label names leads, once, and the others keep the schema's order")))
+    (let ((body (nth-value 1 (request :get "/s/website/m/contact"))))
+      (ok (equal (multiple-value-list (list-columns body))
+                 '(("email" "message" "phone") ("a@example.com" "Hello" "123")))
+          "the field the label names leads, once, and the others keep the schema's order")
+      (ok (< (search ">received at<" body) (search ">status<" body) (search ">email<" body))
+          "after when it was received and its status"))))
 
 (deftest an-inquiry-s-page-edits-only-its-status-and-internal-fields
   (with-inbox
