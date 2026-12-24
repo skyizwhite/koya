@@ -13,7 +13,7 @@
   (:import-from #:piping #:find-place)
   (:import-from #:koya-server/log #:log-info #:log-warn #:log-error)
   (:import-from #:koya-server/version #:+version+)
-  (:import-from #:koya-server/cli/commands #:run-operator-command #:backup #:restore #:totp-code)
+  (:import-from #:koya-server/cli/commands #:run-operator-command #:backup #:restore #:disable-two-factor #:totp-code)
   (:export #:start
            #:stop
            #:reload
@@ -23,6 +23,7 @@
            #:totp-code
            #:backup
            #:restore
+           #:disable-two-factor
            #:run-command))
 (in-package #:koya-server)
 

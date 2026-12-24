@@ -138,8 +138,10 @@ checked as a content's are. The delivery API serves none of it, and no
 Inquiries hold what visitors send about themselves, so a schema with an
 inquiry model is planned or deployed (`409 two_factor_required`), imported or
 duplicated only while two-factor login is on, and two-factor login cannot be
-turned off while a space has one; deploy a schema without it first. Where else
-that data goes, and what is left to the site, is in
+turned off on the settings page while a space has one; deploy a schema without
+it first. An owner who has lost the authenticator turns it off with a
+[command](operations.md#losing-the-authenticator). Where else that data goes,
+and what is left to the site, is in
 [operations.md](operations.md#personal-data).
 
 ```json

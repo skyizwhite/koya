@@ -79,6 +79,28 @@ docker start koya
 `archives/`, beside the database (`/data/archives` by default), holds only an
 export on its way out or an import on its way in, and a backup leaves it out.
 
+## Losing the authenticator
+
+Without the authenticator app behind two-factor login, nobody can log in, and
+the settings page cannot turn it off. Stop the server, turn two-factor login off
+on its volume with the image it runs, and start it again:
+
+```sh
+docker stop koya
+docker run --rm -v koya-data:/data ghcr.io/skyizwhite/koya:1 disable-two-factor
+docker start koya
+```
+
+Then log in with `KOYA_SECRET` alone, and set two-factor login up again on the
+**Settings** page: until then the secret is all that protects the admin UI.
+
+`koya disable-two-factor` refuses while a server has the database open or when
+a newer koya has migrated it. It logs out every browser, and where two-factor
+login is off already it changes nothing and succeeds. Everything else is kept,
+[inquiry models](schema.md#inquiry-model) and their inquiries too, but a schema
+that has one is not deployed, imported or duplicated until two-factor login is
+on again.
+
 ## Upgrading
 
 The server logs its version when it starts, and `koya --version` prints it,
