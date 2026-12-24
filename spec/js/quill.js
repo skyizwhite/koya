@@ -111,9 +111,12 @@ describe("koya.quill", () => {
     expect(quill.getText()).to.equal("　one\ntwo\nthree　\nfour\n");
   });
 
-  it("takes no other character for an ideographic space", () => {
-    const quill = draw("<p>\ue000one</p>");
-    expect(quill.getText()).to.equal("\ue000one\n");
+  it("keeps ideographic spaces with no other text, as a line or beside a format", () => {
+    const lines = draw("<ul><li>　<ul><li>one</li></ul></li></ul>");
+    expect(lines.getText()).to.equal("　\none\n");
+    unmount();
+    const beside = draw("<p>　 <b>one</b> 　</p>");
+    expect(beside.getText()).to.equal("　 one 　\n");
   });
 
   it("keeps an ideographic space that is pasted", () => {

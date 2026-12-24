@@ -113,15 +113,16 @@
   };
 
   {
-    const keepIdeographicSpaces = (node, delta) => {
-      const read = delta.ops.map((op) => op.insert).join("");
-      if (!node.data.includes("\u3000") || read.includes("\u3000")) return delta;
-      let text = node.data.replace(/[^\S\u00a0\u3000]+/g, " ");
-      if (!read.startsWith(" ")) text = text.replace(/^ /, "");
-      if (!read.endsWith(" ")) text = text.replace(/ $/, "");
-      if (read.endsWith("\n")) text += "\n";
-      const Delta = Quill.import("delta");
-      return new Delta().insert(text.replaceAll("\u00a0", " "));
+    const IDEOGRAPHIC_SPACE = "\u3000";
+    const PLACEHOLDER = "\ue000";
+
+    const hideIdeographicSpaces = (node, delta) => {
+      node.data = node.data.replaceAll(IDEOGRAPHIC_SPACE, PLACEHOLDER);
+      return delta;
+    };
+    const showIdeographicSpaces = (_, delta) => {
+      for (const op of delta.ops) op.insert = op.insert.replaceAll(PLACEHOLDER, IDEOGRAPHIC_SPACE);
+      return delta;
     };
     const restore = (html) =>
       html
@@ -143,7 +144,7 @@
         theme: "snow",
         placeholder: "Write here",
         modules: {
-          clipboard: { matchers: [[Node.TEXT_NODE, keepIdeographicSpaces]] },
+          clipboard: { matchers: [[Node.TEXT_NODE, showIdeographicSpaces]] },
           toolbar: {
             container: [
               [{ header: [2, 3, 4, false] }],
@@ -168,6 +169,7 @@
       quill.root.setAttribute("role", "textbox");
       quill.root.setAttribute("aria-multiline", "true");
       quill.root.setAttribute("aria-labelledby", label);
+      quill.clipboard.matchers.unshift([Node.TEXT_NODE, hideIdeographicSpaces]);
       if (input.value) quill.setContents(quill.clipboard.convert({ html: input.value, text: "" }));
       quill.history.clear();
       const empty = () =>
