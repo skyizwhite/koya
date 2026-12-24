@@ -8,7 +8,7 @@
                 #:owner-secret)
   (:import-from #:koya-server/usecases/settings
                 #:totp-enabled-p #:totp-code-valid-p #:wrong-codes #:count-wrong-code #:disable-totp)
-  (:import-from #:koya-server/usecases/ports/store #:with-transaction)
+  (:import-from #:koya-server/usecases/ports/store #:with-transaction #:call-with-stopped-store)
   (:import-from #:koya-server/usecases/schema #:spaces-with-inquiries)
   (:import-from #:koya-server/usecases/ports/sessions
                 #:make-session-store #:delete-sessions #:+session-seconds+)
@@ -18,6 +18,7 @@
            #:logging-in-on-p
            #:check-login
            #:turn-off-two-factor
+           #:disable-two-factor
            #:end-other-sessions
            #:make-session-store
            #:+session-seconds+))
@@ -71,6 +72,14 @@
                      (when (eq outcome t)
                        (disable-totp :keep-session keep-session))
                      outcome)))))))
+
+(defun disable-two-factor ()
+  (call-with-stopped-store
+   (lambda ()
+     (with-transaction
+       (when (totp-enabled-p)
+         (disable-totp)
+         t)))))
 
 (defun end-other-sessions (session-id)
   (delete-sessions :except session-id))

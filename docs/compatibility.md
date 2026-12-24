@@ -53,7 +53,7 @@ says what upgrading to it asks. There is no other changelog.
 them:
 
 - the image's name and tags, the commands it takes (`koya --version`,
-  `koya backup`, `koya restore`) and `GET /health`;
+  `koya backup`, `koya restore`, `koya disable-two-factor`) and `GET /health`;
 - the environment variables, their names, meanings and defaults;
 - the `/data` volume and what it holds, so that upgrading is pulling the new
   image and starting it on the same volume.

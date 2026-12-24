@@ -13,6 +13,7 @@
   (:export #:migrate
            #:current-version
            #:known-version
+           #:refuse-a-newer-database
            #:newer-database))
 (in-package #:koya-server/infra/db/migrations)
 
