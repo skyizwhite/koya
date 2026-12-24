@@ -49,7 +49,7 @@ build:
 spec scope="":
     @{{ if scope =~ '^(all)?$' { "" } else { error("spec takes nothing or all") } }}sbcl --dynamic-space-size 2048 --noinform --non-interactive --load .qlot/setup.lisp --eval '(handler-bind ((warning (function muffle-warning))) (ql:quickload :koya-spec :silent t))' --eval '(uiop:quit (if (rove:run :koya-spec :style :dot{{ if scope == "all" { "" } else { " :marks (quote (not :slow))" } }}) 0 1))'
 
-# Run the spec of koya.js in Chrome, with the agent-browser on your PATH
+# Run the spec of koya.js; set up agent-browser beforehand
 spec-js:
     #!/bin/sh
     export AGENT_BROWSER_SESSION="koya-spec-js-$$"
