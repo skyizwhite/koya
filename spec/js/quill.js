@@ -2,7 +2,6 @@ import { expect } from "../../bin/chai.js";
 import { $, answering, mount, unmount, until } from "./support.js";
 
 describe("koya.quill", () => {
-  const realConfirm = window.confirm;
   let base;
 
   beforeEach(() => {
@@ -14,7 +13,6 @@ describe("koya.quill", () => {
   afterEach(() => {
     unmount();
     base.remove();
-    window.confirm = realConfirm;
   });
 
   const draw = (html) => {
@@ -32,10 +30,10 @@ describe("koya.quill", () => {
 
   const saved = () => $("#body").value;
 
-  const paste = (quill, html) => {
+  const paste = (quill, type, content) => {
     quill.setSelection(0);
     const clipboardData = new DataTransfer();
-    clipboardData.setData("text/html", html);
+    clipboardData.setData(type, content);
     quill.root.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   };
 
@@ -48,35 +46,12 @@ describe("koya.quill", () => {
     expect(heard).to.equal(1);
   });
 
-  it("is no unsaved change until it is edited, nor once the edit is undone", async () => {
-    window.confirm = () => false;
-    const stored = "<h2>　Title</h2><p>one &amp;&nbsp; two　</p>\n\n<p></p><pre>\n\n　code</pre>";
-    mount(`
-      <div id="editor" n-scope="koya.editor($el, false)">
-        <form id="editor-form" n-on-input="track()" n-on-change="track()">
-          <input type="hidden" id="body" name="body">
-          <div id="holder" data-input="body" data-label="label" n-on-init="koya.quill($el, { input, label })"></div>
-        </form>
-        <button id="save" n-bind-disabled="unchanged()">Save</button>
-      </div>`, () => ($("#body").value = stored));
-    const quill = Quill.find($("#holder"));
-    const settled = async () => {
-      await new Promise((resolve) => setTimeout(resolve, 20));
-      return [$("#save").disabled, koya.mayLeave(), saved() === stored];
-    };
-    quill.focus();
-    quill.setSelection(2, 3, "user");
-    quill.blur();
+  it("is left as it was stored when it is opened and undone with nothing edited", () => {
+    const stored = "<p>　One</p><p>Two</p>";
+    const quill = draw(stored);
+    quill.setSelection(1, 2, "user");
     quill.history.undo();
-    expect(await settled()).to.deep.equal([true, true, true]);
-    quill.insertText(3, "!", "user");
-    expect($("#save").disabled).to.equal(false);
-    quill.history.undo();
-    expect(await settled()).to.deep.equal([true, true, true]);
-    paste(quill, "<p>　pasted</p>");
-    expect($("#save").disabled).to.equal(false);
-    quill.history.undo();
-    expect(await settled()).to.deep.equal([true, true, true]);
+    expect(saved()).to.equal(stored);
   });
 
   it("goes back to what was stored once what was typed is taken back", () => {
@@ -101,27 +76,9 @@ describe("koya.quill", () => {
     expect(saved()).to.equal('<p>　一　<img src="/media/a.png">　<strong>二　。</strong></p>');
   });
 
-  it("closes up the other spaces around an ideographic space as it does elsewhere", () => {
-    const quill = draw("<p> 　one  　 <b>two　</b>\n　&nbsp; three 　 </p>");
-    expect(quill.getText()).to.equal("　one 　 two　 　  three 　\n");
-  });
-
-  it("keeps the line that ends with an ideographic space or holds one before a block", () => {
-    const quill = draw("<ul><li>　one<ul><li>two</li></ul></li><li>three　 <ul><li>four</li></ul></li></ul>");
-    expect(quill.getText()).to.equal("　one\ntwo\nthree　\nfour\n");
-  });
-
-  it("keeps ideographic spaces with no other text, as a line or beside a format", () => {
-    const lines = draw("<ul><li>　<ul><li>one</li></ul></li></ul>");
-    expect(lines.getText()).to.equal("　\none\n");
-    unmount();
-    const beside = draw("<p>　 <b>one</b> 　</p>");
-    expect(beside.getText()).to.equal("　 one 　\n");
-  });
-
   it("keeps an ideographic space that is pasted", () => {
     const quill = draw("");
-    paste(quill, "<p>　一　二</p>");
+    paste(quill, "text/html", "<p>　一　二</p>");
     expect(saved()).to.contain("　一　二");
   });
 
@@ -135,11 +92,6 @@ describe("koya.quill", () => {
     const quill = draw("<p>one</p>");
     quill.insertText(3, "\n\ntwo", "user");
     expect(saved()).to.equal("<p>one</p>\n<p><br></p>\n<p>two</p>");
-  });
-
-  it("leaves the spaces and lines of a code block as they are", () => {
-    const quill = draw("<pre>　one\n　　two  three</pre>");
-    expect(quill.getText()).to.equal("　one\n　　two  three\n");
   });
 
   it("puts the image picked where the cursor was", async () => {

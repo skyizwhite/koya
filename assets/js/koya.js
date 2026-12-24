@@ -113,8 +113,8 @@
   };
 
   {
-    const IDEOGRAPHIC_SPACE = "\u3000";
-    const PLACEHOLDER = "\ue000";
+    const IDEOGRAPHIC_SPACE = "　";
+    const PLACEHOLDER = "";
 
     const hideIdeographicSpaces = (node, delta) => {
       node.data = node.data.replaceAll(IDEOGRAPHIC_SPACE, PLACEHOLDER);
