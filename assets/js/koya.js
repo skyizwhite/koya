@@ -421,6 +421,12 @@
 
   koya.closing = (el) => () => el.closest("dialog").close();
 
+  koya.settling = (select) => (answer) => {
+    const options = Array.from(select.options);
+    if (succeeded(answer)) for (const option of options) option.defaultSelected = option.selected;
+    else for (const option of options) if (option.defaultSelected) option.selected = true;
+  };
+
   koya.editor = (el, unsaved) => {
     const form = el.querySelector("#editor-form");
     const snapshot = () => new URLSearchParams(new FormData(form)).toString();
