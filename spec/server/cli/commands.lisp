@@ -8,6 +8,9 @@
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/schema #:deploy)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
+  (:import-from #:koya-server/usecases/ports/sessions #:make-session-store)
+  (:import-from #:koya-server/infra/db/migrations #:current-version #:known-version)
+  (:import-from #:lack/middleware/session/store #:fetch-session #:store-session)
   (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry #:model-inquiries)
   (:import-from #:koya-server/domain/inquiry #:make-inquiry #:inquiry-id)
   (:import-from #:koya-core/schema #:make-schema #:make-model #:make-field)
@@ -68,6 +71,7 @@
              (insert-inquiry (make-inquiry :id "kept" :space "website" :model "contact" :status "New"
                                            :data '(:email "a@example.com")
                                            :created-at "2026-12-25T00:00:00.000Z" :updated-at "2026-12-25T00:00:00.000Z"))
+             (store-session (make-session-store) "sid" (make-hash-table :test 'equal))
              (testing "it is refused while the server has the database open"
                (multiple-value-bind (code log) (exit-and-log "disable-two-factor")
                  (ok (eql 1 code))
@@ -76,10 +80,17 @@
            (testing "it takes no argument"
              (ok (eql 2 (run-operator-command '("disable-two-factor" "now")))))
            (testing "once the server stops, it is turned off, an inquiry model there or not"
-             (multiple-value-bind (code log) (exit-and-log "disable-two-factor")
+             (multiple-value-bind (code log)
+                 (let ((koya-server/infra/db/migrations::*migrations*
+                         (append koya-server/infra/db/migrations::*migrations*
+                                 (list (list (1+ (known-version)) "CREATE TABLE probe (x TEXT)")))))
+                   (exit-and-log "disable-two-factor"))
                (ok (eql 0 code))
                (ok (search "[INFO ] <KOYA.AUTH>: two-factor login is turned off" log))))
            (with-stored (database)
+             (ok (= (current-version) (known-version))
+                 "by a newer koya too, it applies no migration, so the server that was stopped still starts")
+             (ng (fetch-session (make-session-store) "sid") "every session is ended")
              (ok (eq t (check-login *secret* nil)) "the owner secret alone logs in")
              (ok (find-model "website" "contact") "the inquiry model is kept")
              (ok (equal (mapcar #'inquiry-id (model-inquiries "website" "contact")) '("kept")) "and so are its inquiries"))
