@@ -6,6 +6,7 @@
   <div id="mocha"></div>
   <script src="../../bin/mocha.js"></script>
   <script src="../../assets/js/nagi.min.js"></script>
+  <script src="../../assets/js/quill.min.js"></script>
   <script src="../../assets/js/koya.js"></script>
   <script>
     mocha.setup({ ui: "bdd", forbidOnly: true, forbidPending: true });
@@ -22,7 +23,7 @@
       });
 
     const results = Promise.all(
-      ["settling", "editor", "uploader", "importer"].map((name) => import(`./${name}.js`)),
+      ["settling", "editor", "uploader", "importer", "bulk", "picker", "rows", "quill"].map((name) => import(`./${name}.js`)),
     ).then(run);
   </script>
 </html>
