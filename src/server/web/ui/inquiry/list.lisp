@@ -138,10 +138,10 @@
                 :aria-label (format nil "Select ~a" label)))
        (td :class "py-2 pr-4 whitespace-nowrap text-muted" (short-time (inquiry-created-at inquiry)))
        (td :class "relative z-10 py-2 pr-4"
-         (select :class "text-sm" :aria-label (format nil "Status of ~a" label)
+         (select :class "text-sm" :aria-label (format nil "Status of ~a" label) :autocomplete "off"
                  :data-action (action-url #'set-status space model-name state)
                  :data-id (inquiry-id inquiry)
-                 :n-on-change "$post(action, { id, to: $el.value })"
+                 :n-on-change "$post(action, { id, to: $el.value }).then(koya.settling($el))"
            (~status-options :model model :selected (inquiry-status inquiry))))
        (loop :for field :in (list-fields model)
              :for text := (inquiry-value-text field (inquiry-data inquiry))

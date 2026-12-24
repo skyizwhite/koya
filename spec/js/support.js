@@ -26,11 +26,17 @@ export const toast = () => $("#toast").textContent.trim();
 
 export const refusal = (status, message) => ({ status, html: `<div id="toast"><div role="alert">${message}</div></div>` });
 
+const fields = (entries) => {
+  const data = {};
+  for (const [name, value] of entries) data[name] = name in data ? [data[name], value].flat() : value;
+  return data;
+};
+
 export const answering = (answer) => {
   const requests = [];
   window.fetch = async (url, { method, body }) => {
     const { pathname, searchParams } = new URL(url, "http://koya.test");
-    const request = { method, path: pathname, data: Object.fromEntries(body ?? searchParams) };
+    const request = { method, path: pathname, data: fields(body ?? searchParams) };
     requests.push(request);
     const { status = 200, html = "" } = (await answer(request)) ?? {};
     return new Response(html, { status });
