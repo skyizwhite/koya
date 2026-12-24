@@ -116,18 +116,13 @@
     const IDEOGRAPHIC_SPACE = "　";
     const PLACEHOLDER = "";
 
-    const protect = (html) => {
-      const doc = new DOMParser().parseFromString(html, "text/html");
-      const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
-      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-        node.data = node.data.replaceAll(IDEOGRAPHIC_SPACE, PLACEHOLDER);
-      }
-      for (const el of doc.body.querySelectorAll("pre, textarea, listing")) {
-        if (el.firstChild?.nodeType === Node.TEXT_NODE && el.firstChild.data.startsWith("\n")) {
-          el.firstChild.data = `\n${el.firstChild.data}`;
-        }
-      }
-      return doc.documentElement.outerHTML;
+    const hideIdeographicSpaces = (node, delta) => {
+      node.data = node.data.replaceAll(IDEOGRAPHIC_SPACE, PLACEHOLDER);
+      return delta;
+    };
+    const showIdeographicSpaces = (_, delta) => {
+      for (const op of delta.ops) op.insert = op.insert.replaceAll(PLACEHOLDER, IDEOGRAPHIC_SPACE);
+      return delta;
     };
     const restore = (html) =>
       html
@@ -149,6 +144,7 @@
         theme: "snow",
         placeholder: "Write here",
         modules: {
+          clipboard: { matchers: [[Node.TEXT_NODE, showIdeographicSpaces]] },
           toolbar: {
             container: [
               [{ header: [2, 3, 4, false] }],
@@ -173,26 +169,9 @@
       quill.root.setAttribute("role", "textbox");
       quill.root.setAttribute("aria-multiline", "true");
       quill.root.setAttribute("aria-labelledby", label);
-      const settle = () => {
-        let index = 0;
-        for (const op of quill.getContents().ops) {
-          if (typeof op.insert !== "string") {
-            index += 1;
-            continue;
-          }
-          for (let at = op.insert.indexOf(PLACEHOLDER); at !== -1; at = op.insert.indexOf(PLACEHOLDER, at + 1)) {
-            quill.updateContents(
-              [{ retain: index + at }, { delete: 1 }, { insert: IDEOGRAPHIC_SPACE, attributes: op.attributes }],
-              "silent",
-            );
-          }
-          index += op.insert.length;
-        }
-      };
-      if (input.value) {
-        quill.setContents(quill.clipboard.convert({ html: protect(input.value), text: "" }));
-        settle();
-      }
+      quill.clipboard.matchers.unshift([Node.TEXT_NODE, hideIdeographicSpaces]);
+      if (input.value) quill.setContents(quill.clipboard.convert({ html: input.value, text: "" }));
+      quill.history.clear();
       const empty = () =>
         quill.getContents().ops.every((op) => typeof op.insert === "string") && quill.getText().trim() === "";
       const html = () => (empty() ? "" : tidy(restore(quill.getSemanticHTML())));
@@ -204,12 +183,6 @@
         input.dispatchEvent(new Event("input", { bubbles: true }));
       };
       quill.on("text-change", write);
-      const paste = quill.clipboard.onPaste.bind(quill.clipboard);
-      quill.clipboard.onPaste = (range, { text, html }) => {
-        paste(range, { text, html: html && protect(html) });
-        settle();
-        write();
-      };
     };
   }
 

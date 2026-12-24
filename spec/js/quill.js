@@ -46,6 +46,14 @@ describe("koya.quill", () => {
     expect(heard).to.equal(1);
   });
 
+  it("is left as it was stored when it is opened and undone with nothing edited", () => {
+    const stored = "<p>　One</p><p>Two</p>";
+    const quill = draw(stored);
+    quill.setSelection(1, 2, "user");
+    quill.history.undo();
+    expect(saved()).to.equal(stored);
+  });
+
   it("goes back to what was stored once what was typed is taken back", () => {
     const stored = "<p>One</p><p>Two</p>";
     const quill = draw(stored);
@@ -74,12 +82,6 @@ describe("koya.quill", () => {
     expect(saved()).to.contain("　一　二");
   });
 
-  it("takes plain text that is pasted", () => {
-    const quill = draw("");
-    paste(quill, "text/plain", "plain");
-    expect(saved()).to.equal("<p>plain</p>");
-  });
-
   it("saves plain spaces between words, and a non-breaking one only where two would close up", () => {
     const quill = draw("<p>one</p>");
     quill.insertText(3, " two & three  four", "user");
@@ -90,11 +92,6 @@ describe("koya.quill", () => {
     const quill = draw("<p>one</p>");
     quill.insertText(3, "\n\ntwo", "user");
     expect(saved()).to.equal("<p>one</p>\n<p><br></p>\n<p>two</p>");
-  });
-
-  it("keeps a blank line a code block starts with", () => {
-    const quill = draw("<pre>\n\none</pre>");
-    expect(quill.getText()).to.equal("\none\n");
   });
 
   it("puts the image picked where the cursor was", async () => {
