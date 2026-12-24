@@ -36,6 +36,9 @@
        (p :class (clsx "whitespace-pre-wrap break-words rounded-md bg-base px-3 py-2 text-sm" (if text "" "text-muted"))
          (or text "—"))))))
 
+(defcomp ~updated-at (&key inquiry)
+  (hsx (input :type "hidden" :id "inquiry-updated-at" :n-ref "updated" :name "updated-at" :value (inquiry-updated-at inquiry))))
+
 (defcomp ~inquiry (&key space model inquiry)
   (let ((model-name (model-name model))
         (id (inquiry-id inquiry))
@@ -48,15 +51,19 @@
              (h1 :class "flex min-w-0 flex-wrap items-baseline gap-x-3 text-2xl font-bold" model-name
                (span :class "font-mono text-sm font-normal text-muted" id))
              (span :class "text-sm text-muted" "received at " (short-time (inquiry-created-at inquiry))))
-           (button :type "submit" :form "inquiry-form" :class "btn btn-primary shrink-0" :n-bind-disabled "$fetching"
-             (~icon :name :save) "Save")))
+           (when (internal-fields model)
+             (hsx (button :type "submit" :form "inquiry-form" :class "btn btn-primary shrink-0" :n-bind-disabled "$fetching"
+                    (~icon :name :save) "Save")))))
        (~errors :id "inquiry-errors" :errors nil)
        (form :id "inquiry-form" :method "post" :class "space-y-6"
              :action (edit-inquiry :space space :model model-name :id id :op "save")
              :n-on-submit.prevent "$submit(e)"
          (div
            (label :for "inquiry-status" :class "label" "Status")
-           (select :id "inquiry-status" :name "status" :class "mt-1.5 text-sm"
+           (select :id "inquiry-status" :class "mt-1.5 text-sm" :autocomplete "off"
+                   :data-action (edit-inquiry :space space :model model-name :id id :op "status")
+                   :n-on-change "$post(action, { to: $el.value, 'updated-at': $refs.updated.value }).then(koya.settling($el))"
+                   :n-bind-disabled "$fetching"
              (~status-options :model model :selected (inquiry-status inquiry))))
          (div :class "space-y-6 rounded-md border border-line bg-panel px-4 py-4"
            (loop :for field :in (model-fields model)
@@ -65,7 +72,7 @@
                                 (hsx (div :class "-mx-2 rounded-md border border-accent/30 bg-accent/5 px-2 py-2"
                                        (~field-input :space space :field field :value (and found value)))))
                               (hsx (~sent-field :field field :data data)))))
-         (input :type "hidden" :name "updated-at" :value (inquiry-updated-at inquiry)))
+         (~updated-at :inquiry inquiry))
        (div :class "mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm"
          (div
            (p :class "font-medium text-danger" "Danger zone")
@@ -97,6 +104,18 @@
   (and model (handler-case (resolve-inquiry (param params "space") model (or (param params "id") ""))
                (not-found () nil))))
 
+(defun save-status (space model id params)
+  (let ((saved (change-inquiry space model id :status (param params "to") :since (param params "updated-at"))))
+    (hsx (<> (~updated-at :inquiry saved)
+             (~toast :message "Status changed.")))))
+
+(defun save-fields (space model id params)
+  (multiple-value-bind (saved outcome)
+      (change-inquiry space model id :notes (form->fields (internal-fields model) params nil)
+                                     :since (param params "updated-at"))
+    (hsx (<> (~inquiry :space space :model model :inquiry saved)
+             (~toast :message (if (eq outcome :unchanged) "Nothing to save." "Saved."))))))
+
 (defaction edit-inquiry :post (params)
   (let* ((space (param params "space"))
          (op (param params "op"))
@@ -104,24 +123,22 @@
          (inquiry (target-inquiry params model)))
     (cond
       ((null model) (action-refusal "Unknown model." 404))
-      ((not (member op '("save" "delete") :test #'equal)) (action-refusal "Unknown action." 404))
+      ((not (member op '("save" "status" "delete") :test #'equal)) (action-refusal "Unknown action." 404))
       ((null inquiry) (action-refusal "Inquiry not found." 404))
-      ((and (equal op "save") (not (and (param-sent-p params "updated-at") (param-sent-p params "status"))))
+      ((notevery (lambda (name) (param-sent-p params name))
+                 (cond ((equal op "save") '("updated-at"))
+                       ((equal op "status") '("updated-at" "to"))))
        (form-missing))
       (t
        (let ((model-name (model-name model))
              (id (inquiry-id inquiry)))
          (handler-case
-             (if (equal op "delete")
-                 (progn (remove-inquiry space model id)
-                        (set-toast "Inquiry deleted.")
-                        (send-to (model-url space model-name)))
-                 (multiple-value-bind (saved outcome)
-                     (change-inquiry space model id :status (param params "status")
-                                                    :notes (form->fields (internal-fields model) params nil)
-                                                    :since (param params "updated-at"))
-                   (hsx (<> (~inquiry :space space :model model :inquiry saved)
-                            (~toast :message (if (eq outcome :unchanged) "Nothing to save." "Saved."))))))
+             (cond ((equal op "delete")
+                    (remove-inquiry space model id)
+                    (set-toast "Inquiry deleted.")
+                    (send-to (model-url space model-name)))
+                   ((equal op "status") (save-status space model id params))
+                   (t (save-fields space model id params)))
            (validation-error (e) (refused-fields model (validation-error-details e)))
            (koya-error (e)
              (if (equal (koya-error-code e) "changed_elsewhere")
