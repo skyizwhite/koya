@@ -49,12 +49,13 @@ describe("koya.uploader", () => {
   it("goes on past an image that is too large or refused, and says why of each", async () => {
     const requests = await upload(
       (name) => ({ "b.png": refusal(422, "Not an image."), "c.png": refusal(413, "Too long.") })[name],
-      image("a.png", "large"), image("b.png"), image("c.png"), image("d.png"),
+      image("a.png", "large"), image("b.png", "full"), image("c.png"), image("d.png"),
     );
     expect(sent(requests)).to.deep.equal(["b.png", "c.png", "d.png"]);
     expect($("dialog").open).to.equal(true);
     expect($("#status").textContent).to.equal("Uploaded 1 of 4 files.");
     expect($("#error").textContent).to.equal("a.png: Too large.\nb.png: Not an image.\nc.png: Too long.");
+    expect(toast()).to.equal("Too long.", "with no toast of its own over the open dialog");
   });
 
   it("says nothing of an earlier refusal once an upload goes well", async () => {
