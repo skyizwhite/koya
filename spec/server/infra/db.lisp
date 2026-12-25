@@ -32,7 +32,7 @@
   (:import-from #:koya-core/case #:jvalue->data #:data->jobject)
   (:import-from #:koya-core/data #:data-equal)
   (:import-from #:koya-spec/core/case #:same-json)
-  (:import-from #:koya-spec/server/main #:with-env)
+  (:import-from #:koya-spec/server/overrides #:with-env)
   (:import-from #:access #:access #:accesses)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-revisions #:count-revisions)

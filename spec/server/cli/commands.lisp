@@ -15,7 +15,7 @@
   (:import-from #:koya-server/domain/inquiry #:make-inquiry #:inquiry-id)
   (:import-from #:koya-core/schema #:make-schema #:make-model #:make-field)
   (:import-from #:koya-spec/server/logs #:logged)
-  (:import-from #:koya-spec/server/main #:with-env)
+  (:import-from #:koya-spec/server/overrides #:with-env)
   (:import-from #:dbi #:connect #:disconnect #:do-sql))
 (in-package #:koya-spec/server/cli/commands)
 

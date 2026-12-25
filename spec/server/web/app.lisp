@@ -18,7 +18,7 @@
   (:import-from #:koya-server/usecases/ports/media #:list-media)
   (:import-from #:koya-server/domain/media #:media-id)
   (:import-from #:koya-server/web/app #:*app* #:*page-app* #:*api-app* #:*admin-api-app* #:install-routes)
-  (:import-from #:koya-spec/server/main #:with-env)
+  (:import-from #:koya-spec/server/overrides #:with-env)
   (:import-from #:koya-server/web/pages/index #:add-space)
   (:import-from #:koya-spec/server/logs #:logged)
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key #:remove-delivery-key)

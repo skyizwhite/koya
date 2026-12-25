@@ -5,7 +5,7 @@
   (:import-from #:koya-server/infra/main #:open-store #:close-store)
   (:import-from #:koya-server/infra/backup #:backup-refused)
   (:import-from #:koya-server/usecases/spaces #:create-space)
-  (:import-from #:koya-spec/server/main #:with-env)
+  (:import-from #:koya-spec/server/overrides #:with-env)
   (:import-from #:dbi #:connect #:disconnect #:fetch-all #:execute #:prepare))
 (in-package #:koya-spec/server/infra/backup)
 

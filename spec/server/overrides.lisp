@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/overrides
   (:use #:cl)
   (:import-from #:sb-posix #:unsetenv)
-  (:export #:setting #:override #:restore-overrides))
+  (:export #:override #:restore-overrides #:with-env))
 (in-package #:koya-spec/server/overrides)
 
 (defvar *saved* '())
@@ -25,3 +25,10 @@
 
 (defun restore-overrides ()
   (loop :for (name . value) :in (shiftf *saved* '()) :do (setf (setting name) value)))
+
+(defmacro with-env ((&rest bindings) &body body)
+  (let ((saved (gensym)))
+    `(let ((,saved (list ,@(loop :for (name) :in bindings :collect `(cons ,name (setting ,name))))))
+       ,@(loop :for (name value) :in bindings :collect `(setf (setting ,name) ,value))
+       (unwind-protect (progn ,@body)
+         (loop :for (name . value) :in ,saved :do (setf (setting name) value))))))

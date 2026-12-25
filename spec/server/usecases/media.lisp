@@ -26,7 +26,7 @@
                 #:koya-error #:koya-error-code #:conflict #:rejected #:too-large)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema)
   (:import-from #:babel #:string-to-octets)
-  (:import-from #:koya-spec/server/main #:with-env)
+  (:import-from #:koya-spec/server/overrides #:with-env)
   (:import-from #:koya-spec/server/domain/id #:with-drawn-ids)
   (:import-from #:koya-spec/server/reads #:reads-of)
   (:export #:png-bytes #:media-root #:multipart-body #:with-space-cleared))

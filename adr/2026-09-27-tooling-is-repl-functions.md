@@ -9,8 +9,8 @@ as a shell command has to start its own Lisp, load the system and exit.
 
 ## Decision
 
-- What developers and operators need is a function: `koya-server:start`,
-  `stop`, `reload` and `write-schema-snapshot`, and on the site's side
+- What developers and operators need is a function: `koya-dev:start`,
+  `stop` and `reload`, `koya-server:write-schema-snapshot`, and on the site's side
   `koya-sdk:plan`, `deploy` and `pull`.
 - The justfile holds only what belongs to a shell: installing tools, building
   the stylesheet, running the spec, a dev server and a REPL.

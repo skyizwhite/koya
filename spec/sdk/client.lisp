@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/schema #:with-two-factor)
   (:import-from #:koya-spec/server/places #:free-port)
-  (:import-from #:koya-server #:start #:stop)
+  (:import-from #:koya-dev #:start #:stop)
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key)
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
   (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*)
@@ -24,7 +24,7 @@
                 #:admin-publish-object #:admin-unpublish-object #:admin-discard-object-draft
                 #:admin-object-draft-key #:me #:*management-key*)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes #:media-root)
-  (:import-from #:usocket #:socket-connect #:socket-close #:socket-error
+  (:import-from #:usocket #:socket-close #:socket-error
                 #:socket-listen #:socket-accept #:socket-stream #:get-local-port)
   (:import-from #:bordeaux-threads-2 #:make-thread #:join-thread)
   (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry)
@@ -33,13 +33,6 @@
 
 (defvar *port*)
 (defparameter *secret* "client-test-secret-long-enough-to-log-in")
-
-(defun wait-for-server (port)
-  (loop :repeat 200
-        :do (handler-case (progn (socket-close (socket-connect "127.0.0.1" port))
-                                 (return))
-              (socket-error () (sleep 0.05)))
-        :finally (error "Nothing listens on port ~a" port)))
 
 (defun declare-site ()
   (clear-schema)
@@ -66,7 +59,6 @@
                   koya-sdk/client:*space*))
     (override name nil))
   (start :server :woo :port *port* :db ":memory:")
-  (wait-for-server *port*)
   (create-space "website")
   (configure :base-url (format nil "http://127.0.0.1:~a" *port*)
              :management-key (create-management-key "website" :label "client")

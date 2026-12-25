@@ -11,7 +11,6 @@
   (:import-from #:koya-server/infra/archives)
   (:import-from #:koya-server/infra/backup)
   (:import-from #:koya-server/infra/timezones #:load-timezones)
-  (:import-from #:koya-server/infra/port #:check-port-free #:wait-for-answer)
   (:export #:check-settings
            #:setting-warnings
            #:dev-mode
@@ -24,7 +23,5 @@
            #:close-store
            #:newer-database
            #:write-snapshot
-           #:load-timezones
-           #:check-port-free
-           #:wait-for-answer))
+           #:load-timezones))
 (in-package #:koya-server/infra)

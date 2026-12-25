@@ -10,7 +10,7 @@
   (:import-from #:koya-server/usecases/settings #:enable-totp #:disable-totp)
   (:import-from #:koya-server/usecases/lib/totp #:totp #:unix-now)
   (:import-from #:koya-server/web/pages/settings #:begin-two-factor)
-  (:import-from #:koya-spec/server/main #:with-env)
+  (:import-from #:koya-spec/server/overrides #:with-env)
   (:import-from #:koya-server/web/app #:*app*))
 (in-package #:koya-spec/server/web/pages/login)
 

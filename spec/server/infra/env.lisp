@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/infra/env #:load-env-file #:env #:setting-warnings #:dev-mode)
   (:import-from #:koya-server/usecases/ports/config #:owner-secret)
-  (:import-from #:koya-spec/server/main #:with-env))
+  (:import-from #:koya-spec/server/overrides #:with-env))
 (in-package #:koya-spec/server/infra/env)
 
 (defun env-file (text)
