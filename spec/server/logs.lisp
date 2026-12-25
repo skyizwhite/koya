@@ -1,20 +1,29 @@
 (defpackage #:koya-spec/server/logs
   (:use #:cl)
   (:import-from #:org.shirakumo.verbose
-                #:*process-locally* #:*global-controller* #:ansi-colors #:repl-faucet #:output-here)
+                #:*process-locally* #:*global-controller* #:ansi-colors #:output #:repl-faucet)
   (:import-from #:piping #:find-place)
+  (:import-from #:rove/core/suite/package #:run-suite-tests #:suite)
   (:export #:logged))
 (in-package #:koya-spec/server/logs)
 
-(setf *process-locally* t)
+(defun call-with-log-to (stream thunk)
+  (let* ((faucet (find-place *global-controller* 'repl-faucet))
+         (output (output faucet))
+         (colors (ansi-colors faucet))
+         (locally *process-locally*))
+    (setf (output faucet) stream
+          (ansi-colors faucet) nil
+          *process-locally* t)
+    (unwind-protect (funcall thunk)
+      (setf (output faucet) output
+            (ansi-colors faucet) colors
+            *process-locally* locally))))
 
-(setf (ansi-colors (find-place *global-controller* 'repl-faucet)) nil)
-
-(output-here (make-broadcast-stream))
+(defmethod run-suite-tests :around ((suite suite))
+  (call-with-log-to (make-broadcast-stream) #'call-next-method))
 
 (defun logged (thunk)
   (let ((out (make-string-output-stream)))
-    (output-here out)
-    (unwind-protect (funcall thunk)
-      (output-here (make-broadcast-stream)))
+    (call-with-log-to out thunk)
     (get-output-stream-string out)))
