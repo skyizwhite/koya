@@ -177,8 +177,9 @@ and agent-browser on its pages:
   direction.
 - **The development server is `koya-dev`**, and `koya-server` is koya with the
   server the image runs. `koya-dev` uses only what the `koya-server` package
-  exports, and `koya-server` does not use `koya-dev`; `spec/dev/layers.lisp` and
-  `spec/server/layers.lisp` check it.
+  exports, and `koya-server` does not use `koya-dev`. `spec/dev/layers.lisp`
+  checks that `koya-dev` imports from no other package of koya, and
+  `spec/server/layers.lisp` that `koya-server` does not import from `koya-dev`.
 - **`web/lib/` is packaged by feature.**
 - **Guards are where things are mounted**, deny by default. A page or an action
   does nothing about who is asking; what is open says so with `public-path`.

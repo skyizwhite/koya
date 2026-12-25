@@ -6,16 +6,21 @@
   (:import-from #:koya-server/infra/env #:setting-error #:server-workers #:archive-dir)
   (:import-from #:koya-server/infra/timezones #:load-timezones)
   (:import-from #:koya-server/usecases/lib/timezone #:find-timezone)
+  (:import-from #:koya-server/web/app #:*app*)
   (:import-from #:koya-spec/server/logs #:logged)
   (:import-from #:koya-spec/server/overrides #:with-env)
   (:import-from #:usocket))
 (in-package #:koya-spec/server/main)
 
+(setup (setf *app* nil))
+
+(teardown (setf *app* nil))
+
 (defun refusal ()
   (handler-case (progn (check-settings) nil)
     (setting-error (e) (princ-to-string e))))
 
-(deftest a-bad-setting-stops-the-server-before-it-starts
+(deftest every-bad-setting-is-named
   (with-env (("KOYA_BASE_URL" "") ("KOYA_PORT" "3100"))
     (ok (search "KOYA_BASE_URL is not set" (or (refusal) ""))
         "a missing base URL is named, as nothing could tell the media URLs and the cookie what they are"))
@@ -33,6 +38,13 @@
     (let ((message (or (refusal) "")))
       (ok (and (search "KOYA_BASE_URL" message) (search "KOYA_PORT" message) (search "KOYA_WORKERS" message))
           "and every bad one is named at once"))))
+
+(deftest a-bad-setting-stops-the-executable-before-it-serves
+  (with-env (("KOYA_BASE_URL" "https://cms.example.com") ("KOYA_PORT" "abc") ("KOYA_DB_PATH" ":memory:"))
+    (let* ((code nil)
+           (log (logged (lambda () (setf code (run-command '()))))))
+      (ok (eql code 1))
+      (ok (search "[ERROR] <KOYA.SERVER>: KOYA_PORT must be a port number" log) "and the log says why"))))
 
 (deftest a-number-of-workers-is-taken-or-four-by-default
   (with-env (("KOYA_WORKERS" ""))
