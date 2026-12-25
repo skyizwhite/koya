@@ -449,6 +449,16 @@
     (ok (equal (statuses) '(404 404 404)) "are not found")
     (ok (= (request :get "/s/website") 200) "and those that have a file are")))
 
+(deftest (a-route-file-that-does-not-load-leaves-the-routes-as-they-were :marks (:slow))
+  (sb-int:encapsulate 'ningle-fbr/router::load-system 'broken-file
+                      (lambda (load name)
+                        (if (search "pages/settings" (string name) :test #'char-equal)
+                            (error "It does not load")
+                            (funcall load name))))
+  (unwind-protect (ok (signals (install-routes)) "installing the routes fails")
+    (sb-int:unencapsulate 'ningle-fbr/router::load-system 'broken-file))
+  (ok (= (request :get "/s/website") 200) "and what was served still is"))
+
 (deftest an-error-is-told-only-in-dev-mode
   (setf (route *page-app* "/probe-page-told") (lambda (params) (declare (ignore params)) (fail-with "x")))
   (setf (route *api-app* "/v1/website/probe-told") (lambda (params) (declare (ignore params)) (fail-with "x")))
