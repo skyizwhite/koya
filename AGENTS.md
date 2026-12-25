@@ -137,7 +137,17 @@ and agent-browser on its pages:
 1. Give the server data of its own, since `.env`, read as koya loads, names the
    development database: set `KOYA_DB_PATH`, `KOYA_MEDIA_DIR`, `KOYA_PORT`,
    `KOYA_BASE_URL` and `KOYA_SECRET` with `(setf (uiop:getenv …) …)`, then
-   evaluate `(koya-server:start)` and log in with that secret.
+   evaluate `(koya-server:start)` and log in with that secret. The server's log
+   goes nowhere after `load-system`: to read it, send it to a file first, without
+   colours, whose codes would hide its text from a search:
+
+   ```lisp
+   (org.shirakumo.verbose:output-here
+    (open … :direction :output :if-exists :append :if-does-not-exist :create))
+   (setf (org.shirakumo.verbose:ansi-colors
+          (piping:find-place org.shirakumo.verbose:*global-controller* 'org.shirakumo.verbose:repl-faucet))
+         nil)
+   ```
 2. Edit, run `just build` if a class is new or there is no `dist.css` yet, and
    evaluate `(koya-server:reload)`. Routes added and removed are included, and the login
    is kept; an action that was deleted stays until the process ends.
