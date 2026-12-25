@@ -1,7 +1,6 @@
 (defpackage #:koya-spec/server/web/admin-api/schema
   (:use #:cl #:rove)
-  (:import-from #:koya-spec/server/web/api-support #:*management-key* #:test-schema #:request #:admin #:admin-upload #:setup-api #:reset-api)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
+  (:import-from #:koya-spec/server/web/api-support #:*management-key* #:test-schema #:request #:admin #:admin-upload #:setup-api #:teardown-api #:reset-api)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:make-webhook
                 #:make-custom-field)
   (:import-from #:koya-core/schema-json #:schema->jobject)
@@ -13,7 +12,7 @@
 
 (setup (setup-api))
 
-(teardown (disconnect-db))
+(teardown (teardown-api))
 
 (defhook :before (reset-api))
 

@@ -5,8 +5,8 @@
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-spec/server/web/pages/support
                 #:replaced-url #:searching #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
-                #:location #:setup-pages #:log-in #:asked-first #:acting #:list-columns)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
+                #:location #:setup-pages #:teardown-pages #:log-in #:asked-first #:acting #:list-columns)
+  (:import-from #:koya-server/infra/db/connection #:exec)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-contents #:update-content)
   (:import-from #:koya-server/domain/content
@@ -30,7 +30,7 @@
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest list-paging
   (let ((origin '(("origin" . "http://localhost:3000"))))

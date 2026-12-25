@@ -1,14 +1,14 @@
 (defpackage #:koya-spec/server/web/lib/health
   (:use #:cl #:rove)
-  (:import-from #:koya-spec/server/web/pages/support #:*cookie* #:request #:setup-pages)
-  (:import-from #:koya-server/infra/db/connection #:exec #:disconnect-db)
+  (:import-from #:koya-spec/server/web/pages/support #:*cookie* #:request #:setup-pages #:teardown-pages)
+  (:import-from #:koya-server/infra/db/connection #:exec)
   (:import-from #:koya-core/json #:parse-json #:jget)
   (:import-from #:koya-spec/server/logs #:logged))
 (in-package #:koya-spec/server/web/lib/health)
 
 (setup (setup-pages))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest health-reads-the-database
   (let ((*cookie* nil))

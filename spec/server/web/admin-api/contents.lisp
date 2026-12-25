@@ -2,11 +2,11 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-spec/server/web/api-support
-                #:*webhooks* #:admin #:delivery #:setup-api #:reset-api
+                #:*webhooks* #:admin #:delivery #:setup-api #:teardown-api #:reset-api
                 #:test-schema #:request #:admin-upload #:*api-key* #:*management-key*)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:schema-webhooks #:schema-models
                 #:make-custom-field)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
+  (:import-from #:koya-server/infra/db/connection #:exec)
   (:import-from #:koya-core/json #:jobject #:jget #:json-null #:jkeys)
   (:import-from #:koya-spec/server/reads #:reads-of)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes))
@@ -14,7 +14,7 @@
 
 (setup (setup-api))
 
-(teardown (disconnect-db))
+(teardown (teardown-api))
 
 (defhook :before (reset-api))
 

@@ -6,6 +6,8 @@
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key)
   (:import-from #:koya-server/usecases/webhooks #:*webhook-async*)
   (:import-from #:koya-spec/server/fake-webhooks #:*webhook-sender*)
+  (:import-from #:koya-spec/server/overrides #:override #:restore-overrides)
+  (:import-from #:koya-server/web/app #:*app*)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-sdk/config #:defmodel #:clear-schema)
   (:import-from #:koya-core/schema #:schema-models #:model-name)
@@ -54,11 +56,15 @@
 
 (setup
   (setf *port* (free-port))
-  (setf (uiop:getenv "KOYA_SECRET") *secret*)
-  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring (media-root)))
-  (setf (uiop:getenv "KOYA_BASE_URL") (format nil "http://127.0.0.1:~a" *port*))
-  (setf *webhook-async* nil)
-  (setf *webhook-sender* (lambda (url payload headers) (declare (ignore url payload headers))))
+  (override "KOYA_SECRET" *secret*)
+  (override "KOYA_MEDIA_DIR" (namestring (media-root)))
+  (override "KOYA_BASE_URL" (format nil "http://127.0.0.1:~a" *port*))
+  (override '*webhook-async* nil)
+  (override '*webhook-sender* (lambda (url payload headers) (declare (ignore url payload headers))))
+  (override '*app* nil)
+  (dolist (name '(koya-sdk/client:*base-url* koya-sdk/client:*management-key* koya-sdk/client:*delivery-key*
+                  koya-sdk/client:*space*))
+    (override name nil))
   (start :server :woo :port *port* :db ":memory:")
   (wait-for-server *port*)
   (create-space "website")
@@ -69,7 +75,8 @@
 
 (teardown
   (stop)
-  (clear-schema))
+  (clear-schema)
+  (restore-overrides))
 
 (deftest deploy-plan-pull
   (let ((changes (koya-sdk/client:plan :stream (make-broadcast-stream))))

@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/domain/media #:make-media)
   (:import-from #:koya-spec/server/web/pages/support
-                #:submitting #:request #:call-action #:setup-pages #:log-in)
+                #:submitting #:request #:call-action #:setup-pages #:teardown-pages #:log-in)
   (:import-from #:koya-server/web/pages/index #:add-space #:delete-space #:copy-space)
   (:import-from #:koya-server/usecases/spaces #:remove-space)
   (:import-from #:koya-server/usecases/ports/spaces #:load-schema)
@@ -19,7 +19,7 @@
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest spaces-page
   (multiple-value-bind (status body) (request :get "/")

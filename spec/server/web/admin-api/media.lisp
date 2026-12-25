@@ -1,8 +1,7 @@
 (defpackage #:koya-spec/server/web/admin-api/media
   (:use #:cl #:rove)
   (:import-from #:koya-server/domain/media #:make-media)
-  (:import-from #:koya-spec/server/web/api-support #:*management-key* #:request #:admin #:admin-upload #:delivery #:setup-api #:reset-api)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
+  (:import-from #:koya-spec/server/web/api-support #:*management-key* #:request #:admin #:admin-upload #:delivery #:setup-api #:teardown-api #:reset-api)
   (:import-from #:koya-server/usecases/ports/media #:write-media-file #:insert-media)
   (:import-from #:koya-server/usecases/media #:remove-media)
   (:import-from #:koya-core/json #:jobject #:jget #:to-json)
@@ -14,7 +13,7 @@
 
 (setup (setup-api))
 
-(teardown (disconnect-db))
+(teardown (teardown-api))
 
 (defhook :before (reset-api))
 

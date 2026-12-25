@@ -9,6 +9,7 @@
   (:import-from #:koya-server/usecases/lib/timezone #:find-timezone)
   (:import-from #:koya-server/web/app #:*app*)
   (:import-from #:koya-spec/server/logs #:logged)
+  (:import-from #:koya-spec/server/overrides #:setting #:override #:restore-overrides)
   (:import-from #:dexador)
   (:import-from #:usocket)
   (:export #:with-env))
@@ -16,10 +17,14 @@
 
 (defmacro with-env ((&rest bindings) &body body)
   (let ((saved (gensym)))
-    `(let ((,saved (list ,@(loop :for (name) :in bindings :collect `(cons ,name (uiop:getenv ,name))))))
-       ,@(loop :for (name value) :in bindings :collect `(setf (uiop:getenv ,name) ,value))
+    `(let ((,saved (list ,@(loop :for (name) :in bindings :collect `(cons ,name (setting ,name))))))
+       ,@(loop :for (name value) :in bindings :collect `(setf (setting ,name) ,value))
        (unwind-protect (progn ,@body)
-         (loop :for (name . value) :in ,saved :do (setf (uiop:getenv name) (or value "")))))))
+         (loop :for (name . value) :in ,saved :do (setf (setting name) value))))))
+
+(setup (override '*app* nil))
+
+(teardown (restore-overrides))
 
 (defun refusal ()
   (handler-case (progn (start :db ":memory:") (stop) nil)

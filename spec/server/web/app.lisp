@@ -4,7 +4,7 @@
   (:import-from #:koya-server/web/ui/media/picker #:media-picker)
   (:import-from #:koya-server/web/ui/content/reference-picker #:reference-picker)
   (:import-from #:koya-spec/server/web/pages/support
-                #:submitting #:edit #:*cookie* #:request #:request-url #:call-action #:location #:setup-pages #:log-in
+                #:submitting #:edit #:*cookie* #:request #:request-url #:call-action #:location #:setup-pages #:teardown-pages #:log-in
                 #:count-matches #:moved-to)
   (:import-from #:koya-server/web/ui/media/upload #:upload-media)
   (:import-from #:koya-server/web/pages/s/<space>/media #:preview-media #:delete-media)
@@ -23,14 +23,14 @@
   (:import-from #:koya-spec/server/logs #:logged)
   (:import-from #:koya-server/usecases/keys #:create-delivery-key #:create-management-key #:remove-delivery-key)
   (:import-from #:ningle #:route)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db #:*db*)
+  (:import-from #:koya-server/infra/db/connection #:*db*)
   (:import-from #:babel #:string-to-octets)
   (:import-from #:koya-server/web/lib/body-limit #:+max-body-bytes+ #:+max-public-body-bytes+))
 (in-package #:koya-spec/server/web/app)
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest pages
   (multiple-value-bind (status body) (request :get "/s/website")

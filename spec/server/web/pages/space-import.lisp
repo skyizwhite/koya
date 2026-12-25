@@ -7,8 +7,7 @@
   (:import-from #:koya-server/usecases/ports/deploys #:list-deploys)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-spec/server/web/pages/support
-                #:moved-to #:post-login #:*secret* #:*cookie* #:request #:location #:setup-pages #:log-in)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
+                #:moved-to #:post-login #:*secret* #:*cookie* #:request #:location #:setup-pages #:teardown-pages #:log-in)
   (:import-from #:koya-server/usecases/ports/spaces #:find-space #:delete-space #:load-schema
                 #:space-webhooks #:space-webhook-secret)
   (:import-from #:koya-server/usecases/spaces #:create-space)
@@ -57,7 +56,7 @@
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (defun archive-schema ()
   (make-schema :webhooks (list (make-webhook "site" "https://site.test/hook"))

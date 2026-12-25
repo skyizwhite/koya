@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/usecases/auth
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/overrides #:override #:restore-overrides)
   (:import-from #:koya-server/usecases/auth #:check-login #:turn-off-two-factor)
   (:import-from #:koya-server/usecases/settings #:enable-totp #:totp-enabled-p)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
@@ -14,18 +15,15 @@
 
 (defparameter *secret* "auth-spec-secret-long-enough-to-log-in")
 (defparameter *totp-secret* (generate-totp-secret))
-(defvar *saved-secret* nil)
-
 (setup
-  (setf *saved-secret* (uiop:getenv "KOYA_SECRET"))
-  (setf (uiop:getenv "KOYA_SECRET") *secret*)
+  (override "KOYA_SECRET" *secret*)
   (connect-db ":memory:")
   (migrate)
   (enable-totp *totp-secret*))
 
 (teardown
   (disconnect-db)
-  (setf (uiop:getenv "KOYA_SECRET") (or *saved-secret* "")))
+  (restore-overrides))
 
 (defun code-at (time) (totp *totp-secret* :time time))
 

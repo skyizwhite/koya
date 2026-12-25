@@ -2,13 +2,12 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
                 #:acting #:bound #:submitting #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
-                #:call-action #:setup-pages #:log-in)
+                #:call-action #:setup-pages #:teardown-pages #:log-in)
   (:import-from #:koya-server/web/pages/settings
                 #:set-timezone #:begin-two-factor #:cancel-two-factor
                 #:confirm-two-factor #:remove-two-factor #:log-out-other-sessions
                 #:check-release)
   (:import-from #:koya-spec/server/fake-releases #:call-with-releases #:call-with-latest #:until)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/contents #:list-contents)
   (:import-from #:koya-server/domain/content #:content-draft #:content-id)
   (:import-from #:koya-server/usecases/lib/totp #:totp #:unix-now)
@@ -25,7 +24,7 @@
 
 (setup (setup-pages) (log-in) (load-timezones))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (defun forget-used-code () (delete-setting "totp_last_step"))
 

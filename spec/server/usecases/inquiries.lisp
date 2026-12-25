@@ -1,8 +1,8 @@
 (defpackage #:koya-spec/server/usecases/inquiries
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/schema #:turn-on-two-factor)
-  (:import-from #:koya-spec/server/web/api-support #:*webhooks* #:test-schema #:setup-api #:reset-api)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
+  (:import-from #:koya-spec/server/web/api-support #:*webhooks* #:test-schema #:setup-api #:teardown-api #:reset-api)
+  (:import-from #:koya-server/infra/db/connection #:exec)
   (:import-from #:koya-server/usecases/schema #:replace-schema #:find-model)
   (:import-from #:koya-server/usecases/inquiries
                 #:submit #:inquiry-page #:change-inquiry #:remove-inquiry #:change-each)
@@ -35,7 +35,7 @@
 
 (setup (setup-api) (turn-on-two-factor) (replace-schema "website" (inbox-schema)))
 
-(teardown (disconnect-db))
+(teardown (teardown-api))
 
 (defhook :before (reset-api) (exec "DELETE FROM inquiries"))
 
