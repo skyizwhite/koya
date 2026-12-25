@@ -17,7 +17,7 @@
   (:import-from #:koya-spec/server/usecases/media #:png-bytes)
   (:import-from #:koya-server/usecases/ports/media #:list-media)
   (:import-from #:koya-server/domain/media #:media-id)
-  (:import-from #:koya-server/web/app #:*app* #:*page-app* #:*api-app*)
+  (:import-from #:koya-server/web/app #:*app* #:*page-app* #:*api-app* #:*admin-api-app* #:install-routes)
   (:import-from #:koya-spec/server/main #:with-env)
   (:import-from #:koya-server/web/pages/index #:add-space)
   (:import-from #:koya-spec/server/logs #:logged)
@@ -432,6 +432,22 @@
         (ok (string= (gethash "cache-control" headers) "no-store") "and not cached")
         (when (search "/api/v1" path :end2 7)
           (ok (string= (gethash "access-control-allow-origin" headers) "*") "a page on another origin can read it"))))))
+
+(deftest (a-route-whose-file-is-gone-is-gone-once-the-routes-are-installed-again :marks (:slow))
+  (flet ((statuses ()
+           (loop :for (path key) :in (list (list "/probe-gone" nil)
+                                           (list "/api/v1/website/probe-gone" (create-delivery-key "website"))
+                                           (list "/admin/api/v1/website/probe-gone" (create-management-key "website")))
+                 :collect (request :get path
+                                   :headers (and key `(("authorization" . ,(format nil "Bearer ~a" key))))))))
+    (loop :for (app path) :in (list (list *page-app* "/probe-gone")
+                                    (list *api-app* "/v1/website/probe-gone")
+                                    (list *admin-api-app* "/v1/website/probe-gone"))
+          :do (setf (route app path) (lambda (params) (declare (ignore params)) '(200 () ("probe")))))
+    (ok (equal (statuses) '(200 200 200)) "a page and a route of each API, which no file has")
+    (install-routes)
+    (ok (equal (statuses) '(404 404 404)) "are not found")
+    (ok (= (request :get "/s/website") 200) "and those that have a file are")))
 
 (deftest an-error-is-told-only-in-dev-mode
   (setf (route *page-app* "/probe-page-told") (lambda (params) (declare (ignore params)) (fail-with "x")))
