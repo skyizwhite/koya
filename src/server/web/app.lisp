@@ -1,9 +1,9 @@
 (defpackage #:koya-server/web/app
   (:use #:cl)
   (:import-from #:ningle
-                #:process-response)
+                #:process-response #:clear-routing-rules)
   (:import-from #:ningle-fbr
-                #:set-routes)
+                #:list-routes #:set-routes)
   (:import-from #:ningle-actions
                 #:actions-app #:actions-middleware)
   (:import-from #:lack/app/file
@@ -50,9 +50,15 @@
 (defparameter *page-app* (make-instance 'ningle:app))
 
 (defun install-routes ()
-  (set-routes *api-app* :system :koya-server :dir "web/api")
-  (set-routes *admin-api-app* :system :koya-server :dir "web/admin-api")
-  (set-routes *page-app* :system :koya-server :dir "web/pages"))
+  (let ((places (list (cons *api-app* "web/api")
+                      (cons *admin-api-app* "web/admin-api")
+                      (cons *page-app* "web/pages"))))
+    (asdf/session:with-asdf-session ()
+      (loop :for (nil . dir) :in places
+            :do (list-routes :system :koya-server :dir dir))
+      (loop :for (app . dir) :in places
+            :do (clear-routing-rules app)
+                (set-routes app :system :koya-server :dir dir)))))
 
 (install-routes)
 

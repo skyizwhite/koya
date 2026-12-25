@@ -26,5 +26,6 @@ ql verbose
 git woo https://github.com/fukamachi/woo.git
 ql zippy
 
+git cl-mcp https://github.com/cl-ai-project/cl-mcp
 git okite https://github.com/skyizwhite/okite.git
 git rove https://github.com/fukamachi/rove

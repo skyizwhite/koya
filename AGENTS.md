@@ -94,6 +94,58 @@ markup written in the spec: it checks what `koya.js` does, not the markup the
 server draws. `spec/js/index.html` names the files that run, a new one included,
 and `just spec-js` fails unless every test in them has run.
 
+## The REPL is cl-mcp
+
+`.mcp.json` starts [cl-mcp](https://github.com/cl-ai-project/cl-mcp) with the
+libraries `qlfile.lock` pins, and gives an agent a Lisp process that stays
+loaded. `just install` compiles it beforehand. An agent uses it to try code, to
+see an error with its backtrace and to run the spec while working.
+
+The spec is run in two ways, each for its own purpose:
+
+- **Through cl-mcp, while working.** It is the faster one: nothing is loaded
+  again but what was edited. A failure comes with its values. The process keeps
+  what it was given: a function deleted from the source still answers, and a
+  test that should fail can pass.
+- **With `just spec`, before a commit.** It is the slower one: it starts a new
+  process, which holds only what the source defines. It decides whether a
+  change passes, and a pass through cl-mcp does not stand in for it.
+
+Using cl-mcp:
+
+- Start with `fs-set-project-root` on the working tree, then `load-system` with
+  `koya-spec`, which is slow the first time. A worktree gets a session of its
+  own, opened in it after `just install`: a root moved there from another
+  checkout still uses that one's `.env` and assets.
+- `run-tests` with a spec file's system, as `koya-spec/server/web/app`, reloads
+  what that spec depends on and runs that file, its `:slow` tests included. It
+  cannot leave them out, so it is not used on the whole of `koya-spec`.
+- A file under `web/pages`, `web/api` or `web/admin-api` is loaded by its route:
+  after editing one, evaluate `(koya-server/web/app:install-routes)` before
+  `run-tests`, which may otherwise run the old code.
+- An edit made in the same second as the last compilation is not seen. When a
+  result does not fit the source, save the file again and run it again.
+- `repl-eval` binds `*print-circle*` to true, which puts `#1=` into rendered
+  HTML. Bind it to `nil` around code that renders, and to run every quick test:
+  `(let ((*print-circle* nil)) (rove:run :koya-spec :style :dot :marks '(not :slow)))`.
+
+A change to the admin UI is looked at as it is made, with the server in cl-mcp
+and agent-browser on its pages:
+
+1. Start from a process that has run no spec, as step 4 does the other way
+   round. Give the server data of its own, since `.env`, read as koya loads,
+   names the development database: set `KOYA_DB_PATH`, `KOYA_MEDIA_DIR`, `KOYA_PORT`,
+   `KOYA_BASE_URL` and `KOYA_SECRET` with `(setf (uiop:getenv …) …)`, then
+   evaluate `(koya-server:start)` and log in with that secret.
+2. Edit, run `just build` if a class is new or there is no `dist.css` yet, and
+   evaluate `(koya-server:reload)`. Routes added and removed are included, and the login
+   is kept; an action that was deleted stays until the process ends.
+3. Once `/health` answers, reload the page in agent-browser, and take a
+   screenshot, read an element or work a control.
+4. Before running the spec, `(koya-server:stop)`, `pool-kill-worker`, and
+   `load-system` with `koya-spec` again: the specs change the process's settings
+   and database, so the server and they do not share one.
+
 ## Conventions
 
 - **Tooling is REPL functions, not commands.** `koya-server:start` / `stop` /

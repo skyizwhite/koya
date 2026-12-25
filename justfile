@@ -22,6 +22,7 @@ install: install-spec-js
     chmod +x {{ tw_bin }}
     qlot install
     git config core.hooksPath .githooks
+    qlot exec sbcl --noinform --non-interactive --eval '(ql:quickload (list :cl-mcp :cl-mcp/worker) :silent t)'
 
 # Download Mocha and Chai, which spec-js runs on
 install-spec-js:

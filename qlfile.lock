@@ -110,6 +110,10 @@
  (:class qlot/source/ql:source-ql
   :initargs (:%version :latest)
   :version "ql-2026-11-29"))
+("cl-mcp" .
+ (:class qlot/source/git:source-git
+  :initargs (:remote-url "https://github.com/cl-ai-project/cl-mcp")
+  :version "git-034272a9b097bd0e89d87017b7644d3cbdd5bfa2"))
 ("okite" .
  (:class qlot/source/git:source-git
   :initargs (:remote-url "https://github.com/skyizwhite/okite.git")

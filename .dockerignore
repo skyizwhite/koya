@@ -13,5 +13,6 @@ spec/
 README.md
 justfile
 .claude/
+.mcp.json
 Dockerfile
 .github/
