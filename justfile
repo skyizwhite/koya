@@ -59,11 +59,11 @@ spec-js:
 
 # Build the CSS and start the server in development mode (Hunchentoot, localhost:3100)
 dev: build
-    @qlot exec sbcl --eval '(ql:quickload :koya-server :silent t)' --eval '(koya-server:start)' --eval '(handler-case (loop (sleep 3600)) (sb-sys:interactive-interrupt () (koya-server:stop) (uiop:quit 0)))'
+    @qlot exec sbcl --eval '(ql:quickload :koya-server :silent t)' --eval '(org.shirakumo.verbose:output-here)' --eval '(koya-server:start)' --eval '(handler-case (loop (sleep 3600)) (sb-sys:interactive-interrupt () (koya-server:stop) (org.shirakumo.verbose:flush) (uiop:quit 0)))'
 
 # Open a REPL with the server system loaded
 repl:
-    @qlot exec sbcl --eval '(ql:quickload :koya-server :silent t)'
+    @qlot exec sbcl --eval '(ql:quickload :koya-server :silent t)' --eval '(org.shirakumo.verbose:output-here)'
 
 # Remove downloaded binaries and Lisp dependencies
 clean:
