@@ -6,8 +6,7 @@
   (:import-from #:koya-server/infra/main
                 #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot #:newer-database
                 #:check-settings #:setting-error #:setting-error-problems
-                #:load-timezones #:setting-warnings #:dev-mode
-                #:check-port-free #:wait-for-answer)
+                #:load-timezones #:setting-warnings #:dev-mode)
   (:import-from #:koya-server/web/app #:app #:*app* #:install-routes)
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
   (:import-from #:org.shirakumo.verbose)
@@ -15,9 +14,16 @@
   (:import-from #:koya-server/log #:log-info #:log-warn #:log-error)
   (:import-from #:koya-server/version #:+version+)
   (:import-from #:koya-server/cli/commands #:run-operator-command #:backup #:restore #:disable-two-factor #:totp-code)
-  (:export #:start
-           #:stop
-           #:reload
+  (:export #:check-settings
+           #:db-path
+           #:server-port
+           #:dev-mode
+           #:prepare
+           #:close-store
+           #:app
+           #:renew-app
+           #:log-info
+           #:+version+
            #:main
            #:save-executable
            #:write-schema-snapshot
@@ -27,8 +33,6 @@
            #:disable-two-factor
            #:run-command))
 (in-package #:koya-server)
-
-(defvar *server* nil)
 
 (defun start-logging ()
   (org.shirakumo.verbose:restart-global-controller)
@@ -40,37 +44,15 @@
   (dolist (warning (setting-warnings))
     (log-warn :koya.server "~a" warning)))
 
-(defun start (&key (server :hunchentoot) (address "127.0.0.1") port (db (db-path)))
-  (when *server*
-    (restart-case (error "Server is already running.")
-      (restart-server () :report "Restart the server" (stop))))
-  (check-settings)
-  (let ((port (or port (server-port))))
-    (check-port-free address port)
-    (load-timezones)
-    (open-store db)
-    (warn-about-settings)
-    (log-info :koya.server "koya ~a starting on ~a:~a" +version+ address port)
-    (setf *server* (clack:clackup (app) :server server :address address :port port :debug (dev-mode)))
-    (unless (wait-for-answer (format nil "http://~a:~a/health" address port))
-      (stop)
-      (error "The server did not answer on ~a:~a." address port)))
-  *server*)
+(defun prepare (db)
+  (load-timezones)
+  (open-store db)
+  (warn-about-settings))
 
-(defun stop ()
-  (when *server*
-    (clack:stop *server*)
-    (setf *server* nil)
-    (close-store)
-    (log-info :koya.server "server stopped")))
-
-(defun reload ()
-  (stop)
-  (asdf:load-system :koya-server)
+(defun renew-app ()
   (install-routes)
   (setf *app* nil)
-  (refresh-asset-version)
-  (start))
+  (refresh-asset-version))
 
 (defun quit (code)
   (org.shirakumo.verbose:flush)
@@ -82,12 +64,10 @@
       (dolist (problem (setting-error-problems e))
         (log-error :koya.server "~a" problem))
       (return-from serve 1)))
-  (load-timezones)
-  (handler-case (open-store (db-path))
+  (handler-case (prepare (db-path))
     (newer-database (e)
       (log-error :koya.server "~a" e)
       (return-from serve 1)))
-  (warn-about-settings)
   (log-info :koya.server "koya ~a starting on 0.0.0.0:~a with ~a workers" +version+ (server-port) (server-workers))
   (clack:clackup (app) :server :woo :address "0.0.0.0" :port (server-port) :worker-num (server-workers)
                        :debug nil :use-thread nil)

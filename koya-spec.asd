@@ -6,6 +6,7 @@
   :depends-on ("rove"
                "koya-sdk"
                "koya-server"
+               "koya-dev"
                "koya-spec/core/ulid"
                "koya-spec/core/case"
                "koya-spec/core/schema"
@@ -76,5 +77,7 @@
                "koya-spec/server/cli/commands"
                "koya-spec/server/main"
                "koya-spec/server/layers"
+               "koya-spec/dev/main"
+               "koya-spec/dev/layers"
                "koya-spec/sdk/client")
   :perform (test-op (o c) (symbol-call :rove :run c :style :dot)))

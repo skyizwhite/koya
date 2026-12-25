@@ -59,7 +59,7 @@ change to what the code does starts as a spec that fails. The implementation is
 written to pass it, and `docs/` follows what it says; nothing in the spec reads
 `docs/`.
 
-`spec/` mirrors `src/`: `core/`, `sdk/` and `server/`. Anything touching the
+`spec/` mirrors `src/`: `core/`, `sdk/`, `server/` and `dev/`. Anything touching the
 database uses an in-memory one, and the admin UI and both APIs are driven through
 the app rather than by calling handlers. A setting changed for a whole file is
 changed with `override`, and the file's `teardown` puts it back with
@@ -137,7 +137,7 @@ and agent-browser on its pages:
 1. Give the server data of its own, since `.env`, read as koya loads, names the
    development database: set `KOYA_DB_PATH`, `KOYA_MEDIA_DIR`, `KOYA_PORT`,
    `KOYA_BASE_URL` and `KOYA_SECRET` with `(setf (uiop:getenv …) …)`, then
-   evaluate `(koya-server:start)` and log in with that secret. The server's log
+   evaluate `(koya-dev:start)` and log in with that secret. The server's log
    goes nowhere after `load-system`: to read it, send it to a file first, without
    colours, whose codes would hide its text from a search:
 
@@ -149,18 +149,18 @@ and agent-browser on its pages:
          nil)
    ```
 2. Edit, run `just build` if a class is new or there is no `dist.css` yet, and
-   evaluate `(koya-server:reload)`. Routes added and removed are included, and the login
+   evaluate `(koya-dev:reload)`. Routes added and removed are included, and the login
    is kept; an action that was deleted stays until the process ends.
 3. Reload the page in agent-browser, and take a screenshot, read an element or
    work a control.
-4. Before running the spec, `(koya-server:stop)`: the specs take the process's
+4. Before running the spec, `(koya-dev:stop)`: the specs take the process's
    database and settings while they run. They put the settings back, so
-   `(koya-server:start)` afterwards starts the same server again.
+   `(koya-dev:start)` afterwards starts the same server again.
 
 ## Conventions
 
-- **Tooling is REPL functions, not commands.** `koya-server:start` / `stop` /
-  `reload` / `write-schema-snapshot`, and `koya-sdk:plan` / `deploy` / `pull` on
+- **Tooling is REPL functions, not commands.** `koya-dev:start` / `stop` /
+  `reload`, `koya-server:write-schema-snapshot`, and `koya-sdk:plan` / `deploy` / `pull` on
   the site's side. The justfile holds only what belongs to a shell.
 - **Product settings live in the admin UI**, not in environment variables.
   Loaded from source, the server reads `./.env` for a variable the environment
@@ -168,13 +168,17 @@ and agent-browser on its pages:
 - Migrations are forward-only and apply themselves at startup. After adding one,
   run `(koya-server:write-schema-snapshot)` — a test fails while `schema.sql` is
   stale.
-- **Each file is a package**: `koya-core`, `koya-sdk`, `koya-server` and
-  `koya-spec` are package-inferred systems, so a file under `src/` or `spec/`
+- **Each file is a package**: `koya-core`, `koya-sdk`, `koya-server`,
+  `koya-dev` and `koya-spec` are package-inferred systems, so a file under `src/` or `spec/`
   is a package and its `:import-from`s are its dependencies.
 - **The server depends inward**: `domain/` ← `usecases/` ← `infra/`, `web/`, `cli/`.
   A store keeps what a use case decided and decides nothing; a use case returns
   data and `web/` makes the JSON. `spec/server/layers.lisp` checks the
   direction.
+- **The development server is `koya-dev`**, and `koya-server` is koya with the
+  server the image runs. `koya-dev` uses only what the `koya-server` package
+  exports, and `koya-server` does not use `koya-dev`; `spec/dev/layers.lisp` and
+  `spec/server/layers.lisp` check it.
 - **`web/lib/` is packaged by feature.**
 - **Guards are where things are mounted**, deny by default. A page or an action
   does nothing about who is asking; what is open says so with `public-path`.
@@ -204,8 +208,8 @@ and agent-browser on its pages:
   imports, as `add-space` beside `create-space`.
 - **`docs/openapi.yaml` changes with the API** — the TypeScript client is
   generated from it.
-- **`koya-core`, `koya-sdk` and `docs/openapi.yaml` are MIT, `koya-server` is
-  AGPL.** Moving a file across that line is a licensing change (see the ADR for
+- **`koya-core`, `koya-sdk` and `docs/openapi.yaml` are MIT, `koya-server` and
+  `koya-dev` are AGPL.** Moving a file across that line is a licensing change (see the ADR for
   which files). The server and the SDK share `koya-core` and do not use each
   other.
 - **`src/`, `spec/` and `assets/js/koya.js` have no comments, and `src/` and

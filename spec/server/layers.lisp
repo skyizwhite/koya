@@ -43,7 +43,7 @@
   (:anywhere "koya-core/schema" "koya-core/validate" "koya-core/data" "koya-core/diff" "koya-core/time"
              "koya-core/ulid" "access" "alexandria" "cl-ppcre" "babel" "ironclad" "local-time"
              "bordeaux-threads" "quri")
-  (:forbid "koya-sdk"))
+  (:forbid "koya-sdk" "koya-dev"))
 
 (deftest (layers :marks (:slow))
   (let ((violations (layer-violations 'koya-server)))

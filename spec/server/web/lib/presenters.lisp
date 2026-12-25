@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/domain/media #:make-media)
   (:import-from #:koya-server/web/lib/presenters #:media-url)
-  (:import-from #:koya-spec/server/main #:with-env))
+  (:import-from #:koya-spec/server/overrides #:with-env))
 (in-package #:koya-spec/server/web/lib/presenters)
 
 (deftest a-media-is-reached-at-its-url

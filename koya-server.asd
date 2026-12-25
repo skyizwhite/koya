@@ -16,6 +16,5 @@
   :pathname "src/server"
   :depends-on ("dbd-sqlite3"
                "clack-handler-woo"
-               "clack-handler-hunchentoot"
                "koya-server/main")
   :in-order-to ((test-op (test-op "koya-spec"))))
