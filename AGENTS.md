@@ -116,7 +116,7 @@ Using cl-mcp:
 
 - Start with `fs-set-project-root` on the working tree, then `load-system` with
   `koya-spec`, which is slow the first time. A worktree gets a session of its
-  own, opened in it after `qlot install`: a root moved there from another
+  own, opened in it after `just install`: a root moved there from another
   checkout still uses that one's `.env` and assets.
 - `run-tests` with a spec file's system, as `koya-spec/server/web/app`, reloads
   what that spec depends on and runs that file, its `:slow` tests included. It
@@ -133,12 +133,13 @@ Using cl-mcp:
 A change to the admin UI is looked at as it is made, with the server in cl-mcp
 and agent-browser on its pages:
 
-1. Give the server data of its own, since `.env`, read as koya loads, names the
-   development database: set `KOYA_DB_PATH`, `KOYA_MEDIA_DIR`, `KOYA_PORT`,
+1. Start from a process that has run no spec, as step 4 does the other way
+   round. Give the server data of its own, since `.env`, read as koya loads,
+   names the development database: set `KOYA_DB_PATH`, `KOYA_MEDIA_DIR`, `KOYA_PORT`,
    `KOYA_BASE_URL` and `KOYA_SECRET` with `(setf (uiop:getenv …) …)`, then
    evaluate `(koya-server:start)` and log in with that secret.
-2. Edit, run `just build` if a class is new, and evaluate
-   `(koya-server:reload)`. Routes added and removed are included, and the login
+2. Edit, run `just build` if a class is new or there is no `dist.css` yet, and
+   evaluate `(koya-server:reload)`. Routes added and removed are included, and the login
    is kept; an action that was deleted stays until the process ends.
 3. Once `/health` answers, reload the page in agent-browser, and take a
    screenshot, read an element or work a control.
