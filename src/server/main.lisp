@@ -34,12 +34,6 @@
            #:run-command))
 (in-package #:koya-server)
 
-(defun start-logging ()
-  (org.shirakumo.verbose:restart-global-controller)
-  (setf (org.shirakumo.verbose:ansi-colors
-         (find-place org.shirakumo.verbose:*global-controller* 'org.shirakumo.verbose:repl-faucet))
-        nil))
-
 (defun warn-about-settings ()
   (dolist (warning (setting-warnings))
     (log-warn :koya.server "~a" warning)))
@@ -48,15 +42,6 @@
   (load-timezones)
   (open-store db)
   (warn-about-settings))
-
-(defun renew-app ()
-  (install-routes)
-  (setf *app* nil)
-  (refresh-asset-version))
-
-(defun quit (code)
-  (org.shirakumo.verbose:flush)
-  (uiop:quit code))
 
 (defun serve ()
   (handler-case (check-settings)
@@ -80,6 +65,16 @@
       (serve)
       (run-operator-command arguments)))
 
+(defun start-logging ()
+  (org.shirakumo.verbose:restart-global-controller)
+  (setf (org.shirakumo.verbose:ansi-colors
+         (find-place org.shirakumo.verbose:*global-controller* 'org.shirakumo.verbose:repl-faucet))
+        nil))
+
+(defun quit (code)
+  (org.shirakumo.verbose:flush)
+  (uiop:quit code))
+
 (defun main ()
   (start-logging)
   (quit (run-command (uiop:command-line-arguments))))
@@ -102,6 +97,11 @@
   (add-woo-handler-nickname)
   (sb-ext:save-lisp-and-die path :executable t :toplevel #'main
                                  :save-runtime-options t))
+
+(defun renew-app ()
+  (install-routes)
+  (setf *app* nil)
+  (refresh-asset-version))
 
 (defun write-schema-snapshot ()
   (write-snapshot))
