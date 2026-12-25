@@ -7,6 +7,7 @@
   (:import-from #:koya-server/infra/timezones #:load-timezones)
   (:import-from #:koya-server/usecases/lib/timezone #:find-timezone)
   (:import-from #:koya-spec/server/logs #:logged)
+  (:import-from #:dexador)
   (:import-from #:usocket)
   (:export #:with-env))
 (in-package #:koya-spec/server/main)
@@ -64,6 +65,38 @@
         (ok (search "[WARN ] <KOYA.SERVER>: KOYA_SECRET is shorter than 32 characters: logging in is off until it is replaced" log))
         (ng (search "short-secret" log) "which is never logged")
         (ok (search "[INFO ] <KOYA.SERVER>: server stopped" log))))))
+
+(defun quietly (function)
+  (let ((result nil))
+    (logged (lambda ()
+              (let ((*standard-output* (make-broadcast-stream)))
+                (setf result (funcall function)))))
+    result))
+
+(deftest (the-server-answers-once-start-returns :marks (:slow))
+  (let ((port (free-port)))
+    (with-env (("KOYA_BASE_URL" (format nil "http://localhost:~a" port)) ("KOYA_PORT" (princ-to-string port)))
+      (flet ((status-at-once ()
+               (start :db ":memory:")
+               (unwind-protect
+                    (handler-case (nth-value 1 (dexador:get (format nil "http://127.0.0.1:~a/health" port)
+                                                            :keep-alive nil :proxy nil :connect-timeout nil))
+                      (usocket:connection-refused-error () :refused))
+                 (stop))))
+        (ok (equal (quietly (lambda () (loop :repeat 3 :collect (status-at-once)))) '(200 200 200))
+            "a request sent at once is answered, and so it is when the server is started again")))))
+
+(deftest a-port-already-taken-stops-the-server-before-it-starts
+  (let* ((taken (usocket:socket-listen "127.0.0.1" 0))
+         (port (usocket:get-local-port taken)))
+    (unwind-protect
+         (with-env (("KOYA_BASE_URL" "https://cms.example.com") ("KOYA_PORT" (princ-to-string port)))
+           (ok (eq (quietly (lambda ()
+                              (handler-case (progn (start :db ":memory:") (stop) :started)
+                                (usocket:address-in-use-error () :refused))))
+                   :refused)
+               "whoever starts it is told, not a thread of the server"))
+      (usocket:socket-close taken))))
 
 (deftest (the-executable-logs-its-version-as-it-starts :marks (:slow))
   (let ((root (fresh-directory "command-spec"))

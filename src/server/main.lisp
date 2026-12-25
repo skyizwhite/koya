@@ -2,6 +2,7 @@
   (:nicknames #:koya-server/main)
   (:use #:cl)
   (:import-from #:clack)
+  (:import-from #:dexador #:http-request-failed)
   (:import-from #:ironclad)
   (:import-from #:koya-server/infra/main
                 #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot #:newer-database
@@ -11,6 +12,7 @@
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
   (:import-from #:org.shirakumo.verbose)
   (:import-from #:piping #:find-place)
+  (:import-from #:usocket #:socket-listen #:socket-close #:connection-refused-error)
   (:import-from #:koya-server/log #:log-info #:log-warn #:log-error)
   (:import-from #:koya-server/version #:+version+)
   (:import-from #:koya-server/cli/commands #:run-operator-command #:backup #:restore #:disable-two-factor #:totp-code)
@@ -39,17 +41,36 @@
   (dolist (warning (setting-warnings))
     (log-warn :koya.server "~a" warning)))
 
+(defun check-port-free (address port)
+  (socket-close (socket-listen address port :reuse-address t)))
+
+(defun answers-p (address port)
+  (handler-case (progn (dexador:get (format nil "http://~a:~a/health" address port)
+                                    :keep-alive nil :proxy nil :connect-timeout nil)
+                       t)
+    (http-request-failed () t)
+    (connection-refused-error () nil)))
+
+(defun wait-until-it-answers (address port)
+  (unless (loop :repeat 200
+                :thereis (answers-p address port)
+                :do (sleep 1/20))
+    (stop)
+    (error "The server did not answer on ~a:~a." address port)))
+
 (defun start (&key (server :hunchentoot) (address "127.0.0.1") port (db (db-path)))
   (when *server*
     (restart-case (error "Server is already running.")
       (restart-server () :report "Restart the server" (stop))))
   (check-settings)
-  (load-timezones)
-  (open-store db)
-  (warn-about-settings)
-  (log-info :koya.server "koya ~a starting on ~a:~a" +version+ address (or port (server-port)))
-  (setf *server* (clack:clackup (app) :server server :address address :port (or port (server-port))
-                                      :debug (dev-mode)))
+  (let ((port (or port (server-port))))
+    (check-port-free address port)
+    (load-timezones)
+    (open-store db)
+    (warn-about-settings)
+    (log-info :koya.server "koya ~a starting on ~a:~a" +version+ address port)
+    (setf *server* (clack:clackup (app) :server server :address address :port port :debug (dev-mode)))
+    (wait-until-it-answers address port))
   *server*)
 
 (defun stop ()

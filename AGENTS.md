@@ -140,8 +140,8 @@ and agent-browser on its pages:
 2. Edit, run `just build` if a class is new or there is no `dist.css` yet, and
    evaluate `(koya-server:reload)`. Routes added and removed are included, and the login
    is kept; an action that was deleted stays until the process ends.
-3. Once `/health` answers, reload the page in agent-browser, and take a
-   screenshot, read an element or work a control.
+3. Reload the page in agent-browser, and take a screenshot, read an element or
+   work a control.
 4. Before running the spec, `(koya-server:stop)`, `pool-kill-worker`, and
    `load-system` with `koya-spec` again: the specs change the process's settings
    and database, so the server and they do not share one.
