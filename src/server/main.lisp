@@ -6,7 +6,8 @@
   (:import-from #:koya-server/infra/main
                 #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot #:newer-database
                 #:check-settings #:setting-error #:setting-error-problems
-                #:load-timezones #:setting-warnings #:dev-mode)
+                #:load-timezones #:setting-warnings #:dev-mode
+                #:check-port-free #:wait-for-answer)
   (:import-from #:koya-server/web/app #:app #:*app* #:install-routes)
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
   (:import-from #:org.shirakumo.verbose)
@@ -44,12 +45,16 @@
     (restart-case (error "Server is already running.")
       (restart-server () :report "Restart the server" (stop))))
   (check-settings)
-  (load-timezones)
-  (open-store db)
-  (warn-about-settings)
-  (log-info :koya.server "koya ~a starting on ~a:~a" +version+ address (or port (server-port)))
-  (setf *server* (clack:clackup (app) :server server :address address :port (or port (server-port))
-                                      :debug (dev-mode)))
+  (let ((port (or port (server-port))))
+    (check-port-free address port)
+    (load-timezones)
+    (open-store db)
+    (warn-about-settings)
+    (log-info :koya.server "koya ~a starting on ~a:~a" +version+ address port)
+    (setf *server* (clack:clackup (app) :server server :address address :port port :debug (dev-mode)))
+    (unless (wait-for-answer (format nil "http://~a:~a/health" address port))
+      (stop)
+      (error "The server did not answer on ~a:~a." address port)))
   *server*)
 
 (defun stop ()
