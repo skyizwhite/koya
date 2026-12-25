@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "cl-mcp": {
+      "type": "stdio",
+      "command": "qlot",
+      "args": [
+        "exec",
+        "ros",
+        "run",
+        "-s",
+        "cl-mcp",
+        "-e",
+        "(cl-mcp:run :transport :stdio)"
+      ],
+      "env": {
+        "MCP_WORKER_DYNAMIC_SPACE_SIZE": "2048MB",
+        "MCP_LOG_LEVEL": "warn"
+      }
+    }
+  }
+}

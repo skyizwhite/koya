@@ -94,6 +94,29 @@ markup written in the spec: it checks what `koya.js` does, not the markup the
 server draws. `spec/js/index.html` names the files that run, a new one included,
 and `just spec-js` fails unless every test in them has run.
 
+## The REPL is cl-mcp
+
+`.mcp.json` starts [cl-mcp](https://github.com/cl-ai-project/cl-mcp) with the
+libraries `qlfile.lock` pins, and gives an agent a Lisp process that stays
+loaded. It needs Roswell, and `just install` compiles it beforehand. An agent
+uses it to try code, to see an error with its backtrace and to run the spec of
+the file being worked on; `just spec` still decides whether a change passes.
+
+- Start with `fs-set-project-root` on the working tree, then `load-system` with
+  `koya-spec`, which takes about half a minute. A worktree needs its own
+  `qlot install` first.
+- `run-tests` with a spec file's system, as `koya-spec/server/web/app`, reloads
+  what was edited and runs that file, its `:slow` tests included.
+- An edit made in the same second as the last compilation is not seen. When a
+  result does not fit the source, save the file again and run it again.
+- `repl-eval` binds `*print-circle*` to true, which puts `#1=` into rendered
+  HTML. Bind it to `nil` around code that renders, and to run every quick test:
+  `(let ((*print-circle* nil)) (rove:run :koya-spec :style :dot :marks '(not :slow)))`.
+- `(koya-server:start)` runs the server in that process, and
+  `(koya-server:reload)` puts edits into it, routes added and removed included.
+  An action that was deleted stays until the process ends. `start` reads
+  `./.env`, so what is done there is done to the development database.
+
 ## Conventions
 
 - **Tooling is REPL functions, not commands.** `koya-server:start` / `stop` /
