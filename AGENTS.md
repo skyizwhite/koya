@@ -98,9 +98,8 @@ and `just spec-js` fails unless every test in them has run.
 
 `.mcp.json` starts [cl-mcp](https://github.com/cl-ai-project/cl-mcp) with the
 libraries `qlfile.lock` pins, and gives an agent a Lisp process that stays
-loaded. It needs Roswell, and `just install` compiles it beforehand. An agent
-uses it to try code, to see an error with its backtrace and to run the spec
-while working.
+loaded. `just install` compiles it beforehand. An agent uses it to try code, to
+see an error with its backtrace and to run the spec while working.
 
 The spec is run in two ways, each for its own purpose:
 
