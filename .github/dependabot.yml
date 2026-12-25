@@ -1,10 +1,11 @@
 version: 2
 updates:
-  # the Dockerfile's base images, pinned by tag and digest
+  # the Dockerfile's base images, pinned by tag and digest; asked daily, since
+  # a new build of Debian brings its security fixes
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: weekly
+      interval: daily
     # minor and patch updates come in one pull request; a major one in its own
     groups:
       minor-and-patch:
