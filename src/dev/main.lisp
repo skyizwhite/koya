@@ -5,7 +5,7 @@
   (:import-from #:koya-server
                 #:check-settings #:db-path #:server-port #:dev-mode #:prepare #:close-store
                 #:app #:renew-app #:log-info #:+version+)
-  (:import-from #:koya-dev/port #:check-port-free #:wait-for-answer)
+  (:import-from #:koya-dev/startup #:check-port-free #:wait-for-answer)
   (:export #:start
            #:stop
            #:reload))

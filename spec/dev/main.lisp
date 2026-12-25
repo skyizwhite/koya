@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/dev/main
   (:use #:cl #:rove)
   (:import-from #:koya-dev #:start #:stop #:reload)
-  (:import-from #:koya-dev/port #:*answer-seconds*)
+  (:import-from #:koya-dev/startup #:*answer-seconds*)
   (:import-from #:koya-server/infra/env #:setting-error)
   (:import-from #:koya-server/web/app #:*app*)
   (:import-from #:koya-spec/server/logs #:logged)

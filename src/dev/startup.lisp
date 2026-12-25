@@ -1,9 +1,9 @@
-(defpackage #:koya-dev/port
+(defpackage #:koya-dev/startup
   (:use #:cl)
   (:import-from #:dexador #:http-request-failed)
   (:import-from #:usocket #:socket-listen #:socket-close)
   (:export #:check-port-free #:wait-for-answer))
-(in-package #:koya-dev/port)
+(in-package #:koya-dev/startup)
 
 (defparameter *answer-seconds* 10)
 

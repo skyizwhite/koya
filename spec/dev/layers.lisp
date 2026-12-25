@@ -5,9 +5,9 @@
 
 (define-layers koya-dev
   (:layers (:main "main")
-           (:port "port"))
-  (:allow (:main :port))
-  (:libraries ("koya-server" :main) ("clack" :main) ("dexador" :port) ("usocket" :port))
+           (:startup "startup"))
+  (:allow (:main :startup))
+  (:libraries ("koya-server" :main) ("clack" :main) ("dexador" :startup) ("usocket" :startup))
   (:forbid "koya-server/log" "koya-server/version" "koya-server/domain" "koya-server/usecases"
            "koya-server/infra" "koya-server/web" "koya-server/cli" "koya-server/main" "koya-core" "koya-sdk"))
 
