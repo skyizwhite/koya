@@ -61,7 +61,7 @@
   (override "KOYA_BASE_URL" (format nil "http://127.0.0.1:~a" *port*))
   (override '*webhook-async* nil)
   (override '*webhook-sender* (lambda (url payload headers) (declare (ignore url payload headers))))
-  (override '*app* nil)
+  (setf *app* nil)
   (dolist (name '(koya-sdk/client:*base-url* koya-sdk/client:*management-key* koya-sdk/client:*delivery-key*
                   koya-sdk/client:*space*))
     (override name nil))
@@ -76,6 +76,7 @@
 (teardown
   (stop)
   (clear-schema)
+  (setf *app* nil)
   (restore-overrides))
 
 (deftest deploy-plan-pull

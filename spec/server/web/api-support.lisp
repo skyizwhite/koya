@@ -65,7 +65,7 @@
   (override "KOYA_SECRET" *secret*)
   (override "KOYA_BASE_URL" "http://localhost:3000")
   (override "KOYA_MEDIA_DIR" (namestring (media-root)))
-  (override '*app* nil)
+  (setf *app* nil)
   (connect-db ":memory:")
   (migrate)
   (create-space "website")
@@ -80,6 +80,7 @@
 
 (defun teardown-api ()
   (disconnect-db)
+  (setf *app* nil)
   (restore-overrides))
 
 (defun reset-api ()

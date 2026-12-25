@@ -61,7 +61,9 @@ written to pass it, and `docs/` follows what it says; nothing in the spec reads
 
 `spec/` mirrors `src/`: `core/`, `sdk/` and `server/`. Anything touching the
 database uses an in-memory one, and the admin UI and both APIs are driven through
-the app rather than by calling handlers.
+the app rather than by calling handlers. A setting changed for a whole file is
+changed with `override`, and the file's `teardown` puts it back with
+`restore-overrides`.
 
 A check is added or kept only when it checks something no other check does.
 Before a check is added or changed, it is weighed against the following, and a
@@ -143,9 +145,7 @@ and agent-browser on its pages:
    work a control.
 4. Before running the spec, `(koya-server:stop)`: the specs take the process's
    database and settings while they run. They put the settings back, so
-   `(koya-server:start)` afterwards starts the same server again. A spec that
-   changes a setting for its whole file does so with `override`, and its
-   `teardown` calls `restore-overrides`.
+   `(koya-server:start)` afterwards starts the same server again.
 
 ## Conventions
 

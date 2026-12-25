@@ -9,7 +9,7 @@
   (:import-from #:koya-server/usecases/lib/timezone #:find-timezone)
   (:import-from #:koya-server/web/app #:*app*)
   (:import-from #:koya-spec/server/logs #:logged)
-  (:import-from #:koya-spec/server/overrides #:setting #:override #:restore-overrides)
+  (:import-from #:koya-spec/server/overrides #:setting)
   (:import-from #:dexador)
   (:import-from #:usocket)
   (:export #:with-env))
@@ -22,9 +22,9 @@
        (unwind-protect (progn ,@body)
          (loop :for (name . value) :in ,saved :do (setf (setting name) value))))))
 
-(setup (override '*app* nil))
+(setup (setf *app* nil))
 
-(teardown (restore-overrides))
+(teardown (setf *app* nil))
 
 (defun refusal ()
   (handler-case (progn (start :db ":memory:") (stop) nil)

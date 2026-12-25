@@ -133,7 +133,7 @@
   (override "KOYA_DB_PATH" (namestring (merge-pathnames "koya.db" (media-root))))
   (override '*webhook-async* nil)
   (override '*webhook-sender* (lambda (url payload headers) (declare (ignore url payload headers))))
-  (override '*app* nil)
+  (setf *app* nil)
   (connect-db ":memory:")
   (migrate)
   (create-space "website")
@@ -143,6 +143,7 @@
 
 (defun teardown-pages ()
   (disconnect-db)
+  (setf *app* nil)
   (restore-overrides))
 
 (defun post-login (&rest args &key form headers)

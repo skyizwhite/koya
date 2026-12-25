@@ -15,6 +15,7 @@
 
 (defparameter *secret* "auth-spec-secret-long-enough-to-log-in")
 (defparameter *totp-secret* (generate-totp-secret))
+
 (setup
   (override "KOYA_SECRET" *secret*)
   (connect-db ":memory:")
