@@ -3,9 +3,8 @@
   (:import-from #:koya-server/usecases/ports/deploys #:list-deploys)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-spec/server/web/pages/support
-                #:replaced-url #:count-matches #:post-login #:*secret* #:*cookie* #:request #:call-action #:setup-pages #:log-in)
+                #:replaced-url #:count-matches #:post-login #:*secret* #:*cookie* #:request #:call-action #:setup-pages #:teardown-pages #:log-in)
   (:import-from #:koya-server/web/pages/s/<space>/deploys #:browse-deploys)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/spaces #:delete-space)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/keys #:create-management-key)
@@ -22,7 +21,7 @@
          (start (search "<summary" body :from-end t :end2 at)))
     (subseq body start (search "</summary>" body :start2 start))))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest deploys-page
   (setf *cookie* nil)

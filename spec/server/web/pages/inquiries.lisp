@@ -1,9 +1,8 @@
 (defpackage #:koya-spec/server/web/pages/inquiries
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:request #:call-action #:setup-pages #:log-in #:moved-to #:replaced-url #:location #:list-columns)
+                #:request #:call-action #:setup-pages #:teardown-pages #:log-in #:moved-to #:replaced-url #:location #:list-columns)
   (:import-from #:koya-spec/server/schema #:with-schema)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-core/schema #:make-schema #:make-model #:make-field)
   (:import-from #:koya-server/usecases/schema #:find-model)
   (:import-from #:koya-server/usecases/inquiries #:submit #:change-inquiry)
@@ -16,7 +15,7 @@
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (defun inbox ()
   (make-schema :models (list (make-model "contact" :inquiry

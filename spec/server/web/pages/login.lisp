@@ -2,10 +2,10 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
                 #:post-login #:moved-to #:*secret* #:*cookie* #:*set-cookie* #:request
-                #:request-url #:location #:call-action #:setup-pages #:log-in #:submitting)
+                #:request-url #:location #:call-action #:setup-pages #:teardown-pages #:log-in #:submitting)
   (:import-from #:koya-server/web/ui/layout #:logout)
   (:import-from #:koya-server/web/pages/s/<space>/keys #:create-key)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db #:fetch-one #:col)
+  (:import-from #:koya-server/infra/db/connection #:fetch-one #:col)
   (:import-from #:koya-server/usecases/keys #:list-delivery-keys)
   (:import-from #:koya-server/usecases/settings #:enable-totp #:disable-totp)
   (:import-from #:koya-server/usecases/lib/totp #:totp #:unix-now)
@@ -16,7 +16,7 @@
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest the-session-cookie-is-secure-over-https
   (testing "over http it is not, so an instance in development still logs in"

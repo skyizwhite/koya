@@ -61,7 +61,9 @@ written to pass it, and `docs/` follows what it says; nothing in the spec reads
 
 `spec/` mirrors `src/`: `core/`, `sdk/` and `server/`. Anything touching the
 database uses an in-memory one, and the admin UI and both APIs are driven through
-the app rather than by calling handlers.
+the app rather than by calling handlers. A setting changed for a whole file is
+changed with `override`, and the file's `teardown` puts it back with
+`restore-overrides`.
 
 A check is added or kept only when it checks something no other check does.
 Before a check is added or changed, it is weighed against the following, and a
@@ -132,9 +134,8 @@ Using cl-mcp:
 A change to the admin UI is looked at as it is made, with the server in cl-mcp
 and agent-browser on its pages:
 
-1. Start from a process that has run no spec, as step 4 does the other way
-   round. Give the server data of its own, since `.env`, read as koya loads,
-   names the development database: set `KOYA_DB_PATH`, `KOYA_MEDIA_DIR`, `KOYA_PORT`,
+1. Give the server data of its own, since `.env`, read as koya loads, names the
+   development database: set `KOYA_DB_PATH`, `KOYA_MEDIA_DIR`, `KOYA_PORT`,
    `KOYA_BASE_URL` and `KOYA_SECRET` with `(setf (uiop:getenv …) …)`, then
    evaluate `(koya-server:start)` and log in with that secret.
 2. Edit, run `just build` if a class is new or there is no `dist.css` yet, and
@@ -142,9 +143,9 @@ and agent-browser on its pages:
    is kept; an action that was deleted stays until the process ends.
 3. Reload the page in agent-browser, and take a screenshot, read an element or
    work a control.
-4. Before running the spec, `(koya-server:stop)`, `pool-kill-worker`, and
-   `load-system` with `koya-spec` again: the specs change the process's settings
-   and database, so the server and they do not share one.
+4. Before running the spec, `(koya-server:stop)`: the specs take the process's
+   database and settings while they run. They put the settings back, so
+   `(koya-server:start)` afterwards starts the same server again.
 
 ## Conventions
 

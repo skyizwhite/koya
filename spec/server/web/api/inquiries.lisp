@@ -2,8 +2,8 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/schema #:turn-on-two-factor)
   (:import-from #:koya-spec/server/web/api-support
-                #:*api-key* #:test-schema #:request #:setup-api #:reset-api)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
+                #:*api-key* #:test-schema #:request #:setup-api #:teardown-api #:reset-api)
+  (:import-from #:koya-server/infra/db/connection #:exec)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-server/usecases/keys #:create-inquiry-key)
   (:import-from #:koya-server/usecases/ports/inquiries #:model-inquiries)
@@ -24,7 +24,7 @@
                                                                  :statuses '("New"))))))
   (setf *inquiry-key* (create-inquiry-key "website" :label "form")))
 
-(teardown (disconnect-db))
+(teardown (teardown-api))
 
 (defhook :before (reset-api) (exec "DELETE FROM inquiries"))
 

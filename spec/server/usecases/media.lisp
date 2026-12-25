@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/usecases/media
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/overrides #:override #:restore-overrides)
   (:import-from #:koya-spec/server/places #:fresh-directory)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-spec/server/schema #:with-schema)
@@ -74,7 +75,7 @@
             (format nil "multipart/form-data; boundary=~a" boundary))))
 
 (setup
-  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring (media-root)))
+  (override "KOYA_MEDIA_DIR" (namestring (media-root)))
   (connect-db ":memory:")
   (migrate)
   (create-space "website")
@@ -84,7 +85,8 @@
                                                                          (make-field :body :richtext)))))))
 
 (teardown
-  (disconnect-db))
+  (disconnect-db)
+  (restore-overrides))
 
 (deftest sniffing
   (multiple-value-bind (mime w h) (sniff-image (bytes #x47 #x49 #x46 #x38 #x39 #x61 #x10 #x00 #x08 #x00 0))

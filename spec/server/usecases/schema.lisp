@@ -1,5 +1,6 @@
 (defpackage #:koya-spec/server/usecases/schema
   (:use #:cl #:rove)
+  (:import-from #:koya-spec/server/overrides #:override #:restore-overrides)
   (:import-from #:koya-spec/server/schema #:turn-on-two-factor)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
@@ -22,15 +23,16 @@
 (in-package #:koya-spec/server/usecases/schema)
 
 (setup
-  (setf (uiop:getenv "KOYA_MEDIA_DIR") (namestring (media-root)))
-  (setf *webhook-async* nil)
-  (setf *webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))
+  (override "KOYA_MEDIA_DIR" (namestring (media-root)))
+  (override '*webhook-async* nil)
+  (override '*webhook-sender* (lambda (&rest args) (declare (ignore args)) (values 200 "" nil)))
   (connect-db ":memory:")
   (migrate)
   (turn-on-two-factor))
 
 (teardown
-  (disconnect-db))
+  (disconnect-db)
+  (restore-overrides))
 
 (defun models (&rest names)
   (make-schema :models (mapcar (lambda (name) (make-model name :list (list (make-field "title" :text)))) names)))

@@ -1,18 +1,17 @@
 (defpackage #:koya-spec/server/web/lib/auth
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:*cookie* #:request #:request-url #:location #:setup-pages #:log-in
+                #:*cookie* #:request #:request-url #:location #:setup-pages #:teardown-pages #:log-in
                 #:call-action)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/keys #:create-management-key)
   (:import-from #:koya-server/web/app #:*page-app* #:*app* #:build-app)
-  (:import-from #:ningle #:route)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db))
+  (:import-from #:ningle #:route))
 (in-package #:koya-spec/server/web/lib/auth)
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (defparameter +probe-path+ "/probe-page-the-guard-covers")
 

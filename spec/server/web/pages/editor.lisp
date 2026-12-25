@@ -5,13 +5,13 @@
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-server/web/pages/s/<space>/m/<model>/<id>/history #:browse-history #:delete-history)
   (:import-from #:koya-spec/server/web/pages/support
-                #:replaced-url #:bound #:searching #:revealing #:call-action #:edit #:moved-to #:blog-model #:request #:setup-pages
+                #:replaced-url #:bound #:searching #:revealing #:call-action #:edit #:moved-to #:blog-model #:request #:setup-pages #:teardown-pages
                 #:log-in #:asked-first #:acting #:escaped #:count-matches)
   (:import-from #:koya-server/web/ui/content/editor #:edit-content #:repeater-row)
   (:import-from #:koya-server/web/ui/content/field-input #:reference-cards #:media-entries)
   (:import-from #:koya-server/web/ui/content/reference-picker
                 #:reference-picker #:reference-picker-search #:reference-picker-more)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
+  (:import-from #:koya-server/infra/db/connection #:exec)
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-contents #:list-revisions #:count-revisions #:count-contents
                 #:update-content #:delete-content)
@@ -37,7 +37,7 @@
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest editor-flow
   (exec "DELETE FROM contents")

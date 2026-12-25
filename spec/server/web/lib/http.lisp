@@ -1,19 +1,18 @@
 (defpackage #:koya-spec/server/web/lib/http
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/api-support
-                #:*secret* #:*management-key* #:*api-key* #:request #:admin #:delivery #:setup-api
+                #:*secret* #:*management-key* #:*api-key* #:request #:admin #:delivery #:setup-api #:teardown-api
                 #:reset-api)
   (:import-from #:koya-spec/server/web/requests #:send)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/keys #:create-management-key)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/web/lib/http #:origin-allowed-p #:param #:integer-param #:integer-text)
   (:import-from #:koya-core/json #:jobject #:jget #:jkeys))
 (in-package #:koya-spec/server/web/lib/http)
 
 (setup (setup-api))
 
-(teardown (disconnect-db))
+(teardown (teardown-api))
 
 (defhook :before (reset-api))
 

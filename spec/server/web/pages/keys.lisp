@@ -2,17 +2,16 @@
   (:use #:cl #:rove)
   (:import-from #:koya-server/domain/key #:key-id)
   (:import-from #:koya-spec/server/web/pages/support
-                #:submitting #:request #:call-action #:setup-pages #:log-in #:count-ids)
+                #:submitting #:request #:call-action #:setup-pages #:teardown-pages #:log-in #:count-ids)
   (:import-from #:koya-server/web/pages/s/<space>/keys #:create-key #:delete-key #:rotate-secret)
   (:import-from #:koya-server/usecases/keys #:list-delivery-keys #:list-management-keys #:list-inquiry-keys
                 #:create-delivery-key #:create-management-key #:create-inquiry-key)
-  (:import-from #:koya-server/usecases/ports/spaces #:space-webhook-secret)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db))
+  (:import-from #:koya-server/usecases/ports/spaces #:space-webhook-secret))
 (in-package #:koya-spec/server/web/pages/keys)
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest keys-page
   (multiple-value-bind (status body) (request :get "/s/website/keys")

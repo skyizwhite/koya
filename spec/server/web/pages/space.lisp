@@ -1,8 +1,7 @@
 (defpackage #:koya-spec/server/web/pages/space
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:request #:call-action #:setup-pages #:log-in #:moved-to #:asked-first #:blog-model)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
+                #:request #:call-action #:setup-pages #:teardown-pages #:log-in #:moved-to #:asked-first #:blog-model)
   (:import-from #:koya-server/web/pages/index #:copy-space)
   (:import-from #:koya-server/web/pages/s/<space>/index #:sync)
   (:import-from #:koya-server/usecases/spaces #:remove-space)
@@ -16,7 +15,7 @@
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (defun duplicate (name &rest more)
   (call-action :post (copy-space)

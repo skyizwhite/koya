@@ -2,10 +2,9 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
                 #:submitting #:bound #:replaced-url #:searching #:revealing #:escaped #:count-matches #:post-login #:edit #:*secret* #:*cookie* #:blog-model #:request
-                #:call-action #:setup-pages #:log-in)
+                #:call-action #:setup-pages #:teardown-pages #:log-in)
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
   (:import-from #:koya-server/usecases/ports/contents #:list-contents)
   (:import-from #:koya-server/domain/content #:content-id)
   (:import-from #:koya-server/usecases/ports/media #:list-media #:count-media #:find-media)
@@ -26,7 +25,7 @@
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest media-library
   (multiple-value-bind (status body) (request :get "/s/website/media")

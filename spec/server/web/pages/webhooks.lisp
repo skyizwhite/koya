@@ -2,9 +2,9 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-spec/server/web/pages/support
-                #:replaced-url #:searching #:blog-model #:request #:call-action #:setup-pages #:log-in)
+                #:replaced-url #:searching #:blog-model #:request #:call-action #:setup-pages #:teardown-pages #:log-in)
   (:import-from #:koya-server/web/pages/s/<space>/webhooks #:browse-deliveries)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec)
+  (:import-from #:koya-server/infra/db/connection #:exec)
   (:import-from #:koya-server/usecases/ports/webhooks #:record-delivery)
   (:import-from #:koya-server/domain/content #:content-id)
   (:import-from #:koya-core/schema #:make-webhook)
@@ -13,7 +13,7 @@
 
 (setup (setup-pages) (log-in))
 
-(teardown (disconnect-db))
+(teardown (teardown-pages))
 
 (deftest webhook-log-page
   (let ((hooked (make-schema :webhooks (list (make-webhook "revalidate" "https://site.test/api/revalidate")

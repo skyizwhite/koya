@@ -1,13 +1,12 @@
 (defpackage #:koya-spec/server/web/admin-api/keys
   (:use #:cl #:rove)
-  (:import-from #:koya-spec/server/web/api-support #:admin #:delivery #:setup-api #:reset-api)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db)
+  (:import-from #:koya-spec/server/web/api-support #:admin #:delivery #:setup-api #:teardown-api #:reset-api)
   (:import-from #:koya-core/json #:jobject #:jget #:json-null))
 (in-package #:koya-spec/server/web/admin-api/keys)
 
 (setup (setup-api))
 
-(teardown (disconnect-db))
+(teardown (teardown-api))
 
 (defhook :before (reset-api))
 

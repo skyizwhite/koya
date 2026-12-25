@@ -4,8 +4,8 @@
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-spec/server/schema #:with-schema)
   (:import-from #:koya-spec/server/web/api-support
-                #:*webhooks* #:test-schema #:admin #:webhook-events #:setup-api #:reset-api)
-  (:import-from #:koya-server/infra/db/connection #:disconnect-db #:exec #:in-transaction-p)
+                #:*webhooks* #:test-schema #:admin #:webhook-events #:setup-api #:teardown-api #:reset-api)
+  (:import-from #:koya-server/infra/db/connection #:exec #:in-transaction-p)
   (:import-from #:koya-server/infra/db/webhook-deliveries #:+max-response-chars+)
   (:import-from #:koya-server/usecases/ports/contents #:count-revisions)
   (:import-from #:koya-server/usecases/ports/webhooks #:list-deliveries #:count-deliveries
@@ -29,7 +29,7 @@
 
 (setup (setup-api))
 
-(teardown (disconnect-db))
+(teardown (teardown-api))
 
 (defhook :before (reset-api))
 
