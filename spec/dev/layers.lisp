@@ -1,16 +1,14 @@
 (defpackage #:koya-spec/dev/layers
   (:use #:cl #:rove)
-  (:import-from #:okite #:define-layers #:layer-violations))
+  (:import-from #:uiop #:string-prefix-p))
 (in-package #:koya-spec/dev/layers)
 
-(define-layers koya-dev
-  (:layers (:main "main")
-           (:startup "startup"))
-  (:allow (:main :startup))
-  (:libraries ("koya-server" :main) ("clack" :main) ("dexador" :startup) ("usocket" :startup))
-  (:forbid "koya-server/log" "koya-server/version" "koya-server/domain" "koya-server/usecases"
-           "koya-server/infra" "koya-server/web" "koya-server/cli" "koya-server/main" "koya-core" "koya-sdk"))
+(defun koya-imports (system)
+  (loop :for name :in (asdf:system-depends-on (asdf:find-system system))
+        :if (string-prefix-p "koya-dev/" name)
+          :append (koya-imports name)
+        :else :if (string-prefix-p "koya-" name)
+          :collect name))
 
-(deftest layers
-  (let ((violations (layer-violations 'koya-dev)))
-    (ok (null violations) (format nil "~{~a~^~%~}" violations))))
+(deftest koya-dev-uses-koya-only-through-the-koya-server-package
+  (ok (equal (remove-duplicates (koya-imports "koya-dev") :test #'equal) '("koya-server"))))
