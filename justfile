@@ -21,8 +21,8 @@ install: install-spec-js
     echo "{{ tw_sha256 }}  {{ tw_bin }}" | sha256sum -c -
     chmod +x {{ tw_bin }}
     qlot install
-    qlot exec ros run -s cl-mcp -s cl-mcp/worker -q
     git config core.hooksPath .githooks
+    qlot exec ros run -s cl-mcp -s cl-mcp/worker -q
 
 # Download Mocha and Chai, which spec-js runs on
 install-spec-js:
