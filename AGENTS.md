@@ -48,11 +48,30 @@ README.md is written for the people who use koya from a TypeScript site: it
 sells koya as a headless CMS, not as Lisp, and does not put Lisp forward or
 explain how to use koya from it.
 
-## The spec comes first
+## How a change is made
 
-```sh
-just spec
-```
+A change to Lisp code goes through cl-mcp, the Lisp process an agent has, from
+the first failing spec to the last. The sections after this one say more of each
+step.
+
+1. **Start cl-mcp**: `fs-set-project-root` on the working tree, then
+   `load-system` with `koya-spec`.
+2. **Write the spec first**, and see it fail: `run-tests` on that spec file's
+   system.
+3. **Change the code** until the same `run-tests` passes. Lisp is edited by form,
+   with `lisp-patch-form` for a part of one and `lisp-edit-form` for a whole one:
+   neither writes a form whose parentheses do not balance, as an edit of the text
+   can. Code is tried with `repl-eval` before it is written.
+4. **Look at the admin UI** when the change shows there, with the server in
+   cl-mcp and agent-browser.
+5. **Bring `docs/` and `adr/` up to date** with what the spec now says and what
+   was decided.
+6. **Run `just spec`**, and `just spec slow` when the change calls for it. They
+   decide whether the change passes; cl-mcp does not. The hook `just install`
+   sets up runs `just spec` and `just spec-js` again at each commit.
+7. **Have it reviewed**, as [Reviews](#reviews) says.
+
+## The spec comes first
 
 The spec is the tests in `spec/` (`koya-spec`), run with `just spec`, and a
 change to what the code does starts as a spec that fails. The implementation is
@@ -85,8 +104,14 @@ A test that takes a quarter of a second or more, for instance because it waits
 out a time, starts the server or reads the whole source, is marked `:slow`, as
 in `(deftest (name :marks (:slow)) …)`. `just spec` leaves such tests out and
 ends within ten seconds. Only when a change alters a test marked `:slow`, or the
-code such a test covers, is the spec also run with `just spec all`, which runs
-every test, as CI does.
+code such a test covers, is `just spec slow` run too, which runs only those and
+takes about half a minute. `just spec all` runs every test in one process, as CI
+does.
+
+Two of these started together after an edit both compile the same files, and one
+can fail to load. Once one has run, nothing is left to compile, and they can run
+side by side. cl-mcp compiles to a place of its own and does not collide with
+them.
 
 `assets/js/koya.js` has its spec in `spec/js/`, run with `just spec-js`: Mocha
 and Chai in the browser of agent-browser, which is to be set up beforehand, with
@@ -115,16 +140,19 @@ The spec is run in two ways, each for its own purpose:
 
 Using cl-mcp:
 
-- Start with `fs-set-project-root` on the working tree, then `load-system` with
-  `koya-spec`, which is slow the first time. A worktree gets a session of its
-  own, opened in it after `just install`: a root moved there from another
-  checkout still uses that one's `.env` and assets.
+- The first `load-system` of `koya-spec` takes about half a minute. A worktree
+  gets a session of its own, opened in it after `just install`: a root moved
+  there from another checkout still uses that one's `.env` and assets.
 - `run-tests` with a spec file's system, as `koya-spec/server/web/app`, reloads
   what that spec depends on and runs that file, its `:slow` tests included. It
   cannot leave them out, so it is not used on the whole of `koya-spec`.
 - A file under `web/pages`, `web/api` or `web/admin-api` is loaded by its route:
   after editing one, evaluate `(koya-server/web/app:install-routes)` before
   `run-tests`, which may otherwise run the old code.
+- After a package or an exported symbol is moved, renamed or deleted, the process
+  still has the old one, and `run-tests` can fail to load with a name conflict.
+  `pool-kill-worker` gives a new process, to be loaded again as at the start; a
+  server running in the old one ends with it.
 - An edit made in the same second as the last compilation is not seen. When a
   result does not fit the source, save the file again and run it again.
 - `repl-eval` binds `*print-circle*` to true, which puts `#1=` into rendered

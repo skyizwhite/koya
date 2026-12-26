@@ -46,9 +46,9 @@ build:
 # lint:
 #     @mallet src spec
 
-# Run the spec without the slow tests, or every test with `just spec all`
+# Run the spec without the slow tests, only those with `just spec slow`, or every test with `just spec all`
 spec scope="":
-    @{{ if scope =~ '^(all)?$' { "" } else { error("spec takes nothing or all") } }}sbcl --dynamic-space-size 2048 --noinform --non-interactive --load .qlot/setup.lisp --eval '(handler-bind ((warning (function muffle-warning))) (ql:quickload :koya-spec :silent t))' --eval '(uiop:quit (if (rove:run :koya-spec :style :dot{{ if scope == "all" { "" } else { " :marks (quote (not :slow))" } }}) 0 1))'
+    @{{ if scope =~ '^(slow|all)?$' { "" } else { error("spec takes nothing, slow or all") } }}sbcl --dynamic-space-size 2048 --noinform --non-interactive --load .qlot/setup.lisp --eval '(handler-bind ((warning (function muffle-warning))) (ql:quickload :koya-spec :silent t))' --eval '(uiop:quit (if (rove:run :koya-spec :style :dot{{ if scope == "all" { "" } else if scope == "slow" { " :marks :slow" } else { " :marks (quote (not :slow))" } }}) 0 1))'
 
 # Run the spec of koya.js; set up agent-browser beforehand
 spec-js:
