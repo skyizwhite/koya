@@ -132,6 +132,7 @@
            (url (format nil "/s/website/m/contact/~a" id)))
       (multiple-value-bind (status body) (request :get url)
         (ok (= status 200))
+        (ok (search "<a href=\"/s/website/m/contact\" aria-current=\"true\"" body) "the navigation marks its model")
         (ok (search "a@example.com" body) "what was sent is shown")
         (ng (search "name=\"f-email\"" body) "but not given an input")
         (ok (search "name=\"f-priority\"" body) "an internal field is")

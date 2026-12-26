@@ -175,6 +175,58 @@ dialog.koya-dialog[open] {
   @apply flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm hover:bg-base;
 }
 
+/* A space's navigation: a column beside the page where there is room for it, and
+   elsewhere a popover that slides in from the left. One left open as the screen
+   widens stays a popover until it is closed. */
+.space-nav {
+  @apply overflow-y-auto overscroll-contain text-sm text-fg;
+}
+.space-nav:popover-open {
+  @apply fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 border-r border-line bg-panel p-4;
+  box-shadow: 0 0 0 200vmax rgb(31 29 26 / 0.4);
+  transition: transform 150ms ease-out;
+}
+@starting-style {
+  .space-nav:popover-open {
+    transform: translateX(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .space-nav:popover-open {
+    transition: none;
+  }
+}
+/* The page behind it does not scroll, and a click there only closes it. */
+html:has(.space-nav:popover-open) {
+  overflow: hidden;
+}
+body:has(.space-nav:popover-open) {
+  pointer-events: none;
+}
+.space-nav:popover-open {
+  pointer-events: auto;
+}
+.space-nav-open {
+  @apply min-w-0;
+}
+.space-nav:not(:popover-open) .space-nav-close {
+  display: none;
+}
+@media (width >= 64rem) {
+  .space-nav-open {
+    display: none;
+  }
+  .space-nav:not(:popover-open) {
+    @apply sticky top-0 m-0 block max-h-dvh w-56 shrink-0 self-start border-0 bg-transparent py-8 pr-3 pl-4;
+  }
+}
+.space-nav-item {
+  @apply flex items-center gap-2 rounded-md px-3 py-1.5 text-muted hover:bg-line/50 hover:text-fg;
+}
+.space-nav-item[aria-current] {
+  @apply bg-accent/10 font-medium text-accent;
+}
+
 /* A toast (~toast) comes up, stays a while and goes by itself, and waits while
    the pointer is on it. It stays in the page, invisible, until the next one takes
    its place. */

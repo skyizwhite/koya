@@ -25,5 +25,5 @@ could only make the object once, so a second create had to be refused.
 ## Consequences
 
 - An id is never half of the way to an object.
-- Its id still names it in webhooks, revisions and the history page, where it is
+- Its id still names it in webhooks, revisions and the history, where it is
   what a stored record carries.

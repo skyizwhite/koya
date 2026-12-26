@@ -154,7 +154,7 @@
                " or later"))))))
 
 (defcomp ~settings-page (&key pending)
-  (hsx (~layout :crumbs (list (cons "Settings" nil))
+  (hsx (~layout
          (h1 :class "mb-6 text-2xl font-bold" "Settings")
          (div :class "space-y-6"
            (~info)

@@ -9,13 +9,16 @@
            #:model-url
            #:content-url
            #:editor-url
-           #:history-url
+           #:media-page-url
+           #:keys-url
            #:deploys-url
            #:webhook-log-url
            #:expand-url-template))
 (in-package #:koya-server/web/lib/urls)
 
 (defun space-url (space) (format nil "/s/~a" space))
+(defun media-page-url (space) (format nil "/s/~a/media" space))
+(defun keys-url (space) (format nil "/s/~a/keys" space))
 (defun model-url (space model) (format nil "/s/~a/m/~a" space model))
 (defun content-url (space model id) (format nil "/s/~a/m/~a/~a" space model id))
 
@@ -23,11 +26,6 @@
   (if (eq (model-kind model) :object)
       (model-url space (model-name model))
       (content-url space (model-name model) id)))
-
-(defun history-url (space model id &key published-only page)
-  (render-uri (make-uri :path (format nil "~a/history" (content-url space model id))
-                        :query (append (when published-only '(("view" . "published")))
-                                       (when (and page (> page 1)) `(("page" . ,page)))))))
 
 (defun deploys-url (space &key page)
   (render-uri (make-uri :path (format nil "~a/deploys" (space-url space))

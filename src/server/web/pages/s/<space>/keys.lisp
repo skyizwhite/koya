@@ -98,7 +98,7 @@
 
 (defcomp ~keys-page (&key space)
   (hsx
-   (~layout :space space :crumbs (list (cons "Keys" nil))
+   (~layout :space space :here :keys
      (h1 :class "mb-8 text-2xl font-bold" "Keys")
      (~key-section :space space :kind "delivery")
      (div :class "mt-12"

@@ -16,7 +16,7 @@
   (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-message)
   (:import-from #:koya-server/web/lib/paging #:page-number #:last-page #:page-offset)
   (:import-from #:koya-server/web/lib/display #:short-time)
-  (:import-from #:koya-server/web/lib/urls #:space-url)
+  (:import-from #:koya-server/web/lib/urls #:media-page-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~referrers #:~search-form)
@@ -29,8 +29,6 @@
 (in-package #:koya-server/web/pages/s/<space>/media)
 
 (defparameter +library-size+ 24)
-
-(defun media-page-url (space) (format nil "~a/media" (space-url space)))
 
 (defun library-url (space &key search (page 1))
   (render-uri (make-uri :path (media-page-url space)
@@ -95,7 +93,7 @@
                   (div :hidden t :n-bind-hidden "!count()" :class "flex flex-wrap items-center gap-2 text-sm"
                     (span :class "mr-1 text-muted" :n-bind-textcontent "`${count()} selected`" "0 selected")
                     (button :type "submit" :class "btn btn-danger" :n-bind-disabled "$fetching" (~icon :name :delete) "Delete"))))
-              (ul :class "grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6"
+              (ul :class "grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-6"
                 (loop :for media :in items :collect
                   (hsx (~media-card :space space :media media :search search :page page
                                     :references (gethash (media-id media) references 0))))))))
@@ -227,7 +225,7 @@
   (let ((space (let ((name (path-param params :space))) (and (find-space name) name))))
     (cond ((null space) (hsx (~missing :what "Space")))
           (t (set-title (format nil "Media · ~a · koya" space))
-             (hsx (~layout :space space :crumbs (list (cons "Media" nil))
+             (hsx (~layout :space space :here :media
                     (~library-header :space space :search (param params "q"))
                     (~upload-form :space space :class "mb-8" :redraw (browse-media :space space)
                                   :search "media-search-form" :hint "PNG, JPEG, GIF or WebP, several at once.")

@@ -191,7 +191,7 @@
     (multiple-value-bind (inquiries total pages) (fetch-page space model state)
       (if (> (getf state :page) pages)
           (redirect-to (list-url space model-name state :page pages) 302)
-          (hsx (~layout :space space :crumbs (list (cons model-name nil))
+          (hsx (~layout :space space :here model-name
                  (h1 :class "mb-6 text-2xl font-bold" model-name
                    (~inquiry-count :space space :model model :state state :total total))
                  (~filters :space space :model model :state state)

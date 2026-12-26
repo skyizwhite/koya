@@ -1,33 +1,27 @@
-(defpackage #:koya-server/web/pages/s/<space>/m/<model>/<id>/history
+(defpackage #:koya-server/web/ui/content/history
   (:use #:cl #:hsx)
   (:import-from #:quri #:make-uri #:render-uri)
   (:import-from #:ningle-actions #:defaction)
   (:import-from #:koya-core/schema
-                #:model-kind #:model-name #:model-field #:model-history-p #:field-type #:field-value)
+                #:model-name #:model-field #:model-history-p #:field-type #:field-value)
   (:import-from #:koya-core/validate #:blank-value-p)
   (:import-from #:koya-server/usecases/revisions #:list-revisions #:count-revisions #:clear-history)
   (:import-from #:koya-server/usecases/held #:held-names #:held-entry)
-  (:import-from #:koya-server/usecases/contents #:find-content)
   (:import-from #:koya-server/web/lib/target #:target-model #:target-content)
-  (:import-from #:koya-server/domain/content #:content-id #:content-label)
+  (:import-from #:koya-server/domain/content #:content-id)
   (:import-from #:koya-server/domain/revision
                 #:revision-id #:revision-event #:revision-data #:revision-by
                 #:revision-created-at #:changed-keys)
-  (:import-from #:koya-server/web/lib/http #:path-param #:param #:set-response-status #:replace-url)
-  (:import-from #:koya-server/domain/errors #:not-found)
+  (:import-from #:koya-server/web/lib/http #:param #:set-response-status)
   (:import-from #:koya-server/web/lib/value-text #:value-text)
   (:import-from #:koya-server/web/lib/assets #:asset-url)
   (:import-from #:koya-server/web/lib/paging #:+page-size+ #:page-number #:last-page #:page-offset)
   (:import-from #:koya-server/web/lib/display #:short-time #:caller-name)
-  (:import-from #:koya-server/web/lib/urls #:content-url #:model-url #:history-url #:editor-url)
-  (:import-from #:koya-server/web/lib/document #:set-title)
-  (:import-from #:koya-server/web/ui/layout #:~layout #:~missing-model)
+  (:import-from #:koya-server/web/lib/urls #:editor-url)
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~confirm-dialog)
   (:import-from #:koya-server/web/ui/icon #:~icon)
-  (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
-  (:import-from #:koya-server/usecases/schema #:resolve-content-model)
-  (:export #:@get #:browse-history #:delete-history))
-(in-package #:koya-server/web/pages/s/<space>/m/<model>/<id>/history)
+  (:export #:browse-history #:delete-history #:~history-button #:~history-dialog))
+(in-package #:koya-server/web/ui/content/history)
 
 (defun restore-url (space model id revision-id)
   (render-uri (make-uri :path (editor-url space model id) :query `(("revision" . ,revision-id)))))
@@ -168,31 +162,36 @@
        (~pager :page page :pages pages
                :browse (lambda (n) (browse-history :space space :model model-name :id id :view view :page n)))))))
 
-(defcomp ~history-page (&key space model content published-only page)
-  (let ((model-name (model-name model))
-        (id (content-id content)))
-    (hsx
-     (~layout :space space
-              :crumbs (if (eq (model-kind model) :object)
-                          (list (cons model-name (model-url space model-name)) (cons "History" nil))
-                          (list (cons model-name (model-url space model-name))
-                                (cons (content-label content model) (content-url space model-name id))
-                                (cons "History" nil)))
-       (h1 :class "mb-2 text-2xl font-bold" "History")
-       (p :class "mb-4 text-sm text-muted"
-         "Every saved version of this content, newest first.")
-       (~revisions :space space :model model :content content :published-only published-only :page page)))))
+(defcomp ~history-button (&key space model id)
+  (hsx (button :type "button" :class "btn" :commandfor "content-history" :command "show-modal"
+               :data-action (browse-history :space space :model model :id id :view "" :page 1)
+               :n-on-click "$dispatch('openhistory', action)"
+         (~icon :name :history) "History")))
+
+(defcomp ~history-dialog ()
+  (hsx
+   (dialog :id "content-history" :closedby "any" :class "koya-dialog koya-dialog-wide max-w-4xl"
+           :n-scope t :n-on-openhistory.window "$get(e.detail)"
+     (div :class "sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-base px-4 py-3"
+       (h2 :class "font-semibold" "History")
+       (button :type "button" :commandfor "content-history" :command "close" :class "btn btn-icon" :aria-label "Close"
+         (~icon :name :close)))
+     (div :class "p-4 sm:max-h-[70vh] sm:overflow-y-auto"
+       (p :class "mb-4 text-sm text-muted" "Every saved version of this content, newest first.")
+       (div :id "revisions" :class "text-sm text-muted" "Loading…")))))
+
+(defun content-gone ()
+  (set-response-status 404)
+  (hsx (div :id "revisions" :class "text-sm text-danger" "Content not found.")))
 
 (defaction browse-history :get (params)
   (let* ((space (param params "space"))
          (model (target-model params))
          (content (and model (model-history-p model) (target-content params model))))
-    (cond ((null content) (action-refusal "Content not found." 404))
+    (cond ((null content) (content-gone))
           (t
            (let* ((published-only (equal (param params "view") "published"))
                   (page (min (page-number params) (page-count space (content-id content) published-only))))
-             (replace-url (history-url space (model-name model) (content-id content)
-                                       :published-only published-only :page page))
              (hsx (~revisions :space space :model model :content content
                               :published-only published-only :page page)))))))
 
@@ -200,28 +199,7 @@
   (let* ((space (param params "space"))
          (model (target-model params))
          (content (and model (model-history-p model) (target-content params model))))
-    (cond ((null content) (action-refusal "Content not found." 404))
+    (cond ((null content) (content-gone))
           (t
            (clear-history space model (content-id content))
-           (replace-url (history-url space (model-name model) (content-id content)))
-           (hsx (<> (~revisions :space space :model model :content content :published-only nil :page 1)
-                    (~toast :message "History cleared.")))))))
-
-(defun @get (params)
-  (handler-case
-      (multiple-value-bind (space model) (resolve-content-model (path-param params :space) (path-param params :model))
-        (let ((content (find-content space (model-name model) (path-param params :id))))
-          (cond ((null content)
-                 (set-response-status 404)
-                 (hsx (~layout :space space (h1 :class "text-xl font-bold" "Content not found"))))
-                ((not (model-history-p model))
-                 (set-response-status 404)
-                 (hsx (~layout :space space
-                        (h1 :class "text-xl font-bold" (format nil "~a keeps no history" (model-name model))))))
-                (t
-                 (set-title (format nil "History · ~a · ~a · koya" (model-name model) space))
-                 (hsx (~history-page :space space :model model :content content
-                                     :published-only (equal (param params "view") "published")
-                                     :page (page-number params)))))))
-    (not-found ()
-      (hsx (~missing-model :space (path-param params :space))))))
+           (hsx (~revisions :space space :model model :content content :published-only nil :page 1))))))

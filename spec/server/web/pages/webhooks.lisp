@@ -125,13 +125,13 @@
            (multiple-value-bind (status) (request :get "/s/nope/webhooks")
              (ok (= status 404))))
       (exec "DELETE FROM webhook_deliveries")))
-  (testing "with the webhooks gone, nothing offers a log that can only be empty"
+  (testing "with the webhooks gone, no model's page offers a log of its own, which can only be empty"
     (multiple-value-bind (status body) (request :get "/s/website/m/blog")
       (ok (= status 200))
-      (ng (search "/s/website/webhooks" body)))
+      (ng (search "/s/website/webhooks?model=" body)))
     (multiple-value-bind (status body) (request :get "/s/website/m/about")
       (ok (= status 200))
-      (ng (search "/s/website/webhooks" body)))))
+      (ng (search "/s/website/webhooks?model=" body)))))
 
 (deftest the-log-is-filtered-in-place
   (exec "DELETE FROM webhook_deliveries")

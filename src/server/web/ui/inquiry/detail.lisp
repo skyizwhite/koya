@@ -4,8 +4,7 @@
                 #:model-name #:model-fields #:field-name #:field-value #:field-internal-p)
   (:import-from #:koya-core/validate #:validation-error #:validation-error-details)
   (:import-from #:koya-server/domain/inquiry
-                #:inquiry-id #:inquiry-status #:inquiry-data #:inquiry-created-at #:inquiry-updated-at
-                #:inquiry-label)
+                #:inquiry-id #:inquiry-status #:inquiry-data #:inquiry-created-at #:inquiry-updated-at)
   (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-code #:not-found)
   (:import-from #:koya-server/usecases/inquiries #:resolve-inquiry #:change-inquiry #:remove-inquiry #:internal-fields)
   (:import-from #:koya-server/web/lib/http #:param #:param-sent-p #:send-to #:set-response-status)
@@ -89,9 +88,7 @@
 (defun show-inquiry (space model inquiry)
   (let ((model-name (model-name model)))
     (set-title (format nil "~a · ~a · koya" model-name space))
-    (hsx (~layout :space space
-                  :crumbs (list (cons model-name (model-url space model-name))
-                                (cons (inquiry-label inquiry model) nil))
+    (hsx (~layout :space space :here model-name
            (~inquiry :space space :model model :inquiry inquiry)))))
 
 (defun refused-fields (model errors)

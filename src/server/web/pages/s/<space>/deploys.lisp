@@ -72,7 +72,7 @@
 
 (defcomp ~deploys-page (&key space page)
   (hsx
-   (~layout :space space :crumbs (list (cons "Schema Deploys" nil))
+   (~layout :space space :here :deploys
      (h1 :class "mb-2 text-2xl font-bold" "Schema Deploys")
      (p :class "mb-4 text-sm text-muted"
        (format nil "~a deploy~:p, the newest ~a kept." (count-deploys space) +deploys-kept+))

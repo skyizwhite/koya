@@ -153,7 +153,7 @@
 
 (defcomp ~log-page (&key space schema label model)
   (hsx
-   (~layout :space space :crumbs (list (cons "Webhooks" nil))
+   (~layout :space space :here :webhooks
      (h1 :class "mb-2 text-2xl font-bold" "Webhooks")
      (~delivery-count :space space :label label :model model)
      (~filters :space space :schema schema :label label :model model)
