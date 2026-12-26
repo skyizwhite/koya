@@ -58,7 +58,8 @@ with `403 forbidden`; it never makes one.
   "label": "revalidate",
   "url": "https://example.com/api/revalidate",
   "only": ["blog", "about"],
-  "on": ["publish", "unpublish", "delete"]
+  "on": ["publish", "unpublish", "delete"],
+  "fields": { "blog": ["title", "slug"] }
 }
 ```
 
@@ -68,6 +69,7 @@ with `403 forbidden`; it never makes one.
 | `url` | string | starts with `http://` or `https://`; receives the POST |
 | `only` | string, or array of string | optional; model names, each one a model of this schema, no duplicates; a single name is taken as an array of one |
 | `on` | string, or array of string | optional; event names (`publish`, `unpublish`, `delete`, `draft`, `discard`, `deploy`, `submit`), no duplicates; a single name is taken as an array of one |
+| `fields` | object of model name to string, or array of string | optional; each key a model of this schema, each value the names of its fields, none of them `internal`, no duplicates; a single name is taken as an array of one |
 
 Every webhook belongs to the space and fires for **every model**, unless `only`
 narrows it to the models it names. Absent, empty or missing `only` means every
@@ -78,6 +80,16 @@ payload names the event. Absent or empty, `on` means every event but `submit`:
 `submit`, an inquiry received, carries what a visitor wrote, and is sent only to
 a webhook whose `on` names it.
 The payload is described in [webhooks.md](webhooks.md).
+
+`fields` names, for a model, the fields the payload carries of it; the model's
+other fields are left out. A model `fields` does not name is sent with every
+field. A content's `id` and times, and an inquiry's `id`, `status` and
+`createdAt`, are sent always, and are all that is sent of a model given an empty
+array. A custom field is named whole, with everything inside it. `fields` does not change which events a
+webhook is sent: a write that changes only fields left out is sent too.
+
+A deploy that removes or renames a field `fields` still names by its old name is
+refused, as one that leaves `only` naming a model that is gone is.
 
 Where a webhook is sent is checked each time, on the addresses its host resolves
 to:

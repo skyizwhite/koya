@@ -39,7 +39,7 @@
 (defun archive-file (name)
   (ensure-directories-exist (merge-pathnames name (archive-dir))))
 
-(defparameter +archive-version+ 3)
+(defparameter +archive-version+ 4)
 
 (defparameter +streamed+ '("contents" "inquiries"))
 
@@ -119,7 +119,7 @@
                   (loop :for revision :across revisions :do (false-as-null revision '("data"))))))))
 
 (defun document-head (document)
-  (unless (member (jget document "koyaExport") (list 1 2 +archive-version+))
+  (unless (member (jget document "koyaExport") (list 1 2 3 +archive-version+))
     (fail 'invalid-input (format nil "Unsupported archive version ~s (expected ~a)"
                                  (jget document "koyaExport") +archive-version+)))
   (when (eql (jget document "koyaExport") 1)

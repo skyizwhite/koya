@@ -85,11 +85,11 @@
                     (if field (present-field field value base) (present-value value))))
     out))
 
-(defun select-fields (object fields)
-  (if (null fields)
+(defun select-fields (object system fields)
+  (if (eq fields :all)
       object
       (let ((out (make-hash-table :test 'equal)))
-        (dolist (name (append +system-fields+ fields))
+        (dolist (name (append system fields))
           (multiple-value-bind (v found) (gethash name object)
             (when found (setf (gethash name out) v))))
         out)))
@@ -104,7 +104,7 @@
           (gethash "updatedAt" object) (content-updated-at content)
           (gethash "publishedAt" object) (or (content-published-at content) json-null)
           (gethash "revisedAt" object) (or (content-revised-at content) json-null))
-    (select-fields object fields)))
+    (select-fields object +system-fields+ (or fields :all))))
 
 (defun submitted->jobject (inquiry model)
   (let ((object (present-fields (model-fields model) (inquiry-data inquiry) nil)))
@@ -113,19 +113,19 @@
           (gethash "createdAt" object) (inquiry-created-at inquiry))
     object))
 
-(defun payload-record (record model)
+(defun payload-record (record model fields)
   (typecase record
     (null json-null)
-    (inquiry (submitted->jobject record model))
-    (t (delivered->jobject record))))
+    (inquiry (select-fields (submitted->jobject record model) '("id" "status" "createdAt") fields))
+    (t (select-fields (delivered->jobject record) +system-fields+ fields))))
 
-(defmethod webhook-payload (space model id event old new &key changes)
+(defmethod webhook-payload (space model id event old new &key changes (fields :all))
   (let ((payload (jobject "space" space
                           "model" (model-name model)
                           "id" (or id json-null)
                           "event" (string-downcase (symbol-name event))
-                          "contents" (jobject "old" (payload-record old model)
-                                              "new" (payload-record new model)))))
+                          "contents" (jobject "old" (payload-record old model fields)
+                                              "new" (payload-record new model fields)))))
     (when changes
       (setf (gethash "changes" payload) (changes->jarray changes)))
     (to-json payload)))

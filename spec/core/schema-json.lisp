@@ -78,6 +78,28 @@
                  'schema-error)
         (format nil "on ~a is refused" on))))
 
+(deftest a-webhook-s-fields-on-the-wire
+  (flet ((document (fields)
+           (format nil "{\"koyaSchema\":1,\"webhooks\":[{\"label\":\"h\",\"url\":\"https://e.x/\",\"fields\":~a}],\"models\":[{\"name\":\"blog\",\"kind\":\"list\",\"fields\":[{\"name\":\"title\",\"type\":\"text\"},{\"name\":\"eventAt\",\"type\":\"datetime\"}]},{\"name\":\"tag\",\"kind\":\"list\",\"fields\":[{\"name\":\"name\",\"type\":\"text\"}]}]}"
+                   fields)))
+    (let ((schema (jobject->schema (parse-json (document "{\"tag\":[],\"blog\":\"eventAt\"}")) :strict t)))
+      (ok (equal (schema-webhooks schema)
+                 '((:label "h" :url "https://e.x/" :fields (("blog" "eventAt") ("tag")))))
+          "it is read as an object of models and their fields, one field being an array of one")
+      (ok (search "\"fields\":{\"blog\":[\"eventAt\"],\"tag\":[]}" (to-json (schema->jobject schema)))
+          "and written back as one, a model with no field included"))
+    (ok (equal (schema-webhooks (jobject->schema (parse-json (document "{}")) :strict t))
+               '((:label "h" :url "https://e.x/")))
+        "one that names no model is as one left out")
+    (dolist (case '(("null" "webhook \"h\": fields is null")
+                    ("true" "webhook \"h\": fields is true")
+                    ("[\"title\"]" "webhook \"h\": fields must list models, each with its fields, got [\"title\"]")
+                    ("{\"blog\":null}" "webhook \"h\": fields of blog is null")
+                    ("{\"blog\":[\"title\",true]}" "webhook \"h\": fields of blog holds true")
+                    ("{\"blog\":5}" "webhook \"h\": fields of blog must name fields, got 5")))
+      (destructuring-bind (fields message) case
+        (ok (equal (read-refusal (document fields)) message) message)))))
+
 (deftest webhooks-written-by-older-schemas
   (let ((wire (jobject->schema (parse-json "{\"koyaSchema\": 1, \"webhooks\": [{\"label\": \"new\", \"url\": \"https://new\", \"events\": [\"draft\"]}, {\"url\": \"https://m\", \"only\": [\"m\"]}], \"models\": [{\"name\": \"m\", \"kind\": \"list\", \"webhooks\": [{\"url\": \"https://old\"}]}]}"))))
     (ok (equal (first (schema-webhooks wire)) '(:label "new" :url "https://new"))

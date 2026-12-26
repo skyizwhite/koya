@@ -6,7 +6,7 @@
                 #:schema-models #:schema-webhooks #:schema-model #:model-field #:model-kind
                 #:field-option #:field-type #:schema-error #:model-preview-url #:model-public-url
                 #:model-label #:model-name #:webhook-url #:model-was #:field-was #:webhook-label
-                #:webhook-only #:webhook-on #:field-name #:field-fields #:model-history-p #:model-statuses))
+                #:webhook-only #:webhook-on #:webhook-fields-of #:field-name #:field-fields #:model-history-p #:model-statuses))
 (in-package #:koya-spec/sdk/config)
 
 (defhook :before (clear-schema))
@@ -81,7 +81,7 @@
   (clear-schema)
   (defwebhooks (webhook "revalidate" "https://site/revalidate")
                (webhook "preview" "https://preview/hook" :only 'blog)
-               (webhook "index" "https://search/hook" :only '(blog tag) :on '(:publish :delete)))
+               (webhook "index" "https://search/hook" :only '(blog tag) :on '(:publish :delete) :fields '((blog title))))
   (ok (signals (defwebhooks "https://x") 'schema-error) "a bare URL is not a webhook")
   (defmodel blog (:kind :list) (title :text))
   (defmodel tag (:kind :list) (name :text))
@@ -89,7 +89,8 @@
     (ok (equal (mapcar #'webhook-label hooks) '("revalidate" "preview" "index")))
     (ok (equal (webhook-only (second hooks)) '("blog")))
     (ok (equal (webhook-only (third hooks)) '("blog" "tag")))
-    (ok (equal (webhook-on (third hooks)) '("publish" "delete")))))
+    (ok (equal (webhook-on (third hooks)) '("publish" "delete")))
+    (ok (equal (webhook-fields-of (third hooks) "blog") '("title")))))
 
 (deftest errors
   (defmodel blog (:kind :list) (tags :reference :model ghost))
