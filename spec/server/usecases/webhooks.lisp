@@ -17,7 +17,7 @@
                 #:delivery-content-id #:delivery-duration-ms)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:make-webhook #:schema-models)
   (:import-from #:koya-core/schema-json #:schema->jobject)
-  (:import-from #:koya-core/json #:jobject #:jget #:json-null #:parse-json)
+  (:import-from #:koya-core/json #:jobject #:jget #:jkeys #:json-null #:parse-json)
   (:import-from #:koya-server/usecases/ports/media #:write-media-file #:insert-media)
   (:import-from #:koya-server/usecases/media #:remove-media)
   (:import-from #:koya-spec/server/usecases/media #:png-bytes)
@@ -97,6 +97,25 @@
       (ok (equal (mapcar (lambda (w) (list (first w) (jget (second w) "event"))) (reverse *webhooks*))
                  '(("https://example.com/preview" "draft") ("https://example.com/build" "publish")))
           "a draft reaches only the hook on draft, and a publish only the one on publish"))))
+
+(deftest a-webhook-sends-only-the-fields-it-names
+  (with-schema ("website" (make-schema :webhooks (list (make-webhook "chat" "https://example.com/chat" :fields '((blog title)))
+                                                       (make-webhook "bare" "https://example.com/bare" :fields '((blog)))
+                                                       (make-webhook "build" "https://example.com/build" :fields '((tag))))
+                                       :models (schema-models (test-schema))))
+    (flet ((sent (version)
+             (mapcar (lambda (call) (cons (first call) (jkeys (jget (second call) "contents" version)))) (reverse *webhooks*))))
+      (let ((id (jget (nth-value 1 (admin :post "/admin/api/v1/website/lists/blog"
+                                          :body (jobject "data" (jobject "title" "Hello" "body" "<p>Long</p>") "publish" t)))
+                      "id"))
+            (expected '(("https://example.com/chat" "createdAt" "id" "publishedAt" "revisedAt" "title" "updatedAt")
+                        ("https://example.com/bare" "createdAt" "id" "publishedAt" "revisedAt" "updatedAt")
+                        ("https://example.com/build" "body" "createdAt" "featured" "id" "publishedAt" "revisedAt" "title" "updatedAt"))))
+        (ok (equal (sent "new") expected)
+            "with the id and the times always, and every field to one that names none of this model")
+        (setf *webhooks* '())
+        (admin :delete (format nil "/admin/api/v1/website/lists/blog/~a" id))
+        (ok (equal (sent "old") expected) "the version that was there is narrowed alike")))))
 
 (deftest delete-published-webhook
   (let ((post-id nil))

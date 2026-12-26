@@ -1604,6 +1604,19 @@ components:
             - type: array
               uniqueItems: true
               items: { $ref: "#/components/schemas/WebhookEvent" }
+        fields:
+          type: object
+          description: |
+            For a model, the field name, or field names without repeats, the
+            payload carries of it, beside what it always carries (see
+            schema.md); a model absent from it is sent with every field.
+          propertyNames: { pattern: "^[a-z][a-z0-9-]*$" }
+          additionalProperties:
+            oneOf:
+              - { type: string, pattern: "^[a-z][a-zA-Z0-9]*$" }
+              - type: array
+                uniqueItems: true
+                items: { type: string, pattern: "^[a-z][a-zA-Z0-9]*$" }
 
     WebhookEvent:
       type: string

@@ -504,8 +504,8 @@
   (ng (model-history-p (find-model "older" "tag")) "while one of version 2 says whether it keeps one")
   (ok (zerop (count-revisions "older" "t1")))
   (delete-space "older")
-  (ok (string= (nth-value 1 (import-archive (archive-before-history 4))) "/"))
-  (ok (search "Unsupported archive version 4" (nth-value 1 (request :get "/"))) "and another version is refused")
+  (ok (string= (nth-value 1 (import-archive (archive-before-history 5))) "/"))
+  (ok (search "Unsupported archive version 5" (nth-value 1 (request :get "/"))) "and another version is refused")
   (ng (find-space "older")))
 
 (deftest a-model-without-a-history-goes-and-comes-back-without-one

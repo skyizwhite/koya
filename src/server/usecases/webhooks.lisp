@@ -1,7 +1,7 @@
 (defpackage #:koya-server/usecases/webhooks
   (:use #:cl)
   (:import-from #:koya-core/data #:blank-p)
-  (:import-from #:koya-core/schema #:model-name #:schema-webhooks #:webhook-covers-p #:webhook-takes-p #:+webhook-events+ #:webhook-label #:webhook-url)
+  (:import-from #:koya-core/schema #:model-name #:schema-webhooks #:webhook-covers-p #:webhook-takes-p #:webhook-fields-of #:+webhook-events+ #:webhook-label #:webhook-url)
   (:import-from #:koya-server/usecases/ports/spaces #:space-webhooks)
   (:import-from #:quri #:uri #:uri-host #:uri-error)
   (:import-from #:koya-server/domain/lib/address #:addresses-reach)
@@ -99,10 +99,13 @@
     (assert (member event-name +webhook-events+ :test #'string=))
     (when hooks
       (let* ((model-name (model-name model))
-             (payload (webhook-payload space-name model id event old new :changes changes)))
+             (payloads (loop :for hook :in hooks
+                             :collect (webhook-payload space-name model id event old new :changes changes
+                                                       :fields (webhook-fields-of hook model-name)))))
         (flet ((send ()
-                 (dolist (hook hooks)
-                   (send-and-log hook space-name model-name id event-name payload headers))))
+                 (loop :for hook :in hooks
+                       :for payload :in payloads
+                       :do (send-and-log hook space-name model-name id event-name payload headers))))
           (if async
               (make-thread #'send :name "koya-webhook")
               (send)))))))

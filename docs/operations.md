@@ -162,7 +162,8 @@ What visitors send is kept in each of these, and leaves with them:
 - a space duplicated from it, or synced with it, which copies its inquiries;
 - every receiver of a webhook whose `on` names `submit`
   ([webhooks.md](webhooks.md)), which gets each inquiry as it comes, without its
-  internal fields;
+  internal fields, and with only the fields the webhook's `fields` names, if it
+  names the model's;
 - the answer to a plan or a deploy, which names each inquiry that does not fit
   a change by its label ([schema.md](schema.md#changes)), and wherever that
   answer is printed, such as a CI log.

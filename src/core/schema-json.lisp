@@ -12,7 +12,7 @@
                 #:+schema-version+ #:*field-types* #:field-type-options #:+option-keys+ #:schema-error #:shown
                 #:field-name #:field-type #:field-options #:make-field
                 #:custom-field-name #:custom-field-fields #:make-custom-field
-                #:webhook-label #:webhook-url #:webhook-only #:webhook-on #:make-webhook
+                #:webhook-label #:webhook-url #:webhook-only #:webhook-on #:webhook-fields #:make-webhook
                 #:model-name #:model-kind #:model-fields #:model-preview-url #:model-public-url
                 #:model-label #:model-history-p #:model-was #:make-model
                 #:model-statuses #:status-name #:status-archived-p #:status-was
@@ -54,6 +54,11 @@
       (setf (gethash "only" obj) (coerce (webhook-only webhook) 'vector)))
     (when (webhook-on webhook)
       (setf (gethash "on" obj) (coerce (webhook-on webhook) 'vector)))
+    (when (webhook-fields webhook)
+      (let ((fields (jobject)))
+        (loop :for (model . names) :in (webhook-fields webhook)
+              :do (setf (gethash model fields) (coerce names 'vector)))
+        (setf (gethash "fields" obj) fields)))
     obj))
 
 (defun json-literal-p (value)
@@ -70,6 +75,15 @@
     (unless (member key known :test #'string=)
       (fail "~a has unknown key ~a" what (shown key)))))
 
+(defun jvalue->webhook-fields (value label)
+  (when (json-literal-p value) (fail "webhook ~a: fields is ~a" label (shown value)))
+  (unless (hash-table-p value)
+    (fail "webhook ~a: fields must list models, each with its fields, got ~a" label (shown value)))
+  (loop :for model :in (jkeys value)
+        :for names := (jget value model)
+        :do (refuse-literal-names names (format nil "webhook ~a: fields of ~a" label model))
+        :collect (cons model (if (array-p names) (coerce names 'list) (list names)))))
+
 (defun jobject->webhook (obj &key strict)
   (unless (hash-table-p obj) (fail "each webhook must be an object"))
   (multiple-value-bind (label labelled) (jget obj "label")
@@ -80,9 +94,11 @@
         (fail "a webhook's url must be a non-empty string, got ~a" (shown url)))
       (when (nth-value 1 (jget obj "only")) (refuse-literal-names only (format nil "webhook ~a: only" (shown name))))
       (when (nth-value 1 (jget obj "on")) (refuse-literal-names on (format nil "webhook ~a: on" (shown name))))
-      (refuse-unknown-keys strict obj '("label" "url" "only" "on") (format nil "webhook ~a" (shown name)))
+      (refuse-unknown-keys strict obj '("label" "url" "only" "on" "fields") (format nil "webhook ~a" (shown name)))
       (make-webhook name url :only (if (array-p only) (coerce only 'list) only)
-                             :on (if (array-p on) (coerce on 'list) on)))))
+                             :on (if (array-p on) (coerce on 'list) on)
+                             :fields (and (nth-value 1 (jget obj "fields"))
+                                          (jvalue->webhook-fields (jget obj "fields") (shown name)))))))
 
 (defun model->jobject (model)
   (let ((obj (jobject "name" (model-name model)

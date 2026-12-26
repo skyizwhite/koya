@@ -1,6 +1,6 @@
 (defpackage #:koya-spec/server/usecases/inquiries
   (:use #:cl #:rove)
-  (:import-from #:koya-spec/server/schema #:turn-on-two-factor)
+  (:import-from #:koya-spec/server/schema #:turn-on-two-factor #:with-schema)
   (:import-from #:koya-spec/server/web/api-support #:*webhooks* #:test-schema #:setup-api #:teardown-api #:reset-api)
   (:import-from #:koya-server/infra/db/connection #:exec)
   (:import-from #:koya-server/usecases/schema #:replace-schema #:find-model)
@@ -91,6 +91,13 @@
             "it holds what was sent, its status and when it came")
         (ok (string= (jget new "status") "New"))
         (ok (string= (jget new "createdAt") (inquiry-created-at inquiry)))))))
+
+(deftest an-inquiry-is-sent-with-only-the-fields-a-webhook-names
+  (with-schema ("website" (make-schema :webhooks (list (make-webhook "chat" "https://example.com/chat" :on :submit :fields '((contact topic reply))))
+                                       :models (schema-models (inbox-schema))))
+    (submit "website" (contact) '(:email "a@example.com" :topic "Support"))
+    (ok (equal (jkeys (jget (second (first *webhooks*)) "contents" "new")) '("createdAt" "id" "status" "topic"))
+        "beside its id, its status and when it came; a field not sent is left out as ever")))
 
 (defun ids (inquiries) (mapcar #'inquiry-id inquiries))
 

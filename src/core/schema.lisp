@@ -63,6 +63,8 @@
            #:webhook-only
            #:webhook-on
            #:webhook-takes-p
+           #:webhook-fields
+           #:webhook-fields-of
            #:+webhook-events+
            #:webhook-sends-contents-p
            #:webhook-covers-p
@@ -395,21 +397,54 @@
         (fail "webhook ~a: only names the same model twice" (shown label)))
       names)))
 
+(defun webhook-fields (webhook)
+  (getf webhook :fields))
+
+(defun webhook-fields-of (webhook model-name)
+  (let ((entry (assoc model-name (webhook-fields webhook) :test #'string=)))
+    (if entry (rest entry) :all)))
+
+(defun normalize-model-fields (label entry)
+  (unless (and (consp entry) (listp (rest entry)))
+    (fail "webhook ~a: fields must list models, each with its fields, got ~s" (shown label) entry))
+  (destructuring-bind (model . names) entry
+    (let ((model (if (symbolp model) (string-downcase (symbol-name model)) model))
+          (names (mapcar #'camel-name names)))
+      (unless (slug-name-p model)
+        (fail "webhook ~a: fields must name models, got ~a" (shown label) (shown model)))
+      (dolist (name names)
+        (unless (field-name-p name)
+          (fail "webhook ~a: fields of ~a must name fields, got ~a" (shown label) model (shown name))))
+      (when (/= (length names) (length (remove-duplicates names :test #'string=)))
+        (fail "webhook ~a: fields of ~a names the same field twice" (shown label) model))
+      (cons model names))))
+
+(defun normalize-webhook-fields (label fields)
+  (unless (listp fields)
+    (fail "webhook ~a: fields must list models, each with its fields, got ~a" (shown label) (shown fields)))
+  (let ((entries (mapcar (lambda (entry) (normalize-model-fields label entry)) fields)))
+    (when (/= (length entries) (length (remove-duplicates entries :key #'first :test #'string=)))
+      (fail "webhook ~a: fields names the same model twice" (shown label)))
+    entries))
+
 (defun web-url-p (url)
   (or (and (> (length url) 7) (string-equal "http://" url :end2 7))
       (and (> (length url) 8) (string-equal "https://" url :end2 8))))
 
-(defun make-webhook (label url &key only on)
+(defun make-webhook (label url &key only on fields)
   (unless (and (stringp label) (plusp (length label))) (fail "webhook label must be a non-empty string, got ~a" (shown label)))
   (unless (and (stringp url) (plusp (length url))) (fail "webhook ~a: url must be a non-empty string, got ~a" (shown label) (shown url)))
   (unless (web-url-p url) (fail "webhook ~a: url ~a must start with http:// or https://" (shown label) (shown url)))
   (let ((only (normalize-only label only))
-        (on (normalize-on label on)))
-    (append (list :label label :url url) (and only (list :only only)) (and on (list :on on)))))
+        (on (normalize-on label on))
+        (fields (normalize-webhook-fields label fields)))
+    (append (list :label label :url url) (and only (list :only only)) (and on (list :on on))
+            (and fields (list :fields fields)))))
 
 (defun normalize-webhook (entry)
   (if (and (consp entry) (keywordp (first entry)))
-      (make-webhook (getf entry :label) (getf entry :url) :only (getf entry :only) :on (getf entry :on))
+      (make-webhook (getf entry :label) (getf entry :url)
+                    :only (getf entry :only) :on (getf entry :on) :fields (getf entry :fields))
       (fail "a webhook must be (webhook label url), got ~s" entry)))
 
 (defun normalize-webhooks (webhooks where)
@@ -635,7 +670,21 @@
       (dolist (name (webhook-only hook))
         (unless (schema-model schema name)
           (push (format nil "webhook ~a: only names unknown model ~a" (shown (webhook-label hook)) (shown name))
-                errors))))
+                errors)))
+      (loop :with label := (shown (webhook-label hook))
+            :for (model-name . names) :in (webhook-fields hook)
+            :for model := (schema-model schema model-name)
+            :do (if (null model)
+                    (push (format nil "webhook ~a: fields names unknown model ~a" label (shown model-name)) errors)
+                    (dolist (name names)
+                      (let ((field (model-field model name)))
+                        (cond ((null field)
+                               (push (format nil "webhook ~a: fields names unknown field ~a.~a" label model-name name)
+                                     errors))
+                              ((field-internal-p field)
+                               (push (format nil "webhook ~a: fields names ~a.~a, an internal field, which is never sent"
+                                             label model-name name)
+                                     errors))))))))
     (dolist (model (schema-models schema))
       (dolist (field (model-fields model))
         (case (field-type field)

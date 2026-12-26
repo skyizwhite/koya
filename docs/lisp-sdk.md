@@ -221,7 +221,8 @@ What each type stores, what counts as blank, and how every option is enforced
   (webhook "revalidate" "https://example.com/api/revalidate")
   (webhook "preview-build" "https://preview.example/hook" :only 'blog)
   (webhook "reindex" "https://search.example/hook" :only '(blog tag) :on '(:publish :unpublish :delete))
-  (webhook "inbox" "https://example.com/api/inquiry" :on :submit))
+  (webhook "inbox" "https://example.com/api/inquiry" :on :submit)
+  (webhook "chat" "https://chat.example/hook" :on :submit :fields '((contact subject topic))))
 ```
 
 Every webhook belongs to the space and fires for **every model**. `:only` narrows
@@ -235,6 +236,10 @@ names, as keywords or strings. `submit`, an inquiry received, is sent only to a
 webhook whose `:on` names it. Each is sent with the space's webhook secret in `X-KOYA-WEBHOOK-KEY`, which
 `(koya-sdk:webhook-secret)` returns. The payload and when each event fires are
 in [webhooks.md](webhooks.md).
+
+`:fields` lists models, each with the fields the payload carries of it, so that a
+receiver is sent no more than it needs. A model it does not list is sent with
+every field; what is sent always is in [schema.md](schema.md#webhook).
 
 ## Renaming a model or a field
 

@@ -75,18 +75,22 @@ field, be :unique or :internal, take :was or be named fieldId. A model uses it a
 is an object of these fields."
   `(register-custom-field (make-custom-field ',name ,(field-forms fields))))
 
-(defun webhook (label url &key only on)
+(defun webhook (label url &key only on fields)
   "A webhook for DEFWEBHOOKS, e.g. (webhook \"revalidate\" url :on '(:publish :unpublish :delete)).
 ONLY narrows it to one model or a list of them; without it the webhook fires for every model of
 the space. ON narrows it to one event or a list of them (:publish :unpublish :delete :draft
 :discard :deploy :submit); without it the webhook is sent every event but :submit, an inquiry
-received, which reaches only a webhook whose ON names it. The payload's \"event\" says which."
-  (make-webhook label url :only only :on on))
+received, which reaches only a webhook whose ON names it. The payload's \"event\" says which.
+FIELDS lists models, each with the fields the payload carries of it, e.g. '((contact subject topic));
+a model it does not list is sent with every field. The id, an inquiry's status and the times are
+sent always, and alone for a model listed with no field."
+  (make-webhook label url :only only :on on :fields fields))
 
 (defmacro defwebhooks (&rest webhooks)
   "Set the space's webhooks. Each form is evaluated and must produce a
-(webhook label url &key only on); a webhook fires for every model unless :only
-narrows it, and every event but :submit unless :on names the events. Re-evaluating replaces the whole list."
+(webhook label url &key only on fields); a webhook fires for every model unless :only
+narrows it, and every event but :submit unless :on names the events, and sends every field of a
+model unless :fields lists it. Re-evaluating replaces the whole list."
   `(register-webhooks (list ,@webhooks)))
 
 (defmacro defmodel (name (&key kind preview-url public-url label was history (statuses nil statuses-given)) &body fields)

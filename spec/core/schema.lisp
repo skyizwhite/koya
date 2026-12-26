@@ -4,7 +4,7 @@
                 #:make-field #:make-model #:make-schema #:field-name #:field-type #:field-option
                 #:field-was #:model-field #:model-kind #:model-was #:model-forget-renames
                 #:schema-model #:model-public-url
-                #:model-label #:model-history-p #:make-webhook #:webhook-only #:webhook-covers-p #:webhook-on #:webhook-takes-p #:schema-error
+                #:model-label #:model-history-p #:make-webhook #:webhook-only #:webhook-covers-p #:webhook-on #:webhook-takes-p #:webhook-fields-of #:schema-error
                 #:schema-errors #:check-schema
                 #:check-deployable
                 #:make-custom-field #:custom-field-name #:custom-field-fields #:field-fields
@@ -116,6 +116,14 @@
       (ok (signals (make-webhook "a" "https://a" :on '(:saved)) 'schema-error) "only events koya sends")
       (ok (signals (make-webhook "a" "https://a" :on 5) 'schema-error))
       (ok (signals (make-webhook "a" "https://a" :on '(:draft :draft)) 'schema-error) "no duplicates"))
+    (testing ":fields"
+      (let ((hook (make-webhook "a" "https://a" :fields '((blog title event-at "body") ("contact")))))
+        (ok (equal (webhook-fields-of hook "blog") '("title" "eventAt" "body")) "a symbol is camelCased like a field's name")
+        (ok (null (webhook-fields-of hook "contact")) "a model with none sends none")
+        (ok (eq (webhook-fields-of hook "tag") :all) "and one it does not name sends every one"))
+      (dolist (fields '(5 (blog) (("Not A Slug" title)) ((blog . title)) ((blog 5)) ((blog "Not a field"))
+                        ((blog title) (blog body)) ((blog title title))))
+        (ok (signals (make-webhook "a" "https://a" :fields fields) 'schema-error) (format nil "~s is refused" fields))))
     (ok (signals (make-model (format nil "blog~%") :list nil) 'schema-error) "no trailing newline"))
   (testing "model names must be slugs"
     (ok (signals (make-model "Blog Post" :list nil) 'schema-error))
@@ -210,7 +218,20 @@
       (ok (= (length (schema-errors broken)) 1))
       (ok (signals (check-schema broken) 'schema-error)))
     (ok (null (schema-errors (make-schema :webhooks (list (make-webhook "h" "https://h" :only '(m)))
-                                          :models (list (make-model "m" :list nil))))))))
+                                          :models (list (make-model "m" :list nil)))))))
+  (testing ":fields must name fields a webhook of this schema can send"
+    (flet ((errors (&rest fields)
+             (schema-errors
+              (make-schema :webhooks (list (make-webhook "h" "https://h" :fields fields))
+                           :models (list (make-model "contact" :inquiry
+                                                     (list (make-field :email :text) (make-field :note :text :internal t))
+                                                     :statuses '("New")))))))
+      (ok (null (errors '(contact email))))
+      (ok (equal (errors '(ghost title)) '("webhook \"h\": fields names unknown model \"ghost\"")))
+      (ok (equal (errors '(contact email phone)) '("webhook \"h\": fields names unknown field contact.phone"))
+          "as one that was renamed or removed is")
+      (ok (equal (errors '(contact note))
+                 '("webhook \"h\": fields names contact.note, an internal field, which is never sent"))))))
 
 (defun inquiry (&rest args &key (statuses '("New" "Closed")) (fields (list (make-field :email :text))) &allow-other-keys)
   (apply #'make-model "contact" :inquiry fields :statuses statuses
