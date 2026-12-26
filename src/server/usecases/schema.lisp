@@ -4,7 +4,7 @@
                 #:check-schema #:check-deployable #:schema-model #:model-field #:make-model
                 #:field-name #:field-option #:field-unique-p #:field-internal-p #:model-kind #:field-fields #:field-row-kind
                 #:field-path-parts #:custom-field-fields #:field-key #:field-value #:name-key #:row-field-id
-                #:model-statuses #:status-name #:schema-models)
+                #:model-statuses #:status-name #:schema-models #:model-name)
   (:import-from #:koya-core/validate #:validate-content #:validate-fields #:blank-value-p)
   (:import-from #:koya-core/data #:array-p)
   (:import-from #:access #:access)
@@ -20,7 +20,8 @@
   (:import-from #:koya-core/diff #:diff-schemas #:destructive-changes-p #:tightened-change-p)
   (:import-from #:koya-server/domain/errors #:fail #:conflict #:not-found)
   (:import-from #:koya-server/usecases/ports/spaces
-                #:find-space #:load-schema #:find-model #:save-schema #:space-webhook-secret #:list-spaces)
+                #:find-space #:load-schema #:find-model #:save-schema #:space-webhook-secret #:list-spaces
+                #:model-order #:set-model-order)
   (:import-from #:koya-server/usecases/settings #:totp-enabled-p)
   (:import-from #:koya-server/usecases/ports/deploys
                 #:list-deploys #:count-deploys #:+deploys-kept+)
@@ -36,6 +37,8 @@
            #:resolve-object-model
            #:resolve-inquiry-model
            #:space-schema
+           #:ordered-models
+           #:arrange-models
            #:plan
            #:deploy
            #:replace-schema
@@ -80,6 +83,22 @@
 
 (defun space-schema (name)
   (load-schema (existing-space name)))
+
+(defun ordered-models (space)
+  (let* ((models (schema-models (load-schema space)))
+         (placed (loop :for name :in (model-order space)
+                       :for model := (find name models :key #'model-name :test #'string=)
+                       :when model :collect model)))
+    (append placed (remove-if (lambda (model) (member model placed)) models))))
+
+(defun place-every-model (space)
+  (set-model-order space (mapcar #'model-name (ordered-models space))))
+
+(defun arrange-models (space-name names)
+  (let ((space (resolve-space space-name)))
+    (with-transaction
+      (set-model-order space names)
+      (place-every-model space))))
 
 (defun made-anew-p (changes model)
   (find-if (lambda (c) (and (eq (getf c :op) :change-kind) (equal (getf c :model) model))) changes))
@@ -294,6 +313,8 @@
 (defun store-schema (space schema changes by &optional (via ""))
   (with-transaction
     (save-schema space schema changes :by by :via via)
+    (when (model-order space)
+      (place-every-model space))
     (let ((models (remove-duplicates (mapcar (lambda (change) (getf change :model))
                                              (remove-if-not #'slug-change-p changes))
                                      :test #'equal)))

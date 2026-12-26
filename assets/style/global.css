@@ -221,10 +221,50 @@ body:has(.space-nav:popover-open) {
   }
 }
 .space-nav-item {
-  @apply flex items-center gap-2 rounded-md px-3 py-1.5 text-muted hover:bg-line/50 hover:text-fg;
+  @apply flex items-center gap-2 rounded-md px-3 py-1.5 text-muted select-none hover:bg-line/50 hover:text-fg;
 }
 .space-nav-item[aria-current] {
   @apply bg-accent/10 font-medium text-accent;
+}
+
+/* A model's grip (~model-row) takes the place of its icon while the pointer or
+   the focus is on it. Where nothing hovers, it is at the end of the row instead.
+   A model alone has none.
+   In tiles, each model's box is as tall as its own name needs. */
+.model-row {
+  @apply relative;
+}
+.tiles > .model-row {
+  align-self: start;
+}
+.model-grip {
+  @apply absolute inset-y-0 flex cursor-move items-center justify-center rounded-md text-muted select-none;
+  touch-action: none;
+}
+.model-row:only-child .model-grip {
+  display: none;
+}
+@media (hover: hover) {
+  .model-grip {
+    @apply left-1.5 my-auto h-7 w-7 opacity-0 hover:opacity-100 focus-visible:opacity-100;
+  }
+  .tiles .model-grip {
+    @apply left-2.5;
+  }
+  .model-row:has(.model-grip:is(:hover, :focus-visible)) svg {
+    visibility: hidden;
+  }
+}
+@media (hover: none) {
+  .model-grip {
+    @apply right-0 w-10;
+  }
+  .tiles .model-grip {
+    @apply w-12;
+  }
+  .model-row:not(:only-child) > a {
+    @apply pr-12;
+  }
 }
 
 /* A toast (~toast) comes up, stays a while and goes by itself, and waits while

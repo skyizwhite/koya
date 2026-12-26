@@ -1,9 +1,10 @@
 (defpackage #:koya-spec/server/web/pages/navigation
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:request #:setup-pages #:teardown-pages #:log-in #:blog-model)
+                #:request #:call-action #:setup-pages #:teardown-pages #:log-in #:blog-model)
   (:import-from #:koya-spec/server/schema #:with-two-factor)
-  (:import-from #:koya-server/usecases/schema #:replace-schema)
+  (:import-from #:koya-server/usecases/schema #:replace-schema #:arrange-models)
+  (:import-from #:koya-server/web/ui/model-list #:save-order)
   (:import-from #:koya-server/usecases/contents #:create)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
   (:import-from #:koya-server/domain/content #:content-id)
@@ -72,3 +73,34 @@
         (ok (navigation body))
         (ng (current body)))))
   (ng (navigation (page "/s/ghost/m/blog")) "a space that does not exist has no navigation"))
+
+(defun drawn-models (html)
+  (let ((names '()))
+    (cl-ppcre:do-register-groups (name) ("<input type=\"hidden\" name=\"model\" value=\"([^\"]*)\"" html (nreverse names))
+      (push name names))))
+
+(defun order (space &rest names)
+  (call-action :post (save-order :space space) :form (mapcar (lambda (name) (cons "model" name)) names)))
+
+(deftest the-models-are-put-in-order-where-they-are-listed
+  (testing "on the space's page and in the navigation"
+    (dolist (path '("/s/website" "/s/website/m/blog"))
+      (let ((body (page path)))
+        (ok (search "<form method=\"post\" action=\"" body) path)
+        (ok (search "n-scope=\"koya.savedOrder()\" n-on-change=\"save($el)\"" body) "a move is saved as it is made")
+        (ok (and (search "n-on-pageshow.window=\"e.persisted &amp;&amp; catchUp()\"" body) (search "id=\"model-list\"" body))
+            "and a page gone back to asks for the order there is by now")
+        (ok (equal (drawn-models body) '("blog" "about" "contact")))
+        (ok (search "role=\"button\" tabindex=\"0\" aria-label=\"Move about\"" body) "each by a grip of its own")
+        (ok (search "draggable=\"false\"" body) "and not by its link, which a browser would drag as one"))))
+  (testing "which is the same in both"
+    (multiple-value-bind (status body) (order "website" "contact" "blog" "about")
+      (ok (= status 200))
+      (ok (search "Order saved." body)))
+    (dolist (path '("/s/website" "/s/website/m/blog"))
+      (ok (equal (drawn-models (page path)) '("contact" "blog" "about")) path)))
+  (testing "a form with no model changes nothing"
+    (ok (= 400 (order "website")))
+    (ok (equal (drawn-models (page "/s/website")) '("contact" "blog" "about"))))
+  (ok (= 404 (order "ghost" "blog")) "nor does one for a space that does not exist")
+  (arrange-models "website" '()))

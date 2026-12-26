@@ -12,7 +12,8 @@
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
   (:import-from #:koya-server/web/ui/elements #:~empty-state)
   (:import-from #:koya-server/web/ui/icon #:~icon #:~model-icon)
-  (:import-from #:koya-server/usecases/schema #:load-schema)
+  (:import-from #:koya-server/web/ui/model-list #:~model-list #:~model-row)
+  (:import-from #:koya-server/usecases/schema #:load-schema #:ordered-models)
   (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/usecases/duplicate #:sync-space #:space-sync)
   (:import-from #:koya-core/diff #:format-change)
@@ -91,25 +92,26 @@
                     (~icon :name :export) "Export")))
               (when sync (hsx (~sync-dialog :space name :origin (getf sync :origin))))
               (section
-                (h2 :class "mb-2 text-sm font-semibold text-muted" "Models")
+                (h2 :id "models" :class "mb-2 text-sm font-semibold text-muted" "Models")
                 (if (null (schema-models schema))
                     (hsx (~empty-state
                            (p "This space has no models.")
                            (p :class "mt-2" "Deploy them from your site with koya-ts-sdk's "
                               (code "koya deploy") " and a management key from " (strong "Keys") ".")))
-                    (hsx (ul :class "tiles tiles-3"
-                           (loop :for model :in (schema-models schema) :collect
-                             (hsx (li (a :href (model-url name (model-name model))
-                                         :class "flex items-center justify-between gap-3 px-4 py-3 hover:bg-base"
-                                        (span :class "flex items-center gap-3 font-medium"
+                    (hsx (~model-list :space name :class "tiles tiles-3" :label "models"
+                           (loop :for model :in (ordered-models name) :collect
+                             (hsx (~model-row :name (model-name model)
+                                      (a :href (model-url name (model-name model)) :draggable "false"
+                                         :class "flex items-center justify-between gap-3 px-4 py-3 select-none hover:bg-base"
+                                        (span :class "flex min-w-0 items-center gap-3 font-medium"
                                           (~model-icon :kind (model-kind model) :class "h-4 w-4 text-muted")
-                                          (model-name model))
+                                          (span :class "min-w-0 wrap-anywhere" (model-name model)))
                                         (case (model-kind model)
                                           (:list
-                                           (hsx (span :class "text-sm text-muted"
+                                           (hsx (span :class "shrink-0 text-sm text-muted"
                                                   (format nil "~a content~:p" (count-contents name (model-name model))))))
                                           (:inquiry
-                                           (hsx (span :class "text-sm text-muted"
+                                           (hsx (span :class "shrink-0 text-sm text-muted"
                                                   (format nil "~a inquir~:@p" (count-listed name model))))))))))))))
               (let ((hooks (schema-webhooks schema)))
                 (hsx (section :class "mt-8"

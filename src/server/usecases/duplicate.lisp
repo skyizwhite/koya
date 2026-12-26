@@ -18,7 +18,8 @@
   (:import-from #:koya-core/diff #:content-changes)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
   (:import-from #:koya-server/usecases/ports/spaces
-                #:find-space #:insert-space #:load-schema #:space-origin #:set-space-origin)
+                #:find-space #:insert-space #:load-schema #:space-origin #:set-space-origin
+                #:model-order #:set-model-order)
   (:import-from #:koya-server/usecases/ports/contents
                 #:map-space-contents #:insert-content #:delete-content #:content-history #:record-revision)
   (:import-from #:koya-server/usecases/ports/inquiries #:map-space-inquiries #:insert-inquiry #:delete-inquiry)
@@ -111,6 +112,7 @@
          (let ((schema (load-schema source)))
            (insert-space space (new-webhook-secret))
            (replace-schema space schema :via (duplicated-from source))
+           (set-model-order space (model-order source))
            (when sync (set-space-origin space source))
            (copy-contents source space schema moves)
            (copy-inquiries source space)))))

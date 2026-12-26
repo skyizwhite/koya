@@ -6,13 +6,14 @@
   (:import-from #:koya-server/infra/db/migrations #:migrate)
   (:import-from #:koya-server/domain/errors #:conflict #:not-found #:koya-error-code #:koya-error-details)
   (:import-from #:koya-server/usecases/spaces #:create-space #:remove-space)
-  (:import-from #:koya-server/usecases/schema #:deploy #:replace-schema #:resolve-list-model #:resolve-object-model)
+  (:import-from #:koya-server/usecases/schema #:deploy #:replace-schema #:resolve-list-model #:resolve-object-model
+                #:arrange-models #:ordered-models)
   (:import-from #:koya-server/usecases/ports/settings #:delete-setting)
   (:import-from #:koya-server/usecases/contents #:create)
-  (:import-from #:koya-server/usecases/ports/spaces #:find-model)
+  (:import-from #:koya-server/usecases/ports/spaces #:find-model #:load-schema)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents)
   (:import-from #:koya-core/schema
-                #:make-schema #:make-model #:make-field #:model-fields #:field-name #:field-required-p #:make-webhook)
+                #:make-schema #:make-model #:make-field #:schema-models #:model-name #:model-fields #:field-name #:field-required-p #:make-webhook)
   (:import-from #:koya-server/usecases/ports/inquiries #:insert-inquiry #:model-inquiries)
   (:import-from #:koya-server/domain/inquiry #:make-inquiry #:inquiry-status)
   (:import-from #:koya-server/domain/id #:new-id)
@@ -36,6 +37,35 @@
 
 (defun models (&rest names)
   (make-schema :models (mapcar (lambda (name) (make-model name :list (list (make-field "title" :text)))) names)))
+
+(defun names (models)
+  (mapcar #'model-name models))
+
+(deftest the-owner-puts-the-models-in-an-order
+  (create-space "ordered")
+  (flet ((order () (names (ordered-models "ordered"))))
+    (deploy "ordered" (models "a" "b" "c"))
+    (ok (equal (order) '("a" "b" "c")) "which is the schema's until then")
+    (arrange-models "ordered" '("c" "a" "b"))
+    (ok (equal (order) '("c" "a" "b")))
+    (ok (equal (names (schema-models (load-schema "ordered"))) '("a" "b" "c")) "and the schema keeps its own")
+    (testing "that a deploy leaves"
+      (deploy "ordered" (models "b" "new" "a" "c"))
+      (ok (equal (order) '("c" "a" "b" "new")) "with a new model last")
+      (deploy "ordered" (make-schema :models (list (make-model "b" :list (list (make-field "title" :text)))
+                                                   (make-model "new" :list (list (make-field "title" :text)))
+                                                   (make-model "renamed" :list (list (make-field "title" :text)) :was "a")
+                                                   (make-model "c" :list (list (make-field "title" :text))))))
+      (ok (equal (order) '("c" "renamed" "b" "new")) "and a renamed one where it was")
+      (deploy "ordered" (models "b" "new" "renamed") :force t)
+      (deploy "ordered" (models "c" "b" "new" "renamed"))
+      (ok (equal (order) '("renamed" "b" "new" "c")) "and one that was removed comes back as a new one"))
+    (testing "from a page drawn before a deploy"
+      (arrange-models "ordered" '("new" "ghost" "b"))
+      (ok (equal (order) '("new" "b" "c" "renamed")) "a model it did not know goes last, and one that is gone is left out")
+      (deploy "ordered" (models "newer" "c" "b" "new" "renamed"))
+      (ok (equal (order) '("new" "b" "c" "renamed" "newer")) "before the models of a later deploy")))
+  (ok (signals (arrange-models "ghost" '("a")) 'not-found)))
 
 (defun refused-as (outcome code)
   (and (typep outcome 'conflict) (equal (koya-error-code outcome) code)))

@@ -15,8 +15,8 @@ describe("the rows of a list", () => {
       ${inside}
     </li>`;
 
-  const draw = ({ axis = "", style = "", inside } = {}) => {
-    mount(`<div n-scope><ul id="list" style="${style}" n-ref="list" n-on-init="koya.sortable($el${axis})">
+  const draw = ({ style = "", inside } = {}) => {
+    mount(`<div n-scope><ul id="list" style="${style}" n-ref="list" n-on-init="koya.sortable($el)">
              ${row("a", inside)}${row("b")}${row("c")}
            </ul></div>`);
     changes = 0;
@@ -46,6 +46,24 @@ describe("the rows of a list", () => {
     });
   });
 
+  it("koya.moveByKey moves a row by the arrow keys, and leaves every other key to the browser", () => {
+    mount(`<ul id="list" n-scope n-ref="list">${["a", "b", "c"]
+      .map((id) => `<li id="${id}"><span tabindex="0" n-on-keydown="koya.moveByKey($refs.list, $el, e)">${id}</span></li>`)
+      .join("")}</ul>`);
+    const press = (key, held = {}) => {
+      const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...held });
+      $("#b span").dispatchEvent(event);
+      return `${order()}${event.defaultPrevented ? " taken" : ""}`;
+    };
+    expect(press("ArrowUp")).to.equal("bac taken");
+    expect(press("ArrowDown")).to.equal("abc taken");
+    expect(press("ArrowRight")).to.equal("acb taken");
+    expect(press("ArrowLeft")).to.equal("abc taken");
+    expect(document.activeElement).to.equal($("#b span"));
+    expect(press("Tab")).to.equal("abc");
+    expect(press("ArrowLeft", { altKey: true })).to.equal("abc", "the browser's Back");
+  });
+
   it("koya.removeRow takes the row away, tears it down, and says the list changed", () => {
     draw();
     const gone = $("#b");
@@ -62,6 +80,49 @@ describe("the rows of a list", () => {
     $("#list").append(added);
     nagi.init(added);
     expect(changes).to.equal(1);
+  });
+
+  describe("koya.grabOrTouch", () => {
+    const pointer = (type, el, at = {}) =>
+      el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "touch", ...at }));
+
+    const drawTouchable = () => {
+      mount(`<ul id="list" n-scope n-ref="list">${["a", "b", "c"]
+        .map((id) => `<li id="${id}"><span n-on-pointerdown="koya.grabOrTouch($refs.list, $el, e)">${id}</span></li>`)
+        .join("")}</ul>`);
+      changes = 0;
+      $("#list").addEventListener("change", () => changes++);
+      $("#list").scrollIntoView();
+    };
+
+    const within = (el, part) => {
+      const { left, top, height } = el.getBoundingClientRect();
+      return { clientX: left + 5, clientY: top + height * part };
+    };
+
+    it("carries a row under the finger until it is lifted, and then says the list changed", () => {
+      drawTouchable();
+      pointer("pointerdown", $("#a span"));
+      expect($("#a").draggable).to.equal(false);
+      pointer("pointermove", document, within($("#c"), 0.25));
+      expect(order()).to.equal("bac");
+      pointer("pointermove", document, { ...within($("#c"), 0.75), pointerId: 8 });
+      expect(order()).to.equal("bac", "another finger moves nothing");
+      pointer("pointermove", document, within($("#c"), 0.75));
+      expect(order()).to.equal("bca");
+      expect(changes).to.equal(0);
+      pointer("pointerup", document);
+      expect(changes).to.equal(1);
+      expect($("#a").className).to.equal("");
+      pointer("pointermove", document, within($("#b"), 0.25));
+      expect(order()).to.equal("bca");
+    });
+
+    it("leaves a mouse to drag the row as koya.grab does", () => {
+      drawTouchable();
+      pointer("pointerdown", $("#a span"), { pointerType: "mouse" });
+      expect($("#a").draggable).to.equal(true);
+    });
   });
 
   describe("koya.sortable", () => {
@@ -121,7 +182,7 @@ describe("the rows of a list", () => {
     });
 
     it("goes by the side of the image it is over in a list that runs across", () => {
-      draw({ axis: ", 'x'", style: "display: flex" });
+      draw({ style: "display: flex" });
       press("#c .grip");
       drag("dragstart", $("#c"));
       const { left, top, width, height } = $("#a").getBoundingClientRect();
@@ -131,7 +192,7 @@ describe("the rows of a list", () => {
     });
 
     it("puts the image last when it is past the last one of a list that runs across, and not when it is above", () => {
-      draw({ axis: ", 'x'", style: "display: flex; padding: 50px" });
+      draw({ style: "display: flex; padding: 50px" });
       press("#a .grip");
       drag("dragstart", $("#a"));
       const { right, top, height } = $("#c").getBoundingClientRect();

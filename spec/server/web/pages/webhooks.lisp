@@ -38,7 +38,7 @@
                (ok (= status 200))
                (ok (search ">Models</h2>" body) "the models are under their heading")
                (ok (search ">Webhooks</h2>" body) "and the webhooks under theirs")
-               (ok (< (search "<ul class=\"tiles tiles-3\">" body) (search ">Webhooks</h2>" body))
+               (ok (< (search "<ul class=\"tiles tiles-3\"" body) (search ">Webhooks</h2>" body))
                    "the models in tiles, three to a row on a wide screen")
                (ok (< (search ">Webhooks</h2>" body) (search "<ul class=\"tiles\">" body))
                    "the webhooks two to a row, as their rows are wider")
