@@ -3,7 +3,7 @@
   (:import-from #:koya-core/schema #:model-name #:model-kind)
   (:import-from #:koya-server/usecases/schema #:ordered-models)
   (:import-from #:koya-server/web/lib/urls
-                #:space-url #:model-url #:media-page-url #:keys-url #:deploys-url #:webhook-log-url)
+                #:model-url #:media-page-url #:keys-url #:deploys-url #:webhook-log-url)
   (:import-from #:koya-server/web/ui/icon #:~icon #:~model-icon)
   (:import-from #:koya-server/web/ui/model-list #:~model-list #:~model-row)
   (:export #:~space-nav
@@ -25,13 +25,13 @@
        (nav :id "space-nav" :popover t :aria-label (format nil "Space ~a" space) :class "space-nav"
             :n-scope t :n-on-pagehide.window "$el.hidePopover()"
          (div :class "flex min-h-[2.125rem] items-center justify-between gap-2"
-           (a :href (space-url space) :class "min-w-0 truncate text-2xl font-bold text-fg hover:underline" :title space space)
+           (p :class "min-w-0 truncate text-2xl font-bold text-fg" :title space space)
            (button :type "button" :class "btn btn-icon space-nav-close" :aria-label "Close"
                    :commandfor "space-nav" :command "hide-popover"
              (~icon :name :close)))
          (when models
            (hsx (<> (~group-label :id "space-nav-models" "Models")
-                    (~model-list :space space :class "space-y-0.5" :label "space-nav-models"
+                    (~model-list :space space :label "space-nav-models"
                       (loop :for model :in models
                             :for name := (model-name model)
                             :collect (hsx (~model-row :name name

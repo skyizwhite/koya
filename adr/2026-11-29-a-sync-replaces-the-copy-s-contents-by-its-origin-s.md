@@ -13,7 +13,7 @@ contents, or replace one side with the other.
 ## Decision
 
 - A space duplicated with sync enabled keeps the space it was copied from as
-  its origin. Sync is asked for on the copy's page, and only from origin to
+  its origin. Sync is asked for in the copy's menu, and only from origin to
   copy.
 - A sync replaces the copy's contents, their history and its media by the
   origin's, copied as a duplicate copies them. Nothing is merged: what only

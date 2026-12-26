@@ -10,7 +10,7 @@ need a key for a space that does not exist yet. Only the owner can make spaces.
 
 ## Decision
 
-- **Export** is on a space's page and downloads the zip.
+- **Export** is in a space's menu on the spaces page and downloads the zip.
 - **Import** is on the spaces page.
 - Neither has an API.
 

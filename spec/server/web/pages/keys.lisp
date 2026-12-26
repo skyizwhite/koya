@@ -18,7 +18,7 @@
     (ok (= status 200))
     (ok (search "Delivery keys" body))
     (ok (search "Management keys" body))
-    (ok (search "Inquiry keys" body) "every kind of key lives on the space's page")
+    (ok (search "Inquiry keys" body) "every kind of key lives on one page")
     (ok (search "Webhook secret" body)))
   (testing "a management key is made here and shown once"
     (multiple-value-bind (status body)

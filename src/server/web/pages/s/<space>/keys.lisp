@@ -6,6 +6,7 @@
                 #:list-delivery-keys #:remove-delivery-key #:create-management-key
                 #:list-management-keys #:remove-management-key #:create-inquiry-key
                 #:list-inquiry-keys #:remove-inquiry-key)
+  (:import-from #:koya-server/usecases/schema #:ordered-models)
   (:import-from #:koya-server/usecases/spaces #:find-space)
   (:import-from #:koya-server/domain/key #:key-id #:key-label #:key-created-at)
   (:import-from #:koya-server/web/lib/http #:path-param #:param)
@@ -100,6 +101,11 @@
   (hsx
    (~layout :space space :here :keys
      (h1 :class "mb-8 text-2xl font-bold" "Keys")
+     (when (null (ordered-models space))
+       (hsx (div :class "mb-8"
+              (~empty-state
+                (p "This space has no models.")
+                (p :class "mt-2" "Deploy a schema from your site with a management key, made below.")))))
      (~key-section :space space :kind "delivery")
      (div :class "mt-12"
        (~key-section :space space :kind "management"))

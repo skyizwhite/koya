@@ -79,7 +79,7 @@
 (deftest the-app-can-be-built-again
   (build-app)
   (let ((*app* (build-app)))
-    (ok (= 200 (request :get "/s/website")) "a second build answers as the first")
+    (ok (= 200 (request :get "/s/website/keys")) "a second build answers as the first")
     (ok (= 200 (request :get "/assets/icon.svg")))))
 
 (deftest the-way-back-is-the-request-line-as-sent

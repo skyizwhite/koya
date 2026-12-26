@@ -33,18 +33,12 @@
                                       :model "blog" :event "draft" :content-id "01ARZ3NDEKTSV4RRFFQ69G5FAW"
                                       :ok nil :status nil :response ""
                                       :error "connection refused" :duration-ms 5001)
-           (testing "the space page sends each webhook to its own log"
-             (multiple-value-bind (status body) (request :get "/s/website")
+           (testing "the webhooks of the schema are above their log"
+             (multiple-value-bind (status body) (request :get "/s/website/webhooks")
                (ok (= status 200))
-               (ok (search ">Models</h2>" body) "the models are under their heading")
-               (ok (search ">Webhooks</h2>" body) "and the webhooks under theirs")
-               (ok (< (search "<ul class=\"tiles tiles-3\"" body) (search ">Webhooks</h2>" body))
-                   "the models in tiles, three to a row on a wide screen")
-               (ok (< (search ">Webhooks</h2>" body) (search "<ul class=\"tiles\">" body))
-                   "the webhooks two to a row, as their rows are wider")
-               (ok (search "/s/website/webhooks?label=revalidate" body) "the row is a link to that hook's log")
-               (ok (search "\"/s/website/webhooks\"" body) "and View log links to the unfiltered log")
-               (ok (search "View log" body))
+               (ok (< (search "<ul class=\"tiles\">" body) (search "<h2 id=\"log\"" body) (search "id=\"deliveries\"" body)))
+               (ok (search "href=\"/s/website/webhooks?label=revalidate#log\"" body) "each a link to its own log")
+               (ok (search ">https:&#x2F;&#x2F;site.test&#x2F;api&#x2F;index</code>" body) "with where it is sent")
                (ok (cl-ppcre:scan "revalidate</span><span[^>]*>all models</span>" body)
                    "a webhook's label, then all models when it has no :only")
                (ok (cl-ppcre:scan "blog-build</span><span[^>]*>blog</span>" body)
@@ -131,7 +125,9 @@
       (ng (search "/s/website/webhooks?model=" body)))
     (multiple-value-bind (status body) (request :get "/s/website/m/about")
       (ok (= status 200))
-      (ng (search "/s/website/webhooks?model=" body)))))
+      (ng (search "/s/website/webhooks?model=" body))))
+  (ok (search "This space has no webhooks." (nth-value 1 (request :get "/s/website/webhooks")))
+      "and the page of the log says there are none"))
 
 (deftest the-log-is-filtered-in-place
   (exec "DELETE FROM webhook_deliveries")

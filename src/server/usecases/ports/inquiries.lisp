@@ -18,7 +18,7 @@
 
 (defgeneric list-inquiries (space model schema-model &key statuses filters search limit offset))
 
-(defgeneric count-inquiries (space model &key statuses))
+(defgeneric count-inquiries (space model))
 
 (defgeneric find-inquiry (space model id))
 

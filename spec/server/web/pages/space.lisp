@@ -1,9 +1,8 @@
 (defpackage #:koya-spec/server/web/pages/space
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:request #:call-action #:setup-pages #:teardown-pages #:log-in #:moved-to #:asked-first #:blog-model)
-  (:import-from #:koya-server/web/pages/index #:copy-space)
-  (:import-from #:koya-server/web/pages/s/<space>/index #:sync)
+                #:request #:call-action #:setup-pages #:teardown-pages #:log-in #:submitting #:blog-model)
+  (:import-from #:koya-server/web/pages/index #:copy-space #:sync)
   (:import-from #:koya-server/usecases/spaces #:remove-space)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
@@ -27,31 +26,27 @@
   (ok (= 200 (duplicate "plain")))
   (ok (= 200 (duplicate "dev" '("sync" . "on"))))
   (testing "a copy made without it has no sync"
-    (let ((body (nth-value 1 (request :get "/s/plain"))))
-      (ng (search "Sync" body))
-      (ng (search "sync-space" body))))
+    (ng (search "sync-space-plain" (nth-value 1 (request :get "/")))))
   (testing "one made with it names its origin and offers the sync behind a dialog"
-    (let ((body (nth-value 1 (request :get "/s/dev"))))
-      (ok (search "<span class=\"text-sm font-normal text-muted\">fork of <a href=\"/s/website\"" body)
-          "beside its name, linking to the origin")
-      (ng (search "<section class=\"mb-8 rounded-md" body) "in no section of its own")
-      (ok (asked-first body "sync-space" (sync :space "dev")))
-      (ok (search "commandfor=\"sync-space\" command=\"show-modal\" class=\"btn\">" body) "a button on")
-      (ok (< (search "/s/dev/keys" body) (search "commandfor=\"sync-space\"" body) (search "/s/dev/export" body))
-          "between Keys and Export")))
+    (let* ((body (nth-value 1 (request :get "/")))
+           (menu (search "<div id=\"space-menu-dev\"" body))
+           (dialog (search "<dialog id=\"sync-space-dev\"" body)))
+      (ok (search ">fork of website</span>" body))
+      (ok (< menu (search "commandfor=\"sync-space-dev\" command=\"show-modal\"" body) (search "</div>" body :start2 menu))
+          "in the space's menu")
+      (ok (search (submitting (sync) "$submit(e)") body :start2 dialog :end2 (search "</dialog>" body :start2 dialog)))))
   (testing "nor has the origin"
-    (ng (search "sync-space" (nth-value 1 (request :get "/s/website")))))
+    (ng (search "sync-space-website" (nth-value 1 (request :get "/")))))
   (dolist (space '("plain" "dev")) (remove-space space)))
 
-(deftest a-copy-is-synced-from-its-page
+(deftest a-copy-is-synced-from-its-menu
   (duplicate "dev" '("sync" . "on"))
   (let ((post (content-id (create "website" (find-model "website" "blog") (list :title "From the origin") :publish t))))
-    (multiple-value-bind (status body headers) (call-action :post (sync :space "dev"))
-      (declare (ignore body))
+    (multiple-value-bind (status body) (call-action :post (sync) :form '(("name" . "dev")))
       (ok (= status 200))
-      (ok (string= (moved-to headers) "/s/dev") "it answers the space's page")
-      (ok (search "Space dev synced from website." (nth-value 1 (request :get "/s/dev"))) "with a toast"))
-    (ok (stored-content "dev" post) "which holds the origin's contents"))
+      (ok (search "<div id=\"spaces\">" body) "it answers the list, its dialogs closed")
+      (ok (search "Space dev synced from website." body) "and a toast"))
+    (ok (stored-content "dev" post) "and the copy holds the origin's contents"))
   (remove-space "dev"))
 
 (deftest a-copy-whose-models-differ-is-not-synced
@@ -60,18 +55,19 @@
                                                    (make-model "about" :object (list (make-field :body :richtext))
                                                                :history t)
                                                    (make-model "tag" :list (list (make-field :name :text))))))
-  (testing "its button is off, and the page says what differs"
-    (let ((body (nth-value 1 (request :get "/s/dev"))))
-      (ok (search "commandfor=\"sync-space\" command=\"show-modal\" class=\"btn\" disabled title=\"" body))
-      (let ((title (subseq body (search "disabled title=\"" body))))
-        (ok (search "differ from those of website" title) "and its title says why")
-        (ok (search "- tag" title) "naming each difference as a deploy does"))))
+  (testing "its dialog says what differs in place of offering the sync"
+    (let* ((body (nth-value 1 (request :get "/")))
+           (start (search "<dialog id=\"sync-space-dev\"" body))
+           (dialog (subseq body start (search "</dialog>" body :start2 start))))
+      (ok (search "differ from those of" dialog))
+      (ok (search "- tag" dialog) "naming each difference as a deploy does")
+      (ng (search "type=\"submit\"" dialog))))
   (testing "and the sync is refused in the dialog"
-    (multiple-value-bind (status body) (call-action :post (sync :space "dev"))
+    (multiple-value-bind (status body) (call-action :post (sync) :form '(("name" . "dev")))
       (ok (= status 409))
-      (ok (search "<p id=\"sync-error\"" body))
+      (ok (search "<p id=\"sync-error-dev\"" body))
       (ng (search "<dialog" body))
       (ok (search "differ" body))))
   (testing "an unknown space is not synced"
-    (ok (= 404 (call-action :post (sync :space "ghost")))))
+    (ok (= 404 (call-action :post (sync) :form '(("name" . "ghost"))))))
   (remove-space "dev"))
