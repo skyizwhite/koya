@@ -6,7 +6,7 @@
 (register-system-packages "verbose" '(:org.shirakumo.verbose))
 
 (defsystem "koya-server"
-  :version "1.2.2"
+  :version "1.3.0"
   :description "koya - self-hosted headless CMS optimized for personal use (server)"
   :author "Akira Tempaku <paku@skyizwhite.dev>"
   :license "AGPL-3.0-or-later"

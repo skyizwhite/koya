@@ -82,7 +82,7 @@ set. Calls that take `:space` accept a symbol or
 a string and downcase it, and default to `koya-sdk:*space*`.
 
 ```lisp
-(koya-sdk:me)   ; => (:space "website" :version "1.2.2")
+(koya-sdk:me)   ; => (:space "website" :version "1.3.0")
 ```
 
 `me` gives the space the management key belongs to and the version of the
@@ -124,7 +124,7 @@ the same name, so the schema can be edited live from the REPL.
 ```
 
 - **`(defwebhooks &rest webhooks)`** — each form is evaluated and must produce a
-  `(webhook label url &key only on)`. Re-evaluating replaces the whole list.
+  `(webhook label url &key only on fields)`. Re-evaluating replaces the whole list.
 - **`(defmodel name (&key kind preview-url public-url label was history statuses) &body fields)`** —
   `:kind` is required and is `:list` (many contents), `:object` (exactly one) or
   `:inquiry` (what a site's form sends, see
