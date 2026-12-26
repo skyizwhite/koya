@@ -23,7 +23,7 @@
       });
 
     const results = Promise.all(
-      ["settling", "editor", "uploader", "importer", "bulk", "picker", "rows", "order", "quill"].map((name) => import(`./${name}.js`)),
+      ["settling", "editor", "uploader", "importer", "bulk", "picker", "rows", "order", "scroll", "quill"].map((name) => import(`./${name}.js`)),
     ).then(run);
   </script>
 </html>

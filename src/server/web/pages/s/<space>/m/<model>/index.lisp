@@ -16,7 +16,8 @@
   (:import-from #:koya-server/web/lib/urls #:content-url #:model-url #:webhook-log-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing-model)
-  (:import-from #:koya-server/web/ui/elements #:~status-badge #:~empty-state #:~pager #:~confirm-dialog #:~search-form)
+  (:import-from #:koya-server/web/ui/elements #:~status-badge #:~empty-state #:~pager #:~confirm-dialog #:~search-form
+                #:~table-box)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal)
   (:import-from #:ningle-actions #:defaction)
@@ -239,7 +240,7 @@
                                     ((not (blank-p status)) "No contents with this status.")
                                     (t "No contents yet."))))
            (hsx (form :method "post" :n-scope "koya.bulk({ ids })" :data-ids (to-json (map 'vector #'content-id contents))
-                  (div :class "overflow-x-auto rounded-md border border-line bg-panel"
+                  (~table-box :id "contents-table"
                     (table :class "w-full text-sm"
                       (thead (tr :class "border-b border-line text-left text-muted"
                                (th :class "py-2 pl-4 pr-2"

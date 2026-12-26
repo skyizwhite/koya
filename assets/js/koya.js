@@ -48,6 +48,13 @@
     },
   });
 
+  const scrolled = new Map();
+
+  koya.keepScroll = (el) => {
+    if (scrolled.has(el.id)) el.scrollLeft = scrolled.get(el.id);
+    el.addEventListener("destroy", () => scrolled.set(el.id, el.scrollLeft));
+  };
+
   koya.reveal = (event) => {
     const el = event.target;
     const observer = new IntersectionObserver((entries) => {
