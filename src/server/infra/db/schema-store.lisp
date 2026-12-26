@@ -23,7 +23,7 @@
                 #:now-iso)
   (:import-from #:koya-server/usecases/ports/spaces
                 #:load-schema #:save-schema #:list-spaces #:find-space #:insert-space
-                #:delete-space #:find-model #:space-webhooks #:space-webhook-secret
+                #:delete-space #:find-model #:model-order #:set-model-order #:space-webhooks #:space-webhook-secret
                 #:set-webhook-secret #:space-origin #:set-space-origin))
 (in-package #:koya-server/infra/db/schema-store)
 
@@ -78,6 +78,17 @@
   (let ((schema (load-schema space-name)))
     (and schema (schema-model schema model-name))))
 
+(defmethod model-order (space-name)
+  (mapcar (lambda (row) (col row "name"))
+          (fetch "SELECT name FROM models WHERE space = ? AND place IS NOT NULL ORDER BY place" space-name)))
+
+(defmethod set-model-order (space-name names)
+  (with-db-transaction
+    (exec "UPDATE models SET place = NULL WHERE space = ?" space-name)
+    (loop :for name :in names
+          :for place :from 0
+          :do (exec "UPDATE models SET place = ? WHERE space = ? AND name = ?" place space-name name))))
+
 (defmethod space-webhook-secret (space-name)
   (fetch-value "SELECT webhook_secret FROM spaces WHERE name = ?" space-name))
 
@@ -102,8 +113,8 @@
   (forget-schema name))
 
 (defun rename-model-rows (space from to)
-  (exec "INSERT INTO models (space, name, kind, definition, position)
-         SELECT space, ?, kind, definition, position FROM models WHERE space = ? AND name = ?"
+  (exec "INSERT INTO models (space, name, kind, definition, position, place)
+         SELECT space, ?, kind, definition, position, place FROM models WHERE space = ? AND name = ?"
         to space from)
   (exec "UPDATE contents SET model = ? WHERE space = ? AND model = ?" to space from)
   (rename-inquiry-models space from to)

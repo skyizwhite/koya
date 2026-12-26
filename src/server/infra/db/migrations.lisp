@@ -283,7 +283,9 @@
         label TEXT NOT NULL DEFAULT '',
         created_at TEXT NOT NULL)")
     (26
-     "ALTER TABLE inquiries DROP COLUMN memo")))
+     "ALTER TABLE inquiries DROP COLUMN memo")
+    (27
+     "ALTER TABLE models ADD COLUMN place INTEGER")))
 
 (defun drop-slug-options ()
   (dolist (row (fetch "SELECT space, name, definition FROM models"))

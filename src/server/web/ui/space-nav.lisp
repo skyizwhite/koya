@@ -1,26 +1,26 @@
 (defpackage #:koya-server/web/ui/space-nav
   (:use #:cl #:hsx)
-  (:import-from #:koya-core/schema #:schema-models #:model-name #:model-kind)
-  (:import-from #:koya-server/usecases/schema #:load-schema)
+  (:import-from #:koya-core/schema #:model-name #:model-kind)
+  (:import-from #:koya-server/usecases/schema #:ordered-models)
   (:import-from #:koya-server/web/lib/urls
                 #:space-url #:model-url #:media-page-url #:keys-url #:deploys-url #:webhook-log-url)
   (:import-from #:koya-server/web/ui/icon #:~icon #:~model-icon)
+  (:import-from #:koya-server/web/ui/model-list #:~model-list #:~model-row)
   (:export #:~space-nav
            #:~space-nav-button))
 (in-package #:koya-server/web/ui/space-nav)
 
 (defcomp ~item (&key href label current children)
-  (hsx (li (a :href href :aria-current (and current "true") :class "space-nav-item" :title label
-              children
-              (span :class "truncate" label)))))
+  (hsx (a :href href :aria-current (and current "true") :class "space-nav-item" :title label
+         children
+         (span :class "truncate" label))))
 
-(defcomp ~group (&key id label children)
-  (hsx (<> (p :id id :class "mt-6 mb-1.5 px-3 text-base font-semibold text-fg" label)
-           (ul :aria-labelledby id :class "space-y-0.5" children))))
+(defcomp ~group-label (&key id children)
+  (hsx (p :id id :class "mt-6 mb-1.5 px-3 text-base font-semibold text-fg" children)))
 
 (defcomp ~space-nav (&key space here)
   (flet ((current (place) (equal place here)))
-    (let ((models (schema-models (load-schema space))))
+    (let ((models (ordered-models space)))
       (hsx
        (nav :id "space-nav" :popover t :aria-label (format nil "Space ~a" space) :class "space-nav"
             :n-scope t :n-on-pagehide.window "$el.hidePopover()"
@@ -30,17 +30,21 @@
                    :commandfor "space-nav" :command "hide-popover"
              (~icon :name :close)))
          (when models
-           (hsx (~group :id "space-nav-models" :label "Models"
-                  (loop :for model :in models
-                        :for name := (model-name model)
-                        :collect (hsx (~item :href (model-url space name) :label name :current (current name)
-                                        (~model-icon :kind (model-kind model))))))))
-         (~group :id "space-nav-space" :label "Space"
-           (~item :href (media-page-url space) :label "Media" :current (current :media) (~icon :name :media))
-           (~item :href (webhook-log-url space) :label "Webhooks" :current (current :webhooks) (~icon :name :webhook))
-           (~item :href (keys-url space) :label "Keys" :current (current :keys) (~icon :name :key))
-           (~item :href (deploys-url space) :label "Schema Deploys" :current (current :deploys)
-             (~icon :name :history))))))))
+           (hsx (<> (~group-label :id "space-nav-models" "Models")
+                    (~model-list :space space :class "space-y-0.5" :label "space-nav-models"
+                      (loop :for model :in models
+                            :for name := (model-name model)
+                            :collect (hsx (~model-row :name name
+                                            (~item :href (model-url space name) :label name :current (current name)
+                                              (~model-icon :kind (model-kind model))))))))))
+         (~group-label :id "space-nav-space" "Space")
+         (ul :class "space-y-0.5" :aria-labelledby "space-nav-space"
+           (li (~item :href (media-page-url space) :label "Media" :current (current :media) (~icon :name :media)))
+           (li (~item :href (webhook-log-url space) :label "Webhooks" :current (current :webhooks)
+                 (~icon :name :webhook)))
+           (li (~item :href (keys-url space) :label "Keys" :current (current :keys) (~icon :name :key)))
+           (li (~item :href (deploys-url space) :label "Schema Deploys" :current (current :deploys)
+                 (~icon :name :history)))))))))
 
 (defcomp ~space-nav-button (&key space)
   (hsx

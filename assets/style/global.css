@@ -227,6 +227,36 @@ body:has(.space-nav:popover-open) {
   @apply bg-accent/10 font-medium text-accent;
 }
 
+/* A model's grip (~model-row) takes the place of its icon while the pointer or
+   the focus is there. Where nothing hovers, it is at the end of the row instead. */
+.model-row {
+  @apply relative;
+}
+.model-grip {
+  @apply absolute inset-y-0 left-0 flex w-10 cursor-move items-center justify-center rounded-md text-muted opacity-0 select-none focus-visible:opacity-100;
+  touch-action: none;
+}
+.tiles .model-grip {
+  @apply w-12;
+}
+@media (hover: hover) {
+  .model-row:hover .model-grip {
+    @apply opacity-100;
+  }
+  .model-row:hover svg,
+  .model-row:has(.model-grip:focus-visible) svg {
+    visibility: hidden;
+  }
+}
+@media (hover: none) {
+  .model-grip {
+    @apply right-0 left-auto opacity-100;
+  }
+  .model-row > a {
+    @apply pr-12;
+  }
+}
+
 /* A toast (~toast) comes up, stays a while and goes by itself, and waits while
    the pointer is on it. It stays in the page, invisible, until the next one takes
    its place. */

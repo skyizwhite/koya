@@ -8,7 +8,7 @@
   (:import-from #:koya-server/usecases/spaces #:create-space #:remove-space)
   (:import-from #:koya-server/usecases/duplicate #:duplicate-space #:sync-space #:space-sync)
   (:import-from #:koya-server/usecases/contents #:destroy)
-  (:import-from #:koya-server/usecases/schema #:replace-schema #:deploy)
+  (:import-from #:koya-server/usecases/schema #:replace-schema #:deploy #:arrange-models #:ordered-models)
   (:import-from #:koya-server/usecases/contents #:create #:update-draft)
   (:import-from #:koya-server/usecases/keys
                 #:create-delivery-key #:create-management-key #:list-delivery-keys #:list-management-keys
@@ -157,6 +157,18 @@
             "and for the space it was copied from"))
       (remove-space "site-copy")
       (remove-space "site"))))
+
+(deftest a-copy-starts-with-the-order-of-the-source-s-models
+  (create-space "site")
+  (replace-schema "site" (source-schema))
+  (flet ((order (space) (mapcar #'model-name (ordered-models space))))
+    (arrange-models "site" '("post" "tag"))
+    (duplicate-space "site" "dev" :sync t)
+    (ok (equal (order "dev") '("post" "tag")))
+    (arrange-models "dev" '("tag" "post"))
+    (sync-space "dev")
+    (ok (equal (order "dev") '("tag" "post")) "and a sync leaves the one it was given since"))
+  (dolist (space '("dev" "site")) (remove-space space)))
 
 (deftest a-space-is-duplicated-only-under-a-free-good-name
   (create-space "site")

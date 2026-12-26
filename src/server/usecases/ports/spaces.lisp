@@ -7,6 +7,8 @@
            #:load-schema
            #:save-schema
            #:find-model
+           #:model-order
+           #:set-model-order
            #:space-webhooks
            #:space-webhook-secret
            #:set-webhook-secret
@@ -27,6 +29,10 @@
 (defgeneric save-schema (space-name schema changes &key by via))
 
 (defgeneric find-model (space-name model-name))
+
+(defgeneric model-order (space-name))
+
+(defgeneric set-model-order (space-name names))
 
 (defgeneric space-webhooks (name))
 

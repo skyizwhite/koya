@@ -5,7 +5,7 @@
   (:import-from #:koya-server/usecases/actor #:*actor*)
   (:import-from #:koya-server/usecases/ports/spaces
                 #:load-schema #:find-space #:insert-space #:space-webhook-secret
-                #:set-webhook-secret)
+                #:set-webhook-secret #:model-order #:set-model-order)
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-server/usecases/contents #:value-taken-p)
   (:import-from #:koya-server/usecases/ports/keys
@@ -119,6 +119,7 @@
          (document (list :space space
                          :exported-at (now-iso)
                          :schema schema
+                         :model-order (coerce (model-order space) 'vector)
                          :media (map 'vector #'media->document media)
                          :webhook-secret (space-webhook-secret space)
                          :delivery-keys (map 'vector #'key->document (stored-delivery-keys space))
@@ -312,6 +313,7 @@
           (management-keys (parse-keys document :management-keys))
           (inquiry-keys (parse-keys document :inquiry-keys)))
       (prog1 (import-into space archive schema media
+                          :model-order (coerce (array-field document :model-order) 'list)
                           :secret (string-field document :webhook-secret)
                           :delivery-keys delivery-keys
                           :management-keys management-keys
@@ -342,7 +344,7 @@
     (unless (insert-inquiry inquiry)
       (fail "Inquiry ~a appears twice in the archive" (inquiry-id inquiry)))))
 
-(defun import-into (space archive schema media &key secret delivery-keys management-keys inquiry-keys by)
+(defun import-into (space archive schema media &key model-order secret delivery-keys management-keys inquiry-keys by)
   (call-with-written-media
    space
    (lambda (wrote)
@@ -351,6 +353,7 @@
        (check-target space)
        (unless (find-space space) (insert-space space (new-webhook-secret)))
        (replace-schema space schema :by by :via +imported+)
+       (set-model-order space model-order)
        (when secret (set-webhook-secret space secret))
        (unless (and (every (lambda (k) (insert-delivery-key space k)) delivery-keys)
                     (every (lambda (k) (insert-management-key space k)) management-keys)

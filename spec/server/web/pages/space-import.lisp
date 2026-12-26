@@ -5,7 +5,7 @@
   (:import-from #:koya-server/domain/key #:make-key #:key-id #:key-label #:hash-key)
   (:import-from #:koya-server/usecases/ports/keys #:insert-delivery-key #:insert-management-key)
   (:import-from #:koya-server/usecases/ports/deploys #:list-deploys)
-  (:import-from #:koya-server/usecases/schema #:replace-schema)
+  (:import-from #:koya-server/usecases/schema #:replace-schema #:arrange-models #:ordered-models)
   (:import-from #:koya-spec/server/web/pages/support
                 #:moved-to #:post-login #:*secret* #:*cookie* #:request #:location #:setup-pages #:teardown-pages #:log-in)
   (:import-from #:koya-server/usecases/ports/spaces #:find-space #:delete-space #:load-schema
@@ -125,6 +125,7 @@
   (post-login :form `(("secret" . ,*secret*)))
   (create-space "archive")
   (replace-schema "archive" (archive-schema))
+  (arrange-models "archive" '("post" "tag"))
   (let* ((media (store-upload "archive" (png-bytes 4 5) :filename "cover.png" :alt "A cover"))
          (tag (progn (insert-content (make-content :id "tag-1" :space "archive" :model "tag" :status "published"
                                                    :published (list :name "lisp")
@@ -179,6 +180,7 @@
           (ok (string= location "/s/archive")))
         (ok (search "Space archive imported." (nth-value 1 (request :get "/s/archive"))))
         (ok (equal (mapcar #'model-name (schema-models (load-schema "archive"))) '("tag" "post")))
+        (ok (equal (mapcar #'model-name (ordered-models "archive")) '("post" "tag")) "in the order the owner gave them")
         (ok (equal (mapcar #'webhook-url (space-webhooks "archive")) '("https://site.test/hook"))
             "with its webhooks")
         (ok (string= (space-webhook-secret "archive") old-secret)

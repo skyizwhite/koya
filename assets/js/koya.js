@@ -239,6 +239,15 @@
     changed(row);
   };
 
+  const steps = { ArrowUp: -1, ArrowLeft: -1, ArrowDown: 1, ArrowRight: 1 };
+
+  koya.moveByKey = (list, handle, event) => {
+    const step = steps[event.key];
+    if (!step || event.altKey || event.ctrlKey || event.metaKey) return;
+    event.preventDefault();
+    koya.moveRow(list, handle, step);
+  };
+
   koya.removeRow = (list, button) => {
     const row = rowOf(list, button);
     nagi.destroy(row);
@@ -246,11 +255,52 @@
     changed(list);
   };
 
+  const runsAcross = (list) => list.children.length > 1 && list.children[0].offsetTop === list.children[1].offsetTop;
+
+  const moveTo = (list, dragged, target, { clientX, clientY }) => {
+    const across = runsAcross(list);
+    const over = rowOf(list, target);
+    if (!over) {
+      if (target !== list) return false;
+      const last = list.lastElementChild;
+      const box = last?.getBoundingClientRect();
+      const beyond = box && (across ? clientX > box.right && clientY > box.top : clientY > box.bottom);
+      if (beyond && last !== dragged) list.append(dragged);
+      return true;
+    }
+    if (over === dragged) return true;
+    const box = over.getBoundingClientRect();
+    const before = across ? clientX < box.left + box.width / 2 : clientY < box.top + box.height / 2;
+    if (before) over.before(dragged);
+    else over.after(dragged);
+    return true;
+  };
+
+  const followFinger = (list, row, pointerId) => {
+    const listening = new AbortController();
+    const on = (type, handle) =>
+      document.addEventListener(type, (event) => event.pointerId === pointerId && handle(event), { signal: listening.signal });
+    const drop = () => {
+      listening.abort();
+      row.classList.remove("opacity-50");
+      changed(row);
+    };
+    row.classList.add("opacity-50");
+    on("pointermove", (event) => moveTo(list, row, document.elementFromPoint(event.clientX, event.clientY), event));
+    on("pointerup", drop);
+    on("pointercancel", drop);
+  };
+
   koya.grab = (list, handle) => {
     rowOf(list, handle).draggable = true;
   };
 
-  koya.sortable = (list, axis) => {
+  koya.grabOrTouch = (list, handle, event) => {
+    if (event.pointerType === "touch") followFinger(list, rowOf(list, handle), event.pointerId);
+    else koya.grab(list, handle);
+  };
+
+  koya.sortable = (list) => {
     let dragged = null;
     document.addEventListener("pointerup", () => {
       if (dragged) return;
@@ -264,25 +314,8 @@
       event.dataTransfer.setData("text/plain", "");
       dragged.classList.add("opacity-50");
     });
-    const across = axis === "x";
     list.addEventListener("dragover", (event) => {
-      if (!dragged) return;
-      const over = rowOf(list, event.target);
-      if (!over) {
-        if (event.target !== list) return;
-        event.preventDefault();
-        const last = list.lastElementChild;
-        const box = last?.getBoundingClientRect();
-        const beyond = box && (across ? event.clientX > box.right && event.clientY > box.top : event.clientY > box.bottom);
-        if (beyond && last !== dragged) list.append(dragged);
-        return;
-      }
-      event.preventDefault();
-      if (over === dragged) return;
-      const box = over.getBoundingClientRect();
-      const before = across ? event.clientX < box.left + box.width / 2 : event.clientY < box.top + box.height / 2;
-      if (before) over.before(dragged);
-      else over.after(dragged);
+      if (dragged && moveTo(list, dragged, event.target, event)) event.preventDefault();
     });
     list.addEventListener("dragend", () => {
       if (!dragged) return;
@@ -291,6 +324,39 @@
       changed(dragged);
       dragged = null;
     });
+  };
+
+  koya.savedOrder = () => {
+    let list = null;
+    let saved = [];
+    let saving = false;
+    const rows = () => Array.from(list.children);
+    const putBack = () => {
+      const focused = document.activeElement;
+      list.append(...saved);
+      if (list.contains(focused)) focused.focus();
+    };
+    return {
+      keep(drawn) {
+        list = drawn;
+        saved = rows();
+      },
+      async save(form) {
+        if (saving) return;
+        saving = true;
+        let made = rows();
+        while (made.some((row, at) => row !== saved[at])) {
+          const answer = await this.$submit(form);
+          if (!succeeded(answer)) {
+            putBack();
+            break;
+          }
+          saved = made;
+          made = rows();
+        }
+        saving = false;
+      },
+    };
   };
 
   koya.picker = (dialog, { action }) => ({

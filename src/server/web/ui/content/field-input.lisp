@@ -145,7 +145,7 @@
   (hsx
    (div :class "space-y-2" :n-scope t
      (ul :id name :class "flex flex-wrap gap-3 empty:hidden" :n-ref "list"
-         :n-on-init "koya.sortable($el, 'x')"
+         :n-on-init "koya.sortable($el)"
        (loop :for (id . media) :in entries :collect (hsx (~media-entry :name name :id id :media media))))
      (button :type "button" :class "btn"
              :data-action (media-entries :space space :name name)

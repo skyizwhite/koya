@@ -45,7 +45,9 @@ problem.
 | `models` | array of [model](#model) | optional; names unique |
 | `customFields` | array of [custom field](#custom-field) | optional; names unique; omitted from the output when empty |
 
-The `models` order is the order the admin UI shows. A deploy to a space the
+The `models` order is the order the admin UI shows, until the owner reorders the
+models there. From then on a deploy leaves the owner's order as it is, and a
+model it adds goes last. A deploy to a space the
 management key does not belong to, one that does not exist included, is refused
 with `403 forbidden`; it never makes one.
 

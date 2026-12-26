@@ -70,7 +70,7 @@ CREATE TABLE models (
   name TEXT NOT NULL,
   kind TEXT NOT NULL,
   definition TEXT NOT NULL,
-  position INTEGER NOT NULL DEFAULT 0,
+  position INTEGER NOT NULL DEFAULT 0, place INTEGER,
   PRIMARY KEY (space, name));
 CREATE TABLE schema_deploys (
   id TEXT PRIMARY KEY,
