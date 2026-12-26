@@ -62,6 +62,7 @@
   (create-space "website")
   (configure :base-url (format nil "http://127.0.0.1:~a" *port*)
              :management-key (create-management-key "website" :label "client")
+             :delivery-key (create-delivery-key "website" :label "client")
              :space "website")
   (declare-site))
 
@@ -154,7 +155,6 @@
     (deploy :force t :stream (make-broadcast-stream))))
 
 (deftest contents-and-delivery
-  (configure :delivery-key (create-delivery-key "website" :label "client"))
   (let* ((tag (admin-create-list-content 'tag '(:name "lisp") :publish t))
          (post (admin-create-list-content 'blog (list :title "Hello" :body "# Hi" :tags (list (getf tag :id))))))
     (ok (string= (getf tag :status) "published"))
