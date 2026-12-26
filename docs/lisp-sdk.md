@@ -124,7 +124,7 @@ the same name, so the schema can be edited live from the REPL.
 ```
 
 - **`(defwebhooks &rest webhooks)`** — each form is evaluated and must produce a
-  `(webhook label url &key only on)`. Re-evaluating replaces the whole list.
+  `(webhook label url &key only on fields)`. Re-evaluating replaces the whole list.
 - **`(defmodel name (&key kind preview-url public-url label was history statuses) &body fields)`** —
   `:kind` is required and is `:list` (many contents), `:object` (exactly one) or
   `:inquiry` (what a site's form sends, see
