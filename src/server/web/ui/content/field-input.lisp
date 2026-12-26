@@ -216,7 +216,7 @@
               :n-ref "rows" :n-on-init "koya.sortable($el)"
            children)
          (div :class "flex items-center gap-2"
-           (select :aria-label (format nil "Custom field of a new ~a row" (field-name field)) :n-ref "kind" :class "w-auto"
+           (select :aria-label (format nil "Custom field of a new ~a row" (field-name field)) :n-ref "kind" :class "text-sm"
              (loop :for kind :in (field-row-kinds field) :collect
                (hsx (option :value (custom-field-name kind) (custom-field-name kind)))))
            (button :type "button" :class "btn" :n-on-click "add($refs.kind)"
