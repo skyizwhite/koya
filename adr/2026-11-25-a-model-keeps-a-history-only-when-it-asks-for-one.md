@@ -13,8 +13,8 @@ models whose editors need one, and the table grew with each of them.
 
 - A model keeps a history only when its definition says so: `"history": true`
   in the schema, `:history t` in `defmodel`. Without it a write to its contents
-  leaves no revision, and the admin UI has no history for them: no link in the
-  editor, and the history page answers `404`.
+  leaves no revision, and the admin UI has no history for them: the editor
+  opens none.
 - A deploy that takes `history` away from a model deletes that model's
   revisions, and is destructive: the deploy is refused until it is forced, as
   removing a field is. Giving a model `history` is not destructive, and its

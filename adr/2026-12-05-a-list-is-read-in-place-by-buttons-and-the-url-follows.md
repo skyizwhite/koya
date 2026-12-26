@@ -19,10 +19,10 @@ several tabs of one list.
 ## Decision
 
 Searching, filtering, sorting and paging -- the content list, the media library,
-the webhook log, the deploy log and a content's history -- are actions. Each
-draws again the part of the page it changes, and names the page's own URL for
-the new state in Nagi's `n-replace-url` header, which the page puts in place of
-its URL as the answer is drawn.
+the webhook log and the deploy log -- are actions. Each draws again the part of
+the page it changes, and names the page's own URL for the new state in Nagi's
+`n-replace-url` header, which the page puts in place of its URL as the answer is
+drawn.
 The page's GET still reads that state from the query string, so a reload, a
 bookmark or a shared link shows the same.
 

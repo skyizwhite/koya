@@ -273,7 +273,7 @@
 (defcomp ~list-page (&key space model state contents total pages)
   (let ((model-name (model-name model)))
     (hsx
-     (~layout :space space :crumbs (list (cons model-name nil))
+     (~layout :space space :here model-name
        (div :class "mb-6 flex flex-wrap items-center justify-between gap-3"
          (h1 :class "text-2xl font-bold" model-name
            (~content-count :space space :model model :state state :total total))

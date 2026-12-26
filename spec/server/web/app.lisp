@@ -1,6 +1,7 @@
 (defpackage #:koya-spec/server/web/app
   (:use #:cl #:rove)
   (:import-from #:koya-server/web/ui/content/editor #:edit-content)
+  (:import-from #:koya-server/web/ui/content/history #:browse-history)
   (:import-from #:koya-server/web/ui/media/picker #:media-picker)
   (:import-from #:koya-server/web/ui/content/reference-picker #:reference-picker)
   (:import-from #:koya-spec/server/web/pages/support
@@ -48,12 +49,12 @@
     (ok (search "datetime-local" body))
     (ok (search "<div class=\"richtext\"><input type=\"hidden\" id=\"f-body\"" body)
         "in a box that marks the editor and its toolbar while either has the focus, as an input is marked")
-    (ok (search "<button type=\"button\" class=\"btn btn-icon editor-fold-toggle\" aria-label=\"Menu\" aria-controls=\"editor-actions\" aria-expanded=\"false\" n-on-click=\"unfolded = !unfolded\" n-bind-ariaexpanded=\"String(unfolded)\">" body)
+    (ok (search "<button type=\"button\" class=\"btn btn-icon editor-fold-toggle\" aria-label=\"Actions\" aria-controls=\"editor-actions\" aria-expanded=\"false\" n-on-click=\"unfolded = !unfolded\" n-bind-ariaexpanded=\"String(unfolded)\">" body)
         "on a phone the bar's buttons fold under a toggle, folded at first; a new content has no times to fold")
-    (let ((menu (search "<span n-bind-hidden=\"unfolded\"><svg" body))
+    (let ((more (search "<span n-bind-hidden=\"unfolded\"><svg" body))
           (close (search "<span hidden n-bind-hidden=\"!unfolded\"><svg" body)))
-      (ok (and menu close (< menu (search "<path d=\"M2.5 4h11\"></path><path d=\"M2.5 8h11\"></path><path d=\"M2.5 12h11\"></path>" body :start2 menu) close))
-          "a toggle showing three lines while they are folded")
+      (ok (and more close (< more (search "<path d=\"M2.25 8a" body :start2 more) close))
+          "a toggle showing three dots, unlike the three lines of the space's navigation, while they are folded")
       (ok (and close (< close (search "<path d=\"M4.2 4.2l7.6 7.6\"></path>" body :start2 close)))
           "and a cross while they are shown"))
     (ok (search "<div id=\"editor-actions\" class=\"editor-fold mt-3 flex items-start justify-between gap-2 sm:flex-wrap sm:items-center\" n-bind-class.open=\"unfolded\">" body)
@@ -75,8 +76,7 @@
 (deftest a-page-of-what-does-not-exist-says-what-is-missing
   (dolist (page '(("/s/nope/keys" "Space") ("/s/nope/media" "Space") ("/s/nope/export" "Space")
                   ("/s/nope/m/blog" "Space") ("/s/website/m/nope" "Model")
-                  ("/s/nope/m/blog/new" "Space") ("/s/website/m/nope/new" "Model")
-                  ("/s/nope/m/blog/abcdefghijkl/history" "Space") ("/s/website/m/nope/abcdefghijkl/history" "Model")))
+                  ("/s/nope/m/blog/new" "Space") ("/s/website/m/nope/new" "Model")))
     (destructuring-bind (path what) page
       (multiple-value-bind (status body) (request :get path)
         (ok (= status 404) path)
@@ -193,8 +193,13 @@
     (unwind-protect
          (let ((bodies (append (mapcar (lambda (path) (cons path (page-body path))) +pages+)
                                (mapcar (lambda (path) (cons path (page-body path)))
-                                       (list content (format nil "~a/history" content) "/s/waits-fork"))
-                               (list (cons "preview" (nth-value 1 (call-action :get (preview-media :space "website" :id media
+                                       (list content "/s/waits-fork"))
+                               (list (cons "history"
+                                           (nth-value 1 (call-action :get (browse-history
+                                                                           :space "website" :model "blog"
+                                                                           :id (subseq content (1+ (position #\/ content :from-end t)))
+                                                                           :view "" :page 1))))
+                                     (cons "preview" (nth-value 1 (call-action :get (preview-media :space "website" :id media
                                                                                                      :q "" :page 1)))))
                                (two-factor-pages))))
            (ng (totp-enabled-p) "two-factor login is off again")

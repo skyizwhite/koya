@@ -11,7 +11,7 @@ should not have been written, or a long history nobody will read again.
 
 ## Decision
 
-- The history page of a content has **Clear history**, which deletes every
+- The history of a content has **Clear history**, which deletes every
   revision of that content, after asking first. The content, its published data
   and its draft are left as they are, and the next write starts its history
   again.
@@ -21,7 +21,7 @@ should not have been written, or a long history nobody will read again.
   away from it in a deploy
   (`adr/2026-11-25-a-model-keeps-a-history-only-when-it-asks-for-one.md`).
 - It is done in the admin UI only, as the history is read there only
-  (`adr/2026-09-27-the-history-is-read-in-the-admin-ui-only.md`), and sends no
+  (`adr/2026-12-26-a-content-s-history-is-read-over-its-editor.md`), and sends no
   webhook, since no content changes.
 
 ## Consequences

@@ -28,7 +28,7 @@
   (:import-from #:koya-server/usecases/schema #:find-model)
   (:import-from #:koya-server/web/lib/display #:short-time)
   (:import-from #:koya-server/web/lib/urls
-                #:expand-url-template #:content-url #:model-url #:history-url #:webhook-log-url #:editor-url)
+                #:expand-url-template #:content-url #:model-url #:webhook-log-url #:editor-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout)
   (:import-from #:koya-server/usecases/spaces #:find-space)
@@ -40,6 +40,7 @@
                 #:~field-input #:~field-error #:~custom-input #:~repeater-input #:reference-entries)
   (:import-from #:koya-server/usecases/revisions #:restore-data #:find-revision)
   (:import-from #:koya-server/web/ui/media/picker #:~media-picker-dialog)
+  (:import-from #:koya-server/web/ui/content/history #:~history-button #:~history-dialog)
   (:import-from #:koya-server/web/ui/content/reference-picker #:~reference-picker-dialog)
   (:import-from #:koya-server/domain/revision #:revision-data #:revision-created-at)
   (:import-from #:koya-server/usecases/webhooks #:space-webhooks)
@@ -244,10 +245,10 @@
                (unless object-p
                  (hsx (span :class "font-mono text-sm font-normal text-muted" id))))
              (when content (hsx (~status-badge :status (content-status content)))))
-           (button :type "button" :class "btn btn-icon editor-fold-toggle" :aria-label "Menu"
+           (button :type "button" :class "btn btn-icon editor-fold-toggle" :aria-label "Actions"
                    :aria-controls (if content "editor-meta editor-actions" "editor-actions") :aria-expanded "false"
                    :n-on-click "unfolded = !unfolded" :n-bind-ariaexpanded "String(unfolded)"
-             (span :n-bind-hidden "unfolded" (~icon :name :menu))
+             (span :n-bind-hidden "unfolded" (~icon :name :more))
              (span :hidden t :n-bind-hidden "!unfolded" (~icon :name :close))))
          (when content (hsx (~meta :content content)))
          (div :id "editor-actions" :class "editor-fold mt-3 flex items-start justify-between gap-2 sm:flex-wrap sm:items-center"
@@ -256,8 +257,7 @@
              (when preview-url (hsx (~external-link :href preview-url "Preview draft")))
              (when public-url (hsx (~external-link :href public-url "Published page")))
              (when (and content (model-history-p model))
-               (hsx (a :href (history-url space-name model-name id) :class "btn"
-                       (~icon :name :history) "History")))
+               (hsx (~history-button :space space-name :model model-name :id id)))
              (when (and object-p (some (lambda (h) (webhook-sends-contents-p h model-name)) (space-webhooks space)))
                (hsx (a :href (webhook-log-url space-name :model model-name) :class "btn"
                        (~icon :name :webhook) "Webhooks"))))
@@ -315,15 +315,12 @@
 (defcomp ~editor-page (&key space model content data errors restoring original)
   (let ((model-name (model-name model)))
     (hsx
-     (~layout :space space
-              :crumbs (if (eq (model-kind model) :object)
-                          (list (cons model-name nil))
-                          (list (cons model-name (model-url space model-name))
-                                (cons (if content (content-label content model) "new") nil)))
+     (~layout :space space :here model-name
        (~editor :space space :model model :content content :data data :errors errors :restoring restoring
                 :original original)
        (~media-picker-dialog :space space)
-       (~reference-picker-dialog :space space)))))
+       (~reference-picker-dialog :space space)
+       (when (model-history-p model) (hsx (~history-dialog)))))))
 
 (defun requested-revision (params content)
   (let ((raw (param params "revision")))

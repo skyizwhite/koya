@@ -3,7 +3,7 @@
   (:import-from #:koya-spec/server/stored #:stored-content)
   (:import-from #:koya-server/usecases/schema #:resolve-model)
   (:import-from #:koya-spec/server/schema #:with-schema)
-  (:import-from #:koya-server/web/pages/s/<space>/m/<model>/<id>/history #:browse-history #:delete-history)
+  (:import-from #:koya-server/web/ui/content/history #:browse-history #:delete-history)
   (:import-from #:koya-spec/server/web/pages/support
                 #:replaced-url #:bound #:searching #:revealing #:call-action #:edit #:moved-to #:blog-model #:request #:setup-pages #:teardown-pages
                 #:log-in #:asked-first #:acting #:escaped #:count-matches)
@@ -238,10 +238,9 @@
       (ok (<= 400 (edit "/s/website/m/about" :form '(("action" . "delete"))) 499))
       (ok (stored-content "website" id) "and the action does not delete it either"))
     (testing "its history restores at the model"
-      (multiple-value-bind (status body) (request :get (format nil "/s/website/m/about/~a/history" id))
+      (multiple-value-bind (status body) (history "about" id)
         (ok (= status 200))
-        (ok (search "href=\"/s/website/m/about?revision=" body))
-        (ok (search "href=\"/s/website/m/about\"" body) "and leads back to it"))
+        (ok (search "href=\"/s/website/m/about?revision=" body)))
       (multiple-value-bind (status body)
           (request :get "/s/website/m/about"
                    :query (format nil "revision=~a" (revision-id (car (last (list-revisions "website" id))))))
@@ -308,6 +307,9 @@
     (let ((path (subseq (moved-to headers) 0 (position #\? (moved-to headers)))))
       (subseq path (1+ (position #\/ path :from-end t))))))
 
+(defun history (model id &key (view "") (page 1))
+  (call-action :get (browse-history :space "website" :model model :id id :view view :page page)))
+
 (deftest history-and-restore
   (exec "DELETE FROM contents")
   (let* ((kept (new-blog '(("action" . "publish") ("f-title" . "Kept"))))
@@ -325,12 +327,18 @@
     (edit url  :form '(("action" . "save") ("f-title" . "Second") ("f-category" . "tech")))
     (ok (equal (mapcar #'revision-event (list-revisions "website" id)) '("draft" "publish" "draft")))
     (ok (string= (revision-by (first (list-revisions "website" id))) "owner") "the editor writes as the owner")
-    (testing "the editor links to the history"
+    (testing "the editor opens the history over itself, and asks for it only then"
       (multiple-value-bind (status body) (request :get url)
         (ok (= status 200))
-        (ok (search (format nil "href=\"~a/history\"" url) body))))
+        (ok (search (format nil "commandfor=\"content-history\" command=\"show-modal\" ~a"
+                            (acting "n-on-click" (browse-history :space "website" :model "blog" :id id :view "" :page 1) "$dispatch('openhistory', action)"))
+                    body))
+        (ok (cl-ppcre:scan "<dialog id=\"content-history\"[^>]* n-scope n-on-openhistory.window=\"\\$get\\(e.detail\\)\"" body)
+            "the dialog asks, so that a save that draws the editor again does not stop it")
+        (ok (cl-ppcre:scan "<dialog id=\"content-history\".*<div id=\"revisions\"[^>]*>Loading…</div>" body))
+        (ng (search "All changes" body))))
     (testing "every change, each against the one before"
-      (multiple-value-bind (status body) (request :get (format nil "~a/history" url))
+      (multiple-value-bind (status body) (history "blog" id)
         (ok (= status 200))
         (ok (search "All changes (3)" body))
         (ok (search "Published (1)" body))
@@ -362,7 +370,7 @@
           (ng (search "onerror" outside)))
         (ng (search "NIL" body))))
     (testing "the published versions alone"
-      (multiple-value-bind (status body) (request :get (format nil "~a/history" url) :query "view=published")
+      (multiple-value-bind (status body) (history "blog" id :view "published")
         (ok (= status 200))
         (ng (search "Draft saved" body))
         (ok (search "Published" body))))
@@ -420,7 +428,7 @@
             (ok (search "does not exist for this content" body) "as one the content does not have"))))
       (testing "a deleted content has no history left"
         (edit url  :form '(("action" . "delete")))
-        (ok (= (request :get (format nil "~a/history" url)) 404))))))
+        (ok (= (history "blog" id) 404))))))
 
 (deftest a-content-is-duplicated-into-a-new-one
   (exec "DELETE FROM contents")
@@ -496,12 +504,6 @@
   (let* ((target (new-blog '(("action" . "publish") ("f-title" . "Named target"))))
          (pointer (new-blog `(("action" . "save") ("f-title" . "Pointer") ("f-related" . ,target)))))
     (flet ((list-body () (nth-value 1 (request :get "/s/website/m/blog"))))
-      (ok (search "title=\"Pointer\">Pointer</span>"
-                  (nth-value 1 (request :get (format nil "/s/website/m/blog/~a" pointer))))
-          "the editor's crumb names the content by its declared field")
-      (ok (search ">Pointer</a>"
-                  (nth-value 1 (request :get (format nil "/s/website/m/blog/~a/history" pointer))))
-          "and the history's")
       (with-schema ("website"
                     (make-schema :models (list (make-model "blog" :list (model-fields (blog-model)))
                                                (make-model "about" :object (list (make-field :body :richtext))))))
@@ -511,9 +513,7 @@
           (multiple-value-bind (status editor) (request :get (format nil "/s/website/m/blog/~a" pointer))
             (ok (= status 200))
             (ok (cl-ppcre:scan (format nil "<a href=\"/s/website/m/blog/~a\"[^>]*>~a</a>" target target) editor)
-                "and so is the card that shows it")
-            (ok (search (format nil "title=\"~a\">~a</span>" pointer pointer) editor)
-                "and the crumb")))))))
+                "and so is the card that shows it")))))))
 
 (deftest a-referenced-content-is-not-deleted-from-the-editor
   (exec "DELETE FROM contents")
@@ -555,23 +555,23 @@
 
 (deftest history-is-read-in-place
   (exec "DELETE FROM contents")
-  (let* ((id (new-blog '(("action" . "publish") ("f-title" . "Once"))))
-         (path (format nil "/s/website/m/blog/~a/history" id)))
+  (let ((id (new-blog '(("action" . "publish") ("f-title" . "Once")))))
     (edit (format nil "/s/website/m/blog/~a" id) :form '(("action" . "save") ("f-title" . "Twice")))
-    (testing "the tabs call the action"
-      (let ((page (nth-value 1 (request :get path))))
-        (ok (search (subseq (browse-history) 0 (position #\? (browse-history))) page))
-        (ok (cl-ppcre:scan "<button type=\"button\" data-action=\"[^\"]+\" n-on-click=\"\\$get\\(action\\)\" class=\"[^\"]*\">Published" page)
-            "and a tab is a button that gets its view in place")
-        (ng (search "koya.follow" page) "with no link to follow")))
-    (testing "a tab draws #revisions and puts the view in the URL"
-      (multiple-value-bind (status body headers)
-          (call-action :get (browse-history :space "website" :model "blog" :id id :view "published" :page 1))
+    (testing "a tab is a button that gets its view in place"
+      (ok (search (format nil "<button type=\"button\" ~a"
+                          (acting "n-on-click" (browse-history :space "website" :model "blog" :id id :view "published" :page 1)
+                                  "$get(action)"))
+                  (nth-value 1 (history "blog" id)))))
+    (testing "which draws #revisions and leaves the editor's URL alone"
+      (multiple-value-bind (status body headers) (history "blog" id :view "published")
         (ok (= status 200))
         (ok (search "id=\"revisions\"" body))
         (ng (search "Draft saved" body) "the published versions alone")
-        (ok (string= (replaced-url headers) (format nil "~a?view=published" path)))))
-    (ok (= 404 (call-action :get (browse-history :space "website" :model "blog" :id "nope"))))))
+        (ng (replaced-url headers))))
+    (multiple-value-bind (status body) (history "blog" "nope")
+      (ok (= status 404))
+      (ok (cl-ppcre:scan "^<div id=\"revisions\"[^>]*>Content not found.</div>$" body)
+          "a content that is gone is said to be in the dialog, which would hide a toast"))))
 
 (deftest a-history-names-who-wrote-each-version
   (exec "DELETE FROM contents")
@@ -579,7 +579,7 @@
         (model (nth-value 1 (resolve-model "website" "blog"))))
     (let ((*actor* "key:ci")) (update-draft "website" model id (list :title "Twice")))
     (let ((*actor* "key:")) (update-draft "website" model id (list :title "Thrice")))
-    (let ((body (nth-value 1 (request :get (format nil "/s/website/m/blog/~a/history" id)))))
+    (let ((body (nth-value 1 (history "blog" id))))
       (ok (search ">· owner</span>" body) "the owner is named as such")
       (ok (search ">· key (ci)</span>" body) "a key by its label, as a key: only a management key writes")
       (ok (search ">· key</span>" body) "and a key with no label as a key alone")
@@ -588,11 +588,10 @@
 (deftest a-history-is-cleared-in-place
   (exec "DELETE FROM contents")
   (let* ((id (new-blog '(("action" . "publish") ("f-title" . "Once"))))
-         (path (format nil "/s/website/m/blog/~a/history" id))
          (clear (delete-history :space "website" :model "blog" :id id)))
     (edit (format nil "/s/website/m/blog/~a" id) :form '(("action" . "save") ("f-title" . "Twice")))
-    (let ((page (nth-value 1 (request :get path))))
-      (ok (search "Clear history" page) "the history page offers it")
+    (let ((page (nth-value 1 (history "blog" id))))
+      (ok (search "Clear history" page) "the history offers it")
       (let ((opener (cl-ppcre:scan-to-strings "<button[^>]*command=\"show-modal\"[^>]*>" page)))
         (ok (search "aria-label=\"Clear history\"" opener) "named so even where it shows its icon alone"))
       (ok (asked-first page "confirm-clear-history" clear) "in a dialog that does it")
@@ -605,12 +604,11 @@
       (ok (= status 200))
       (ok (search "id=\"revisions\"" body) "it draws #revisions again")
       (ok (search "No history yet." body))
-      (ok (search "History cleared." body))
-      (ok (string= (replaced-url headers) path)))
-    (ng (search "Clear history" (nth-value 1 (request :get path))) "an empty history has nothing to clear")
+      (ng (replaced-url headers) "and leaves the editor's URL alone"))
+    (ng (search "Clear history" (nth-value 1 (history "blog" id))) "an empty history has nothing to clear")
     (ok (= 404 (call-action :post (delete-history :space "website" :model "blog" :id "nope"))))))
 
-(deftest a-model-without-a-history-has-no-history-page
+(deftest a-model-without-a-history-has-none-to-open
   (with-schema ("website" (make-schema :models (list (blog-model)
                                                      (make-model "memo" :list (list (make-field :text :text)))
                                                      (make-model "about" :object (list (make-field :body :richtext))))))
@@ -618,12 +616,8 @@
            (id (subseq id (1+ (position #\/ id :from-end t))))
            (url (format nil "/s/website/m/memo/~a" id)))
       (edit url :form '(("action" . "save") ("f-text" . "Twice")))
-      (ng (search (format nil "href=\"~a/history\"" url) (nth-value 1 (request :get url))) "the editor has no link to a history")
-      (multiple-value-bind (status body) (request :get (format nil "~a/history" url))
-        (ok (= status 404) "and the history page is not there")
-        (ok (search "keeps no history" body)))
-      (ok (= 404 (call-action :get (browse-history :space "website" :model "memo" :id id :view "" :page 1)))
-          "nor are its tabs")
+      (ng (search "content-history" (nth-value 1 (request :get url))) "the editor opens no history")
+      (ok (= 404 (history "memo" id)) "and there is none to read")
       (edit url :form '(("action" . "delete"))))))
 
 (deftest a-draft-that-changes-nothing-is-none
@@ -1075,7 +1069,7 @@
             "the reference picked inside is saved")
         (ok (search "Hi" (nth-value 1 (request :get "/s/website/m/page"))) "the list previews it")
         (edit (format nil "/s/website/m/page/~a" id) :form '(("action" . "save") ("f-title" . "P") ("f-card" . "on") ("f-card.heading" . "Bye")))
-        (let ((history (nth-value 1 (request :get (format nil "/s/website/m/page/~a/history" id)))))
+        (let ((history (nth-value 1 (history "page" id))))
           (ok (search "heading: Bye" history) "the history shows the fields inside")
           (ng (search "HASH-TABLE" history))))))))
 
@@ -1146,7 +1140,7 @@
         (edit (format nil "/s/website/m/doc/~a" id)
               :form '(("action" . "save") ("f-title" . "D") ("f-blocks" . "b")
                       ("f-blocks.b.fieldId" . "heading") ("f-blocks.b.text" . "Bye")))
-        (let ((history (nth-value 1 (request :get (format nil "/s/website/m/doc/~a/history" id)))))
+        (let ((history (nth-value 1 (history "doc" id))))
           (ok (search "heading: text: Bye" history) "the history shows each row")
           (ng (search "HASH-TABLE" history)))))))
 
@@ -1214,7 +1208,7 @@
                 "and its input sends it")
             (ok (search "title=\"b.png\">b.png</div>" editor) "named by its file")
             (ng (search "koya.rowAdded" editor) "an image drawn with the page is not a new one"))
-          (ok (search "b.png" (nth-value 1 (request :get (format nil "/s/website/m/album/~a/history" id))))
+          (ok (search "b.png" (nth-value 1 (history "album" id)))
               "the history names the files"))))))
 
 (deftest a-history-names-what-its-versions-hold-together
@@ -1242,14 +1236,14 @@
                                                                               :photo (nth (mod i 2) photos)))
                                                          'vector)))
                       id))
-                  (history (id)
+                  (history-reads (id)
                     (let ((body nil))
-                      (values (reads-of (lambda () (setf body (nth-value 1 (request :get (format nil "/s/website/m/deck/~a/history" id))))))
+                      (values (reads-of (lambda () (setf body (nth-value 1 (history "deck" id)))))
                               body))))
-             (multiple-value-bind (one body) (history (deck 1))
+             (multiple-value-bind (one body) (history-reads (deck 1))
                (ok (equal one '("(FIND-CONTENTS-BY-IDS blog)" "FIND-CONTENT" "FIND-MEDIA-BY-IDS"))
-                   "a history page reads the contents of each model its versions refer to once, none of a model they hold nothing of, and their media once, beside the content itself")
-               (ok (equal (history (deck 20)) one) "however many references and media its versions hold")
+                   "a history reads the contents of each model its versions refer to once, none of a model they hold nothing of, and their media once, beside the content itself")
+               (ok (equal (history-reads (deck 20)) one) "however many references and media its versions hold")
                (ok (search "framed.png (" body) "and names a media inside a custom field by its file")
                (ok (search "Other (" body) "and a reference by its label"))
              (let ((id (deck 1))
@@ -1259,7 +1253,7 @@
                              (list :lead gone :gallery (vector "lostlostlost")
                                    :cards (vector (list :field-id "card" :link gone :photo "lostlostlost"))))
                (exec "DELETE FROM contents WHERE id = ?" gone)
-               (multiple-value-bind (status body) (request :get (format nil "/s/website/m/deck/~a/history" id))
+               (multiple-value-bind (status body) (history "deck" id)
                  (ok (= status 200) "a version holding what is gone still shows")
                  (ok (and (search gone body) (not (search (format nil "(~a)" gone) body)))
                      "naming a reference that is gone by its id")

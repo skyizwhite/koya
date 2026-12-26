@@ -7,7 +7,7 @@
   (:import-from #:koya-server/usecases/inquiries #:count-listed)
   (:import-from #:koya-server/web/lib/http
                 #:path-param #:param #:set-response-status #:send-to #:error-status)
-  (:import-from #:koya-server/web/lib/urls #:model-url #:space-url #:deploys-url #:webhook-log-url)
+  (:import-from #:koya-server/web/lib/urls #:model-url #:space-url #:media-page-url #:keys-url #:deploys-url #:webhook-log-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
   (:import-from #:koya-server/web/ui/elements #:~empty-state)
@@ -75,7 +75,7 @@
           (t
            (set-title (format nil "~a · koya" name))
            (hsx
-            (~layout :space name
+            (~layout
               (div :class "mb-6 flex flex-wrap items-center justify-between gap-3"
                 (h1 :class "flex flex-wrap items-baseline gap-x-3 text-2xl font-bold" name
                   (when sync
@@ -84,8 +84,8 @@
                               (getf sync :origin))))))
                 (div :class "flex flex-wrap gap-2"
                   (a :href (deploys-url name) :class "btn" (~icon :name :history) "Schema Deploys")
-                  (a :href (format nil "~a/media" (space-url name)) :class "btn" (~icon :name :media) "Media")
-                  (a :href (format nil "~a/keys" (space-url name)) :class "btn" (~icon :name :key) "Keys")
+                  (a :href (media-page-url name) :class "btn" (~icon :name :media) "Media")
+                  (a :href (keys-url name) :class "btn" (~icon :name :key) "Keys")
                   (when sync (hsx (~sync-button :sync sync)))
                   (a :href (format nil "~a/export" (space-url name)) :class "btn"
                     (~icon :name :export) "Export")))
