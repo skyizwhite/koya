@@ -101,8 +101,8 @@
                     (hsx (~model-list :space name :class "tiles tiles-3" :label "models"
                            (loop :for model :in (ordered-models name) :collect
                              (hsx (~model-row :name (model-name model)
-                                      (a :href (model-url name (model-name model))
-                                         :class "flex items-center justify-between gap-3 px-4 py-3 hover:bg-base"
+                                      (a :href (model-url name (model-name model)) :draggable "false"
+                                         :class "flex items-center justify-between gap-3 px-4 py-3 select-none hover:bg-base"
                                         (span :class "flex min-w-0 items-center gap-3 font-medium"
                                           (~model-icon :kind (model-kind model) :class "h-4 w-4 text-muted")
                                           (span :class "min-w-0 wrap-anywhere" (model-name model)))

@@ -11,7 +11,7 @@
 (in-package #:koya-server/web/ui/space-nav)
 
 (defcomp ~item (&key href label current children)
-  (hsx (a :href href :aria-current (and current "true") :class "space-nav-item" :title label
+  (hsx (a :href href :aria-current (and current "true") :class "space-nav-item" :title label :draggable "false"
          children
          (span :class "truncate" label))))
 
