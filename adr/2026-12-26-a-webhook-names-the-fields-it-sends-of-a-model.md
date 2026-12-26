@@ -35,5 +35,5 @@ the site's code and what the server does would no longer say the same.
 
 - Renaming or removing a field takes changing the webhooks that name it in the
   same deploy.
-- A reference or a custom field is sent whole or not at all.
+- A custom field is sent whole or not at all.
 - A webhook is still called for a write that changes none of its fields.

@@ -85,8 +85,7 @@ The payload is described in [webhooks.md](webhooks.md).
 other fields are left out. A model `fields` does not name is sent with every
 field. A content's `id` and times, and an inquiry's `id`, `status` and
 `createdAt`, are sent always, and are all that is sent of a model given an empty
-array. A field is named whole: a custom field with everything inside it, and a
-reference with the content it points to. `fields` does not change which events a
+array. A custom field is named whole, with everything inside it. `fields` does not change which events a
 webhook is sent: a write that changes only fields left out is sent too.
 
 A deploy that removes or renames a field `fields` still names by its old name is

@@ -1613,10 +1613,10 @@ components:
           propertyNames: { pattern: "^[a-z][a-z0-9-]*$" }
           additionalProperties:
             oneOf:
-              - { type: string, pattern: "^[a-z][a-zA-Z0-9]*$" }
+              - $ref: "#/components/schemas/FieldName"
               - type: array
                 uniqueItems: true
-                items: { type: string, pattern: "^[a-z][a-zA-Z0-9]*$" }
+                items: { $ref: "#/components/schemas/FieldName" }
 
     WebhookEvent:
       type: string
