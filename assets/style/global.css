@@ -228,29 +228,35 @@ body:has(.space-nav:popover-open) {
 }
 
 /* A model's grip (~model-row) takes the place of its icon while the pointer or
-   the focus is there. Where nothing hovers, it is at the end of the row instead. */
+   the focus is on it. Where nothing hovers, it is at the end of the row instead.
+   In tiles, each model's box is as tall as its own name needs. */
 .model-row {
   @apply relative;
 }
+.tiles > .model-row {
+  align-self: start;
+}
 .model-grip {
-  @apply absolute inset-y-0 left-0 flex w-10 cursor-move items-center justify-center rounded-md text-muted opacity-0 select-none focus-visible:opacity-100;
+  @apply absolute inset-y-0 flex cursor-move items-center justify-center rounded-md text-muted select-none;
   touch-action: none;
 }
-.tiles .model-grip {
-  @apply w-12;
-}
 @media (hover: hover) {
-  .model-row:hover .model-grip {
-    @apply opacity-100;
+  .model-grip {
+    @apply left-1.5 my-auto h-7 w-7 opacity-0 hover:opacity-100 focus-visible:opacity-100;
   }
-  .model-row:hover svg,
-  .model-row:has(.model-grip:focus-visible) svg {
+  .tiles .model-grip {
+    @apply left-2.5;
+  }
+  .model-row:has(.model-grip:is(:hover, :focus-visible)) svg {
     visibility: hidden;
   }
 }
 @media (hover: none) {
   .model-grip {
-    @apply right-0 left-auto opacity-100;
+    @apply right-0 w-10;
+  }
+  .tiles .model-grip {
+    @apply w-12;
   }
   .model-row > a {
     @apply pr-12;
