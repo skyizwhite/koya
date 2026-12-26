@@ -49,13 +49,16 @@
 
 (defparameter *page-app* (make-instance 'ningle:app))
 
+(defparameter *trial-app* (make-instance 'ningle:app))
+
 (defun install-routes ()
   (let ((places (list (cons *api-app* "web/api")
                       (cons *admin-api-app* "web/admin-api")
                       (cons *page-app* "web/pages"))))
     (asdf/session:with-asdf-session ()
       (loop :for (nil . dir) :in places
-            :do (set-routes (make-instance 'ningle:app) :system :koya-server :dir dir))
+            :do (clear-routing-rules *trial-app*)
+                (set-routes *trial-app* :system :koya-server :dir dir))
       (loop :for (app . dir) :in places
             :do (clear-routing-rules app)
                 (set-routes app :system :koya-server :dir dir)))))
