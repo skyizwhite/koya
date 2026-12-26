@@ -464,6 +464,13 @@
     (sb-int:unencapsulate 'ningle-fbr/router::load-system 'broken-file))
   (ok (= (request :get "/s/website") 200) "and what was served still is"))
 
+(deftest (a-route-file-without-its-handler-leaves-the-routes-as-they-were :marks (:slow))
+  (let ((handler (fdefinition 'koya-server/web/pages/settings:@get)))
+    (fmakunbound 'koya-server/web/pages/settings:@get)
+    (unwind-protect (ok (signals (install-routes)) "installing the routes fails")
+      (setf (fdefinition 'koya-server/web/pages/settings:@get) handler)))
+  (ok (= (request :get "/s/website") 200) "and what was served still is"))
+
 (deftest an-error-is-told-only-in-dev-mode
   (setf (route *page-app* "/probe-page-told") (lambda (params) (declare (ignore params)) (fail-with "x")))
   (setf (route *api-app* "/v1/website/probe-told") (lambda (params) (declare (ignore params)) (fail-with "x")))
