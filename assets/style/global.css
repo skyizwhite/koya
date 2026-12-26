@@ -54,25 +54,30 @@ body {
    alone sets its own under forced colours, which would take it away. */
 :root {
   accent-color: var(--color-accent);
+  --control-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b665e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2l4 4 4-4'/%3E%3C/svg%3E");
 }
 /* In components, so that a select's own utilities, such as its text size, win. */
 @layer components {
   select {
-    @apply max-w-full appearance-none rounded-md border border-line bg-panel py-1.5 pr-8 pl-3 text-fg focus:border-accent focus:outline-none disabled:opacity-50;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b665e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2l4 4 4-4'/%3E%3C/svg%3E");
+    @apply max-w-full min-w-0 appearance-none rounded-md border border-line bg-panel py-1.5 pr-8 pl-3 text-fg focus:border-accent focus:outline-none disabled:opacity-50;
+    background-image: var(--control-chevron);
     background-repeat: no-repeat;
     background-position: right 0.5rem center;
     background-size: 1rem;
   }
+  /* A long option narrows its select rather than widening the page. */
+  :has(> select) {
+    @apply min-w-0;
+  }
 }
 .input::file-selector-button {
-  @apply mr-3 cursor-pointer rounded border border-solid border-line bg-base px-2 text-sm font-medium text-fg;
+  @apply mr-3 cursor-pointer rounded border border-line bg-base px-2 text-sm font-medium text-fg;
 }
 .input::file-selector-button:hover {
   @apply bg-line/50;
 }
 .input::-webkit-search-cancel-button,
-.input:is([type="date"], [type="datetime-local"])::-webkit-calendar-picker-indicator {
+.input::-webkit-calendar-picker-indicator {
   @apply h-4 w-4 cursor-pointer appearance-none bg-muted bg-none forced-color-adjust-none hover:bg-fg forced-colors:bg-[FieldText] forced-colors:hover:bg-[FieldText];
   mask: var(--control-icon) center / contain no-repeat;
 }
@@ -81,6 +86,11 @@ body {
 }
 .input::-webkit-calendar-picker-indicator {
   --control-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 3.5h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM2.5 6.8h11M5.5 2v3M10.5 2v3'/%3E%3C/svg%3E");
+}
+/* Chrome draws an arrow of its own here, in the text's colour. */
+.input[list]::-webkit-calendar-picker-indicator {
+  @apply text-transparent;
+  --control-icon: var(--control-chevron);
 }
 progress {
   @apply h-2 appearance-none overflow-hidden rounded-full bg-line forced-color-adjust-none;
