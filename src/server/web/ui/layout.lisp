@@ -31,15 +31,15 @@
    (<>
      (header :class "border-b border-line bg-panel"
        (div :class "mx-auto flex max-w-[78rem] items-center justify-between gap-4 px-4 py-3"
-         (div :class "flex min-w-0 items-center gap-3 text-sm"
-           (a :href "/" :class "inline-flex shrink-0 items-center gap-2 font-bold tracking-tight text-fg"
-              (img :src (asset-url "icon.svg") :alt "" :width "20" :height "20" :class "h-5 w-5 rounded")
-              "koya")
-           (when space (hsx (~space-nav-button :space space))))
-         (div :class "flex shrink-0 items-center gap-2"
-           (a :href "/settings" :class "btn" :aria-label "Settings"
+         (a :href "/" :class "inline-flex shrink-0 items-center gap-2 text-sm font-bold tracking-tight text-fg"
+            (img :src (asset-url "icon.svg") :alt "" :width "20" :height "20" :class "h-5 w-5 rounded")
+            "koya")
+         (div :class "flex min-w-0 items-center gap-2"
+           (when space (hsx (~space-nav-button :space space)))
+           (a :href "/settings" :class "btn shrink-0" :aria-label "Settings"
               (~icon :name :settings) (span :class "hidden sm:inline" "Settings"))
            (form :method "post" :action (logout) :n-scope t :n-on-submit.prevent "koya.mayLeave() && $submit(e)" :n-on-fetchredirect "koya.leave()"
+                 :class "shrink-0"
              (button :type "submit" :class "btn" :aria-label "Log out" :n-bind-disabled "$fetching"
                      (~icon :name :logout) (span :class "hidden sm:inline" "Log out"))))))
      (div :class "mx-auto flex w-full max-w-[78rem] flex-1"

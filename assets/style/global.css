@@ -176,19 +176,19 @@ dialog.koya-dialog[open] {
 }
 
 /* A space's navigation: a column beside the page where there is room for it, and
-   elsewhere a popover that slides in from the left. One left open as the screen
+   elsewhere a popover that slides in from the right. One left open as the screen
    widens stays a popover until it is closed. */
 .space-nav {
   @apply overflow-y-auto overscroll-contain text-sm text-fg;
 }
 .space-nav:popover-open {
-  @apply fixed inset-y-0 left-0 m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 border-r border-line bg-panel p-4;
+  @apply fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 border-l border-line bg-panel p-4;
   box-shadow: 0 0 0 200vmax rgb(31 29 26 / 0.4);
   transition: transform 150ms ease-out;
 }
 @starting-style {
   .space-nav:popover-open {
-    transform: translateX(-100%);
+    transform: translateX(100%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
