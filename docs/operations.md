@@ -134,9 +134,9 @@ that ran as root still reads a volume uid 10001 owns.
 
 ## Moving a space
 
-To move one space to another server, use **Export** on its page and **Import**
-on the new server's spaces page, whatever its size; its keys come along, so the
-site's `.env` keeps working.
+To move one space to another server, use **Export** in its menu on the spaces
+page and **Import** on the new server's spaces page, whatever its size; its keys
+come along, so the site's `.env` keeps working.
 
 The archive holds the space's schema and the order of its models in the admin
 UI, every content with its draft, history

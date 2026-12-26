@@ -3,7 +3,8 @@
   (:import-from #:koya-core/data #:blank-p)
   (:import-from #:ningle-actions #:defaction)
   (:import-from #:koya-core/schema
-                #:schema-models #:schema-webhooks #:model-name #:webhook-label)
+                #:schema-models #:schema-webhooks #:model-name
+                #:webhook-label #:webhook-url #:webhook-only #:webhook-on)
   (:import-from #:koya-server/usecases/webhooks
                 #:list-deliveries #:count-deliveries #:delivery-labels #:delivery-models
                 #:+deliveries-kept+)
@@ -151,10 +152,26 @@
                   (loop :for delivery :in items :collect
                     (hsx (li (~delivery :space space :delivery delivery)))))))))))
 
+(defcomp ~webhooks (&key space webhooks)
+  (if (null webhooks)
+      (hsx (~empty-state "This space has no webhooks."))
+      (hsx (ul :class "tiles"
+             (loop :for webhook :in webhooks :collect
+               (hsx (li (a :href (format nil "~a#log" (webhook-log-url space :label (webhook-label webhook)))
+                           :class "flex flex-col gap-1 px-4 py-3 hover:bg-base sm:flex-row sm:items-center sm:justify-between sm:gap-3"
+                          (span :class "flex min-w-0 items-baseline gap-2 sm:max-w-[60%] sm:shrink-0"
+                            (span :class "max-w-full shrink-0 truncate font-medium" (webhook-label webhook))
+                            (span :class "min-w-0 truncate text-sm text-muted"
+                              (format nil "~:[all models~;~:*~{~a~^, ~}~]~@[ · ~{~a~^, ~}~]"
+                                      (webhook-only webhook) (webhook-on webhook))))
+                          (code :class "min-w-0 truncate text-xs text-muted" (webhook-url webhook))))))))))
+
 (defcomp ~log-page (&key space schema label model)
   (hsx
    (~layout :space space :here :webhooks
-     (h1 :class "mb-2 text-2xl font-bold" "Webhooks")
+     (h1 :class "mb-6 text-2xl font-bold" "Webhooks")
+     (~webhooks :space space :webhooks (schema-webhooks schema))
+     (h2 :id "log" :class "mt-8 mb-1 text-lg font-bold" "Log")
      (~delivery-count :space space :label label :model model)
      (~filters :space space :schema schema :label label :model model)
      (~deliveries :space space :label label :model model))))

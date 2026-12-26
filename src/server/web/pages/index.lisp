@@ -1,7 +1,9 @@
 (defpackage #:koya-server/web/pages/index
   (:use #:cl #:hsx)
   (:import-from #:ningle-actions #:defaction)
-  (:import-from #:koya-server/web/lib/http #:param #:integer-param #:set-response-status #:uploaded-files #:send-to)
+  (:import-from #:koya-core/diff #:format-change)
+  (:import-from #:koya-server/web/lib/http
+                #:param #:integer-param #:set-response-status #:error-status #:uploaded-files #:send-to)
   (:import-from #:koya-server/web/lib/urls #:space-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout)
@@ -13,8 +15,8 @@
   (:import-from #:koya-server/usecases/archive #:begin-import #:continue-import #:finish-import)
   (:import-from #:koya-server/usecases/spaces
                 #:create-space #:remove-space #:list-spaces #:find-space)
-  (:import-from #:koya-server/usecases/duplicate #:duplicate-space)
-  (:export #:@get #:add-space #:delete-space #:copy-space
+  (:import-from #:koya-server/usecases/duplicate #:duplicate-space #:sync-space #:space-sync)
+  (:export #:@get #:add-space #:delete-space #:copy-space #:sync
            #:start-import #:send-import-piece #:end-import))
 (in-package #:koya-server/web/pages/index)
 
@@ -93,27 +95,72 @@
              (span (strong "Enable sync") (br)
                    (span :class "text-xs text-muted"
                      "The new space can take " name "'s contents again with " (strong "Sync")
-                     " on its page, while their models are the same.")))
+                     " in its menu, while their models are the same.")))
            (~duplicate-error :name name))
          (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
            (~dialog-close :dialog id "Cancel")
            (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching"
              (~icon :name :duplicate) "Duplicate")))))))
 
-(defcomp ~space-row (&key space)
+(defun sync-dialog-id (name) (format nil "sync-space-~a" name))
+
+(defcomp ~sync-error (&key name message)
+  (hsx (p :id (format nil "sync-error-~a" name) :class "mt-2 text-sm text-danger" message)))
+
+(defcomp ~sync-space-dialog (&key name sync)
+  (let ((id (sync-dialog-id name))
+        (origin (getf sync :origin))
+        (changes (getf sync :changes)))
+    (hsx
+     (dialog :id id :closedby "any" :class "koya-dialog max-w-sm"
+       (form :method "post" :action (sync) :n-scope t :n-on-submit.prevent "$submit(e)"
+         (input :type "hidden" :name "name" :value name)
+         (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
+           (h2 :class "font-semibold" "Sync space")
+           (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label "Close"
+             (~icon :name :close)))
+         (div :class "px-4 py-4"
+           (if changes
+               (hsx (<> (p :class "text-sm"
+                           "The models of " (strong name) " differ from those of " (strong origin)
+                           ". Deploy the same models to both to sync.")
+                        (ul :class "mt-2 space-y-1 font-mono text-xs text-muted"
+                          (loop :for change :in changes :collect
+                            (hsx (li :class "wrap-anywhere" (format-change change)))))))
+               (hsx (p :class "text-sm"
+                       "This replaces every content of " (strong name) ", with its history and media, and every inquiry by those of "
+                       (strong origin) ". Its models, webhooks and keys stay as they are. Nothing is sent to the webhooks, "
+                       "and it cannot be undone.")))
+           (~sync-error :name name))
+         (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
+           (~dialog-close :dialog id (if changes "Close" "Cancel"))
+           (unless changes
+             (hsx (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching"
+                    (~icon :name :rotate) "Sync")))))))))
+
+(defcomp ~space-row (&key space sync)
   (let ((name (getf space :name)))
     (hsx
      (li :class "relative flex items-center gap-3 px-4 py-3 hover:bg-base"
        (a :href (space-url name) :class "flex min-w-0 flex-1 flex-col gap-0.5 after:absolute after:inset-0"
          (span :class "font-semibold" name)
-         (span :class "flex gap-x-4 text-sm text-muted"
+         (span :class "flex flex-wrap gap-x-4 text-sm text-muted"
            (span (format nil "~a model~:p" (getf space :models)))
-           (span (format nil "~a media" (getf space :media)))))
+           (span (format nil "~a media" (getf space :media)))
+           (when sync
+             (hsx (span :class "min-w-0 wrap-anywhere" (format nil "fork of ~a" (getf sync :origin)))))))
        (button :type "button" :class "btn btn-icon relative z-10 shrink-0"
                :aria-label (format nil "Actions for ~a" name)
                :commandfor (space-menu-id name) :command "toggle-popover"
          (~icon :name :more))
        (div :id (space-menu-id name) :popover t :class "space-menu"
+         (when sync
+           (hsx (button :type "button" :class "space-menu-item"
+                        :commandfor (sync-dialog-id name) :command "show-modal"
+                  (~icon :name :rotate) "Sync")))
+         (a :href (format nil "~a/export" (space-url name)) :class "space-menu-item"
+            :n-scope t :n-on-click "$el.parentElement.hidePopover()"
+           (~icon :name :export) "Export")
          (button :type "button" :class "space-menu-item"
                  :commandfor (duplicate-dialog-id name) :command "show-modal"
            (~icon :name :duplicate) "Duplicate")
@@ -127,12 +174,18 @@
      (if (null spaces)
          (hsx (~empty-state
                 (p "No spaces yet.")
-                (p :class "mt-2" "Make one with " (strong "New space") ", then deploy its models from your site with "
-                   "koya-ts-sdk's " (code "koya deploy") ".")))
-         (hsx (<> (ul :class "tiles tiles-3"
-                    (loop :for space :in spaces :collect (hsx (~space-row :space space))))
-                  (loop :for space :in spaces :collect (hsx (~duplicate-space-dialog :name (getf space :name))))
-                  (loop :for space :in spaces :collect (hsx (~delete-space-dialog :name (getf space :name))))))))))
+                (p :class "mt-2" "Make one with " (strong "New space") ".")))
+         (let* ((names (mapcar (lambda (space) (getf space :name)) spaces))
+                (syncs (mapcar #'space-sync names)))
+           (hsx (<> (ul :class "tiles tiles-3"
+                      (loop :for space :in spaces
+                            :for sync :in syncs
+                            :collect (hsx (~space-row :space space :sync sync))))
+                    (loop :for name :in names
+                          :for sync :in syncs
+                          :when sync :collect (hsx (~sync-space-dialog :name name :sync sync)))
+                    (loop :for name :in names :collect (hsx (~duplicate-space-dialog :name name)))
+                    (loop :for name :in names :collect (hsx (~delete-space-dialog :name name))))))))))
 
 (defcomp ~new-space-error (&key message)
   (hsx (p :id "new-space-error" :class "mt-2 text-sm text-danger" message)))
@@ -232,10 +285,13 @@
                     (~space-list :spaces (list-spaces))
                     (~toast :message message)))))))
 
-(defun delete-refusal (name message status)
+(defun refusal (name message status error)
   (cond ((null name) (action-refusal message status))
         (t (set-response-status status)
-           (hsx (~delete-error :name name :message message)))))
+           error)))
+
+(defun delete-refusal (name message status)
+  (refusal name message status (hsx (~delete-error :name name :message message))))
 
 (defaction delete-space :post (params)
   (let ((name (param params "name")))
@@ -247,9 +303,7 @@
                       (~toast :message (format nil "Space ~a deleted." name))))))))
 
 (defun duplicate-refusal (name message status)
-  (cond ((null name) (action-refusal message status))
-        (t (set-response-status status)
-           (hsx (~duplicate-error :name name :message message)))))
+  (refusal name message status (hsx (~duplicate-error :name name :message message))))
 
 (defaction copy-space :post (params)
   (let ((source (param params "source")))
@@ -260,6 +314,19 @@
               (hsx (<> (~space-list :spaces (list-spaces))
                        (~toast :message (format nil "Space ~a duplicated as ~a." source copy)))))
           (koya-error (e) (duplicate-refusal source (koya-error-message e) 422))))))
+
+(defun sync-refusal (name message status)
+  (refusal name message status (hsx (~sync-error :name name :message message))))
+
+(defaction sync :post (params)
+  (let ((name (param params "name")))
+    (if (null (and name (find-space name)))
+        (sync-refusal name "Space not found." 404)
+        (handler-case
+            (let ((origin (sync-space name)))
+              (hsx (<> (~space-list :spaces (list-spaces))
+                       (~toast :message (format nil "Space ~a synced from ~a." name origin)))))
+          (koya-error (e) (sync-refusal name (koya-error-message e) (error-status e)))))))
 
 (defaction start-import :post (params)
   (declare (ignore params))

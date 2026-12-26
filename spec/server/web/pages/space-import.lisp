@@ -153,8 +153,8 @@
                         :body (format nil "<p><img src=\"/media/archive/~a.png\"></p>" (media-id media)))
                   :replace t)
     (setf old-draft-key (content-draft-key (stored-content "archive" post)))
-    (testing "the space page offers the export"
-      (let ((body (nth-value 1 (request :get "/s/archive"))))
+    (testing "the space's menu offers the export"
+      (let ((body (nth-value 1 (request :get "/"))))
         (ok (search "href=\"/s/archive/export\"" body))
         (ng (search "download" body) "a failed export must show its toast, not be saved as a file")))
     (testing "export is a zip download"
@@ -184,7 +184,8 @@
             (ng (search old-secret log) "without the webhook secret it brings"))
           (ok (= status 200))
           (ok (string= location "/s/archive")))
-        (ok (search "Space archive imported." (nth-value 1 (request :get "/s/archive"))))
+        (ok (= 303 (request :get "/s/archive")))
+        (ok (search "Space archive imported." (nth-value 1 (request :get "/s/archive/m/post"))) "on the page the space opens at")
         (ok (equal (mapcar #'model-name (schema-models (load-schema "archive"))) '("tag" "post")))
         (ok (equal (mapcar #'model-name (ordered-models "archive")) '("post" "tag")) "in the order the owner gave them")
         (ok (equal (mapcar #'webhook-url (space-webhooks "archive")) '("https://site.test/hook"))
@@ -277,8 +278,8 @@
       (multiple-value-bind (status body headers) (request :get "/s/archive/export")
         (declare (ignore body))
         (ok (= status 303))
-        (ok (string= (gethash "location" headers) "/s/archive")))
-      (ok (search "missing from the media library" (nth-value 1 (request :get "/s/archive"))))
+        (ok (string= (gethash "location" headers) "/")))
+      (ok (search "missing from the media library" (nth-value 1 (request :get "/"))))
       (ok (signals (export-space "archive") 'conflict)
           "a conflict with what the library holds, as duplicating such a space is, not a bad request")
       (delete-space "archive")

@@ -19,11 +19,11 @@
                    (hsx (~toast :message "Order saved.")))
           (koya-error (e) (action-refused e))))))
 
-(defcomp ~model-list (&key space class label children)
+(defcomp ~model-list (&key space label children)
   (hsx
    (form :method "post" :action (save-order :space space) :n-scope "koya.savedOrder()" :n-on-change "save($el)"
          :n-on-pageshow.window "e.persisted && catchUp()"
-     (ul :class class :id "model-list" :aria-labelledby label
+     (ul :class "space-y-0.5" :id "model-list" :aria-labelledby label
          :n-ref "models" :n-on-init "koya.sortable($el); keep($el)"
        children))))
 

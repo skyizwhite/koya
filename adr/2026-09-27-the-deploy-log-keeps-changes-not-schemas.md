@@ -14,6 +14,6 @@ A deploy's row holds its changes. The schema document it deployed is not kept.
 ## Consequences
 
 - The log answers what changed, not what the schema was. The schema itself is
-  read from the space page or with `pull`.
+  read with `pull`.
 - If the log should ever grow into rollback, that is when the document earns a
   column.

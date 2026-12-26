@@ -34,10 +34,6 @@
 (teardown (teardown-pages))
 
 (deftest pages
-  (multiple-value-bind (status body) (request :get "/s/website")
-    (ok (= status 200))
-    (ok (search "blog" body))
-    (ok (search "about" body)))
   (multiple-value-bind (status body) (request :get "/s/website/m/blog")
     (ok (= status 200))
     (ok (search "New content" body)))
@@ -74,7 +70,7 @@
     (ok (= status 404))))
 
 (deftest a-page-of-what-does-not-exist-says-what-is-missing
-  (dolist (page '(("/s/nope/keys" "Space") ("/s/nope/media" "Space") ("/s/nope/export" "Space")
+  (dolist (page '(("/s/nope" "Space") ("/s/nope/keys" "Space") ("/s/nope/media" "Space") ("/s/nope/export" "Space")
                   ("/s/nope/m/blog" "Space") ("/s/website/m/nope" "Model")
                   ("/s/nope/m/blog/new" "Space") ("/s/website/m/nope/new" "Model")))
     (destructuring-bind (path what) page
@@ -83,7 +79,7 @@
         (ok (search (format nil "~a not found" what) body) (format nil "and says the ~(~a~) is missing" what))))))
 
 (deftest every-page-runs-on-nagi
-  (dolist (path '("/s/website" "/login"))
+  (dolist (path '("/s/website/keys" "/login"))
     (let ((*cookie* (if (string= path "/login") nil *cookie*)))
       (let ((body (nth-value 1 (request :get path))))
         (testing path
@@ -97,7 +93,7 @@
               "and says that it needs JavaScript, for nothing on it works without"))))))
 
 (defparameter +pages+
-  (list "/" "/settings" "/s/website" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
+  (list "/" "/settings" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
         "/s/website/keys" "/s/website/media" "/s/website/webhooks" "/s/website/deploys" "/login"
         (media-picker :space "website")
         (reference-picker :space "website" :model "blog")))
@@ -192,9 +188,8 @@
          (content (subseq moved 0 (position #\? moved))))
     (unwind-protect
          (let ((bodies (append (mapcar (lambda (path) (cons path (page-body path))) +pages+)
-                               (mapcar (lambda (path) (cons path (page-body path)))
-                                       (list content "/s/waits-fork"))
-                               (list (cons "history"
+                               (list (cons content (page-body content))
+                                     (cons "history"
                                            (nth-value 1 (call-action :get (browse-history
                                                                            :space "website" :model "blog"
                                                                            :id (subseq content (1+ (position #\/ content :from-end t)))
@@ -204,7 +199,7 @@
                                (two-factor-pages))))
            (ng (totp-enabled-p) "two-factor login is off again")
            (ok (search "Delete key" (cdr (assoc "/s/website/keys" bodies :test #'equal))) "a key is there to delete")
-           (ok (search "sync-space" (cdr (assoc "/s/waits-fork" bodies :test #'equal))) "the fork can sync")
+           (ok (search "sync-space-waits-fork" (cdr (assoc "/" bodies :test #'equal))) "the fork can sync")
            (ok (search "Disable two-factor login" (cdr (assoc "two-factor on" bodies :test #'equal))))
            (loop :for (name . body) :in bodies :do
              (testing name
@@ -251,7 +246,7 @@
           (json "application/json; charset=utf-8")
           (delivery `(("authorization" . ,(format nil "Bearer ~a" (create-delivery-key "website")))))
           (management (bearer (create-management-key "website"))))
-      (ok (equal (content-type #'request :get "/s/website") (list 200 html)) "a page is HTML")
+      (ok (equal (content-type #'request :get "/s/website/keys") (list 200 html)) "a page is HTML")
       (ok (equal (content-type #'request :get "/s/nope") (list 404 html)) "and so is a missing one")
       (ok (equal (content-type #'call-action :post (add-space) :form '(("name" . "named-by-spec")))
                  (list 200 html))
@@ -306,7 +301,7 @@
 
 (deftest the-admin-ui-cannot-be-framed
   (testing "a page, logged in or not, a redirect, and an action's answer carry these and no other"
-    (ok (equal (security-headers (nth-value 2 (request :get "/s/website"))) +admin-ui-headers+)
+    (ok (equal (security-headers (nth-value 2 (request :get "/s/website/keys"))) +admin-ui-headers+)
         "a same-origin referrer, not none, under which a browser posts Origin: null and every action is refused")
     (ok (equal (security-headers (nth-value 2 (request :get "/s/nope"))) +admin-ui-headers+) "a missing page")
     (let ((*cookie* nil))
@@ -395,9 +390,9 @@
 
 (deftest the-access-log-leaves-out-every-query
   (let ((access (logged (lambda ()
-                          (request :get "/s/website" :query "draft-key=query-secret"
-                                                     :headers '(("referer" . "https://site.test/blog/a?draft-key=referer-secret")))))))
-    (ok (search "\"GET /s/website HTTP/1.1\" 200" access))
+                          (request :get "/s/website/keys" :query "draft-key=query-secret"
+                                                          :headers '(("referer" . "https://site.test/blog/a?draft-key=referer-secret")))))))
+    (ok (search "\"GET /s/website/keys HTTP/1.1\" 200" access))
     (ok (search "\"https://site.test/blog/a\"" access) "the referer is kept up to its query")
     (ng (search "secret" access))))
 
@@ -452,7 +447,7 @@
     (ok (equal (statuses) '(200 200 200)) "a page and a route of each API, which no file has")
     (install-routes)
     (ok (equal (statuses) '(404 404 404)) "are not found")
-    (ok (= (request :get "/s/website") 200) "and those that have a file are")))
+    (ok (= (request :get "/s/website/keys") 200) "and those that have a file are")))
 
 (deftest (a-route-file-that-does-not-load-leaves-the-routes-as-they-were :marks (:slow))
   (sb-int:encapsulate 'ningle-fbr/router::load-system 'broken-file
@@ -462,14 +457,14 @@
                             (funcall load name))))
   (unwind-protect (ok (signals (install-routes)) "installing the routes fails")
     (sb-int:unencapsulate 'ningle-fbr/router::load-system 'broken-file))
-  (ok (= (request :get "/s/website") 200) "and what was served still is"))
+  (ok (= (request :get "/s/website/keys") 200) "and what was served still is"))
 
 (deftest (a-route-file-without-its-handler-leaves-the-routes-as-they-were :marks (:slow))
   (let ((handler (fdefinition 'koya-server/web/pages/settings:@get)))
     (fmakunbound 'koya-server/web/pages/settings:@get)
     (unwind-protect (ok (signals (install-routes)) "installing the routes fails")
       (setf (fdefinition 'koya-server/web/pages/settings:@get) handler)))
-  (ok (= (request :get "/s/website") 200) "and what was served still is"))
+  (ok (= (request :get "/s/website/keys") 200) "and what was served still is"))
 
 (deftest an-error-is-told-only-in-dev-mode
   (setf (route *page-app* "/probe-page-told") (lambda (params) (declare (ignore params)) (fail-with "x")))

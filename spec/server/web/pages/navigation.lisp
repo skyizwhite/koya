@@ -1,9 +1,10 @@
 (defpackage #:koya-spec/server/web/pages/navigation
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
-                #:request #:call-action #:setup-pages #:teardown-pages #:log-in #:blog-model)
+                #:request #:call-action #:location #:setup-pages #:teardown-pages #:log-in #:blog-model)
   (:import-from #:koya-spec/server/schema #:with-two-factor)
   (:import-from #:koya-server/usecases/schema #:replace-schema #:arrange-models)
+  (:import-from #:koya-server/usecases/spaces #:create-space #:remove-space)
   (:import-from #:koya-server/web/ui/model-list #:save-order)
   (:import-from #:koya-server/usecases/contents #:create)
   (:import-from #:koya-server/usecases/ports/spaces #:find-model)
@@ -44,17 +45,16 @@
 
 (deftest a-page-of-a-space-leads-to-its-other-pages
   (ok (equal (links (navigation (page "/s/website/m/blog")))
-             '("/s/website"
-               "/s/website/m/blog" "/s/website/m/about" "/s/website/m/contact"
+             '("/s/website/m/blog" "/s/website/m/about" "/s/website/m/contact"
                "/s/website/media" "/s/website/webhooks" "/s/website/keys" "/s/website/deploys"))
-      "the space first, then its models in the schema's order, then what else it has")
+      "its models in the schema's order, then what else it has")
   (testing "from a button that names the space, where there is no room for it beside the page"
     (ok (cl-ppcre:scan "<button type=\"button\"[^>]* commandfor=\"space-nav\" command=\"toggle-popover\".*?>website</span></button>"
                        (page "/s/website/m/blog")))
     (ok (search "n-on-pagehide.window=\"$el.hidePopover()\"" (navigation (page "/s/website/m/blog")))
         "and closed as the page is left, so that the browser's Back does not come back to it open"))
-  (testing "but not from a page that is of no space, or that lists the same itself"
-    (dolist (path '("/" "/settings" "/s/website"))
+  (testing "but not from a page that is of no space"
+    (dolist (path '("/" "/settings"))
       (ng (search "space-nav" (page path)) path))))
 
 (deftest the-navigation-marks-where-the-page-is
@@ -83,24 +83,34 @@
   (call-action :post (save-order :space space) :form (mapcar (lambda (name) (cons "model" name)) names)))
 
 (deftest the-models-are-put-in-order-where-they-are-listed
-  (testing "on the space's page and in the navigation"
-    (dolist (path '("/s/website" "/s/website/m/blog"))
-      (let ((body (page path)))
-        (ok (search "<form method=\"post\" action=\"" body) path)
-        (ok (search "n-scope=\"koya.savedOrder()\" n-on-change=\"save($el)\"" body) "a move is saved as it is made")
-        (ok (and (search "n-on-pageshow.window=\"e.persisted &amp;&amp; catchUp()\"" body) (search "id=\"model-list\"" body))
-            "and a page gone back to asks for the order there is by now")
-        (ok (equal (drawn-models body) '("blog" "about" "contact")))
-        (ok (search "role=\"button\" tabindex=\"0\" aria-label=\"Move about\"" body) "each by a grip of its own")
-        (ok (search "draggable=\"false\"" body) "and not by its link, which a browser would drag as one"))))
-  (testing "which is the same in both"
+  (let ((body (navigation (page "/s/website/m/blog"))))
+    (ok (search "<form method=\"post\" action=\"" body))
+    (ok (search "n-scope=\"koya.savedOrder()\" n-on-change=\"save($el)\"" body) "a move is saved as it is made")
+    (ok (and (search "n-on-pageshow.window=\"e.persisted &amp;&amp; catchUp()\"" body) (search "id=\"model-list\"" body))
+        "and a page gone back to asks for the order there is by now")
+    (ok (equal (drawn-models body) '("blog" "about" "contact")))
+    (ok (search "role=\"button\" tabindex=\"0\" aria-label=\"Move about\"" body) "each by a grip of its own")
+    (ok (search "draggable=\"false\"" body) "and not by its link, which a browser would drag as one"))
+  (testing "which every page then lists them in"
     (multiple-value-bind (status body) (order "website" "contact" "blog" "about")
       (ok (= status 200))
       (ok (search "Order saved." body)))
-    (dolist (path '("/s/website" "/s/website/m/blog"))
-      (ok (equal (drawn-models (page path)) '("contact" "blog" "about")) path)))
+    (ok (equal (drawn-models (page "/s/website/m/blog")) '("contact" "blog" "about"))))
   (testing "a form with no model changes nothing"
     (ok (= 400 (order "website")))
-    (ok (equal (drawn-models (page "/s/website")) '("contact" "blog" "about"))))
+    (ok (equal (drawn-models (page "/s/website/m/blog")) '("contact" "blog" "about"))))
   (ok (= 404 (order "ghost" "blog")) "nor does one for a space that does not exist")
   (arrange-models "website" '()))
+
+(deftest a-space-opens-at-its-first-model
+  (flet ((sent-to (path)
+           (multiple-value-bind (status body headers) (request :get path)
+             (declare (ignore body))
+             (list status (location headers)))))
+    (ok (equal (sent-to "/s/website") '(303 "/s/website/m/blog")))
+    (order "website" "about" "contact" "blog")
+    (ok (equal (sent-to "/s/website") '(303 "/s/website/m/about")) "by the order the owner gave them, whatever its kind")
+    (arrange-models "website" '())
+    (create-space "bare")
+    (ok (equal (sent-to "/s/bare") '(303 "/s/bare/keys")) "or where the key to deploy its models with is made, when it has none")
+    (remove-space "bare")))

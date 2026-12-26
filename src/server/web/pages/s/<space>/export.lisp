@@ -6,7 +6,6 @@
   (:import-from #:koya-server/usecases/archive
                 #:export-space #:archive-file-name)
   (:import-from #:koya-server/domain/errors #:koya-error)
-  (:import-from #:koya-server/web/lib/urls #:space-url)
   (:import-from #:koya-server/web/ui/layout #:~missing)
   (:import-from #:koya-server/web/ui/toast #:set-toast)
   (:export #:@get))
@@ -23,4 +22,4 @@
                   (export-space name))
           (koya-error (e)
             (set-toast (princ-to-string e) :error)
-            (redirect-to (space-url name)))))))
+            (redirect-to "/"))))))

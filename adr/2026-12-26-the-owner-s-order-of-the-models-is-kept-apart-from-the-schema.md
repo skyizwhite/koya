@@ -29,4 +29,4 @@ which the next deploy would undo, or be kept beside it.
   space whose owner has made an order.
 - There is no way back to following the schema's order, other than making the
   same one by hand.
-- The space's page and the navigation list the models alike.
+- The navigation lists the models in that order.
