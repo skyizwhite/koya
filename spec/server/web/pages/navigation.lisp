@@ -88,6 +88,8 @@
       (let ((body (page path)))
         (ok (search "<form method=\"post\" action=\"" body) path)
         (ok (search "n-scope=\"koya.savedOrder()\" n-on-change=\"save($el)\"" body) "a move is saved as it is made")
+        (ok (and (search "n-on-pageshow.window=\"e.persisted &amp;&amp; catchUp()\"" body) (search "id=\"model-list\"" body))
+            "and a page gone back to asks for the order there is by now")
         (ok (equal (drawn-models body) '("blog" "about" "contact")))
         (ok (search "role=\"button\" tabindex=\"0\" aria-label=\"Move about\"" body) "each by a grip of its own"))))
   (testing "which is the same in both"

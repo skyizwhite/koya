@@ -326,6 +326,18 @@
     });
   };
 
+  const nameOf = (row) => row.querySelector("input[name=model]").value;
+
+  const namesListed = async (id) => {
+    try {
+      const answer = await fetch(window.location.href, { method: "GET" });
+      const page = new DOMParser().parseFromString(await answer.text(), "text/html");
+      return Array.from(page.getElementById(id)?.children ?? [], nameOf);
+    } catch {
+      return [];
+    }
+  };
+
   koya.savedOrder = () => {
     let list = null;
     let saved = [];
@@ -355,6 +367,14 @@
           made = rows();
         }
         saving = false;
+      },
+      async catchUp() {
+        const before = saved;
+        const names = await namesListed(list.id);
+        if (saving || saved !== before) return;
+        const placeOf = (row) => names.indexOf(nameOf(row)) + 1 || names.length + 1;
+        saved = rows().sort((a, b) => placeOf(a) - placeOf(b));
+        putBack();
       },
     };
   };

@@ -22,7 +22,9 @@
 (defcomp ~model-list (&key space class label children)
   (hsx
    (form :method "post" :action (save-order :space space) :n-scope "koya.savedOrder()" :n-on-change "save($el)"
-     (ul :class class :aria-labelledby label :n-ref "models" :n-on-init "koya.sortable($el); keep($el)"
+         :n-on-pageshow.window "e.persisted && catchUp()"
+     (ul :class class :id "model-list" :aria-labelledby label
+         :n-ref "models" :n-on-init "koya.sortable($el); keep($el)"
        children))))
 
 (defcomp ~model-row (&key name children)

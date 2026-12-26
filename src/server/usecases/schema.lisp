@@ -91,8 +91,14 @@
                        :when model :collect model)))
     (append placed (remove-if (lambda (model) (member model placed)) models))))
 
+(defun place-every-model (space)
+  (set-model-order space (mapcar #'model-name (ordered-models space))))
+
 (defun arrange-models (space-name names)
-  (set-model-order (resolve-space space-name) names))
+  (let ((space (resolve-space space-name)))
+    (with-transaction
+      (set-model-order space names)
+      (place-every-model space))))
 
 (defun made-anew-p (changes model)
   (find-if (lambda (c) (and (eq (getf c :op) :change-kind) (equal (getf c :model) model))) changes))
@@ -308,7 +314,7 @@
   (with-transaction
     (save-schema space schema changes :by by :via via)
     (when (model-order space)
-      (set-model-order space (mapcar #'model-name (ordered-models space))))
+      (place-every-model space))
     (let ((models (remove-duplicates (mapcar (lambda (change) (getf change :model))
                                              (remove-if-not #'slug-change-p changes))
                                      :test #'equal)))

@@ -62,7 +62,9 @@
       (ok (equal (order) '("renamed" "b" "new" "c")) "and one that was removed comes back as a new one"))
     (testing "from a page drawn before a deploy"
       (arrange-models "ordered" '("new" "ghost" "b"))
-      (ok (equal (order) '("new" "b" "c" "renamed")) "a model it did not know goes last, and one that is gone is left out")))
+      (ok (equal (order) '("new" "b" "c" "renamed")) "a model it did not know goes last, and one that is gone is left out")
+      (deploy "ordered" (models "newer" "c" "b" "new" "renamed"))
+      (ok (equal (order) '("new" "b" "c" "renamed" "newer")) "before the models of a later deploy")))
   (ok (signals (arrange-models "ghost" '("a")) 'not-found)))
 
 (defun refused-as (outcome code)
