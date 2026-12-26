@@ -52,7 +52,9 @@ explain how to use koya from it.
 
 A change to Lisp code goes through cl-mcp, the Lisp process an agent has, from
 the first failing spec to the last. The sections after this one say more of each
-step.
+step. A change to `assets/js/koya.js` starts in `spec/js/` instead, and
+`just spec-js` takes the place of `run-tests` and `just spec`. One with no code
+in it, as to a document, starts at step 5.
 
 1. **Start cl-mcp**: `fs-set-project-root` on the working tree, then
    `load-system` with `koya-spec`.
@@ -66,9 +68,9 @@ step.
    cl-mcp and agent-browser.
 5. **Bring `docs/` and `adr/` up to date** with what the spec now says and what
    was decided.
-6. **Run `just spec`**, and `just spec slow` when the change calls for it. They
-   decide whether the change passes; cl-mcp does not. The hook `just install`
-   sets up runs `just spec` and `just spec-js` again at each commit.
+6. **Run `just spec`**, and `just spec slow` when the change calls for it. The
+   hook `just install` sets up runs `just spec` and `just spec-js` at each
+   commit.
 7. **Have it reviewed**, as [Reviews](#reviews) says.
 
 ## The spec comes first
