@@ -100,7 +100,11 @@
     (ng (uiop:string-prefix-p "koya_mgmt_" delivery) "a delivery key is not taken for one that deploys")
     (ng (uiop:string-prefix-p "koya_inq_" delivery) "nor for one that sends inquiries")
     (ok (uiop:string-prefix-p "koya_mgmt_" management))
-    (ok (uiop:string-prefix-p "koya_inq_" inquiry))))
+    (ok (uiop:string-prefix-p "koya_inq_" inquiry))
+    (let ((body (nth-value 1 (request :get "/s/website/keys"))))
+      (dolist (kind '("delivery" "management" "inquiry"))
+        (ok (search (format nil "<div id=\"~a-keys-table\"" kind) body)
+            (format nil "the ~a keys' table has a box of its own, to stay scrolled when drawn again" kind))))))
 
 (deftest a-key-already-gone-is-not-said-to-be-deleted
   (dolist (kind '("delivery" "management"))

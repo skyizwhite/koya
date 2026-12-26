@@ -16,7 +16,8 @@
   (:import-from #:koya-server/web/lib/display #:short-time)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout)
-  (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~confirm-dialog #:~search-form)
+  (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~confirm-dialog #:~search-form
+                #:~table-box)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal #:action-refused)
   (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options #:target-inquiry-model)
@@ -164,7 +165,7 @@
                                     (t "No inquiries yet."))))
            (hsx (form :method "post" :n-scope "koya.bulk({ ids })"
                           :data-ids (to-json (map 'vector #'inquiry-id inquiries))
-                      (div :class "overflow-x-auto rounded-md border border-line bg-panel"
+                      (~table-box :id "inquiries-table"
                         (table :class "w-full text-sm"
                           (thead (tr :class "border-b border-line text-left text-muted"
                                    (th :class "py-2 pl-4 pr-2"

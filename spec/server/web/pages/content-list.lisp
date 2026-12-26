@@ -499,6 +499,7 @@
       (multiple-value-bind (status body headers) (browse :q "an" :status "" :sort "title" :page 1)
         (ok (= status 200))
         (ok (search "id=\"contents\"" body))
+        (ok (search "<div id=\"contents-table\"" body) "the table is in a box that stays scrolled when drawn again")
         (ok (search "Banana" body))
         (ng (search ">Cherry<" body))
         (ok (search "<span id=\"content-count\" class=\"ml-3 text-base font-normal text-muted\">" body))

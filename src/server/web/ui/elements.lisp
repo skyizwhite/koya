@@ -7,6 +7,7 @@
            #:~referrers
            #:~empty-state
            #:~status-badge
+           #:~table-box
            #:~pager
            #:~search-form
            #:~confirm-dialog
@@ -50,6 +51,10 @@
                      ((string= status "published+draft") "bg-warn/10 text-warn")
                      (t "bg-line text-muted"))))
     (hsx (span :class (clsx "badge" class) status))))
+
+(defcomp ~table-box (&key id children)
+  (hsx (div :id id :class "overflow-x-auto rounded-md border border-line bg-panel" :n-on-init "koya.keepScroll($el)"
+         children)))
 
 (defcomp ~pager (&key page pages browse)
   (flet ((link (n)

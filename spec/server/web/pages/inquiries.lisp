@@ -59,6 +59,7 @@
                                               :f-priority "High"))
         (ok (= status 200))
         (ok (string= (replaced-url headers) "/s/website/m/contact?f-priority=High") "the URL keeps it")
+        (ok (search "<div id=\"inquiries-table\"" body) "the table is in a box that stays scrolled when drawn again")
         (ok (search "f-priority=High" (subseq body 0 (search ">Clear<" body))) "and so do the actions")
         (let* ((clear (search ">Clear<" body))
                (action (search "data-action=\"" body :from-end t :end2 clear)))

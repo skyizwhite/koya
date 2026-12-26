@@ -12,7 +12,7 @@
   (:import-from #:koya-server/web/lib/display #:short-time)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
-  (:import-from #:koya-server/web/ui/elements #:~empty-state)
+  (:import-from #:koya-server/web/ui/elements #:~empty-state #:~table-box)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal #:action-refused)
   (:import-from #:koya-server/domain/errors #:koya-error)
@@ -44,7 +44,7 @@
 (defcomp ~key-table (&key space kind keys)
   (if (null keys)
       (hsx (~empty-state "No keys yet."))
-      (hsx (div :class "overflow-x-auto rounded-md border border-line bg-panel"
+      (hsx (~table-box :id (format nil "~a-table" (section-id kind))
              (table :class "w-full text-sm"
                (thead (tr :class "border-b border-line text-left text-muted"
                         (th :class "py-2 pl-4 pr-4 font-medium" "label")
