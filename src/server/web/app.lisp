@@ -3,7 +3,7 @@
   (:import-from #:ningle
                 #:process-response #:clear-routing-rules)
   (:import-from #:ningle-fbr
-                #:list-routes #:set-routes)
+                #:set-routes)
   (:import-from #:ningle-actions
                 #:actions-app #:actions-middleware)
   (:import-from #:lack/app/file
@@ -55,7 +55,7 @@
                       (cons *page-app* "web/pages"))))
     (asdf/session:with-asdf-session ()
       (loop :for (nil . dir) :in places
-            :do (list-routes :system :koya-server :dir dir))
+            :do (set-routes (make-instance 'ningle:app) :system :koya-server :dir dir))
       (loop :for (app . dir) :in places
             :do (clear-routing-rules app)
                 (set-routes app :system :koya-server :dir dir)))))
