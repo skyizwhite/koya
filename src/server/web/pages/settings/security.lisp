@@ -51,7 +51,7 @@
    (section :id "two-factor" :class "rounded-md border border-line bg-panel p-6"
      (h2 :class "mb-1 text-lg font-bold" (say "Two-factor login"))
      (p :class "mb-4 text-sm text-muted"
-       (say "Ask for a one-time code from an authenticator app in addition to the owner secret when logging in."))
+       (say "Ask for a one-time code from an authenticator app in addition to the owner secret when logging in. Turning it on or off ends every session but this one."))
      (cond
        ((totp-enabled-p)
         (hsx (<>
@@ -80,7 +80,7 @@
    (section :id "sessions" :class "rounded-md border border-line bg-panel p-6"
      (h2 :class "mb-1 text-lg font-bold" (say "Sessions"))
      (p :class "mb-4 text-sm text-muted"
-       (say "End every session but this one, such as a browser you are no longer at. Turning two-factor login on or off does the same, and a new owner secret ends them all."))
+       (say "End every session but this one, such as a browser you are no longer at."))
      (form :method "post" :action (log-out-other-sessions) :n-scope t :n-on-submit.prevent "$submit(e)"
        (button :type "submit" :class "btn btn-danger" :n-bind-disabled "$fetching" (~icon :name :logout) (say "Log out other sessions"))))))
 
