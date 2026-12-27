@@ -24,7 +24,7 @@
 
 (defun key-kind (kind)
   (cond ((equal kind "delivery")
-         (list :title (say "Delivery keys") :lead (say "Read-only access to this space's published content.")
+         (list :title (say "Delivery keys") :lead (say "Only for reading this space's published content.")
                :variable "KOYA_DELIVERY_KEY" :placeholder (say "e.g. production site")
                :list #'list-delivery-keys :create #'create-delivery-key :delete #'remove-delivery-key))
         ((equal kind "management")
@@ -33,7 +33,7 @@
                :list #'list-management-keys :create #'create-management-key :delete #'remove-management-key))
         ((equal kind "inquiry")
          (list :title (say "Inquiry keys")
-               :lead (say "Send inquiries from the site's server. Nothing else, not even reading them.")
+               :lead (say "Only for sending the site's forms.")
                :variable "KOYA_INQUIRY_KEY" :placeholder (say "e.g. contact form")
                :list #'list-inquiry-keys :create #'create-inquiry-key :delete #'remove-inquiry-key))))
 

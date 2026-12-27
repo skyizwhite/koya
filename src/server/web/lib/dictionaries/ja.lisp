@@ -315,14 +315,13 @@
 
     ("Auth Keys" . "認証キー")
     ("Delivery keys" . "配信キー")
-    ("Read-only access to this space's published content." . "このスペースの公開中のコンテンツを読み取れます。")
+    ("Only for reading this space's published content." . "公開中のコンテンツの読み取り専用キーです。")
     ("e.g. production site" . "例：本番サイト")
     ("Management keys" . "管理キー")
     ("Read and write content, and deploy schema changes." . "コンテンツを読み書きし、スキーマの変更をデプロイできます。")
     ("e.g. deploys from CI" . "例：CIからのデプロイ")
     ("Inquiry keys" . "問い合わせキー")
-    ("Send inquiries from the site's server. Nothing else, not even reading them."
-     . "サイトのサーバーから問い合わせを送れます。ほかには何もできず、問い合わせを読むこともできません。")
+    ("Only for sending the site's forms." . "サイトのフォーム送信専用キーです。")
     ("e.g. contact form" . "例：お問い合わせフォーム")
     ("Set it as ~a in your site's environment." . "サイトの環境変数 ~a に設定します。")
     ("New auth key created. Copy it now; it will not be shown again."
