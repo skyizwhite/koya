@@ -15,6 +15,43 @@
 
 (teardown (teardown-pages))
 
+(defun cards (body)
+  (let ((cards '()))
+    (cl-ppcre:do-register-groups (dialog label)
+        ("<button type=\"button\" commandfor=\"(webhook-\\d+)\" command=\"show-modal\"[^>]*>([^<]*)</button>" body (nreverse cards))
+      (push (list dialog label) cards))))
+
+(defun settings (body n)
+  (let* ((start (search (format nil "<dialog id=\"webhook-~a\"" n) body))
+         (dialog (subseq body start (search "</dialog>" body :start2 start))))
+    (string-trim " " (cl-ppcre:regex-replace-all "(?:<[^>]*>|\\s)+" dialog " "))))
+
+(deftest a-webhook-shows-its-settings
+  (with-schema ("website" (make-schema
+                           :webhooks (list (make-webhook "everything" "https://site.test/all")
+                                           (make-webhook "narrow" "https://site.test/narrow"
+                                                         :only '(blog contact) :on '(:publish :submit)
+                                                         :fields '((blog :title :slug) (contact)))
+                                           (make-webhook "inbox" "https://site.test/inbox" :only '(blog about contact) :on :submit)
+                                           (make-webhook "idle" "https://site.test/idle" :only 'contact))
+                           :models (list (blog-model)
+                                         (make-model "about" :object (list (make-field :body :richtext)))
+                                         (make-model "contact" :inquiry (list (make-field :name :text) (make-field :note :text :internal t)) :statuses '("New")))))
+    (let ((body (nth-value 1 (request :get "/s/website/webhooks"))))
+      (ok (string= (settings body 1)
+                   (format nil "everything URL https:&#x2F;&#x2F;site.test&#x2F;all Events publish, unpublish, delete, draft, discard, deploy ~
+                                Models blog title, slug, body, featured, category, labels, count, when, cover, related about body"))
+          "one that narrows nothing lists every event, model and field it is sent, without the inquiry model it is sent nothing of")
+      (ok (string= (settings body 2)
+                   (format nil "narrow URL https:&#x2F;&#x2F;site.test&#x2F;narrow Events publish, submit ~
+                                Models blog title, slug contact -"))
+          "one that names its models, events and fields shows those, and a dash for a model with no field")
+      (ok (string= (settings body 3)
+                   (format nil "inbox URL https:&#x2F;&#x2F;site.test&#x2F;inbox Events submit ~
+                                Models contact name"))
+          "a model it names but is sent no event of is left out, and so is an internal field")
+      (ok (search "Models -" (settings body 4)) "and one for a webhook sent nothing of any model it names"))))
+
 (deftest webhook-log-page
   (let ((hooked (make-schema :webhooks (list (make-webhook "revalidate" "https://site.test/api/revalidate")
                                              (make-webhook "blog-build" "https://site.test/api/build" :only '(blog))
@@ -36,15 +73,9 @@
            (testing "the webhooks of the schema are above their log"
              (multiple-value-bind (status body) (request :get "/s/website/webhooks")
                (ok (= status 200))
-               (ok (< (search "<ul class=\"tiles\">" body) (search "<h2 id=\"log\"" body) (search "id=\"deliveries\"" body)))
-               (ok (search "href=\"/s/website/webhooks?label=revalidate#log\"" body) "each a link to its own log")
-               (ok (search ">https:&#x2F;&#x2F;site.test&#x2F;api&#x2F;index</code>" body) "with where it is sent")
-               (ok (cl-ppcre:scan "revalidate</span><span[^>]*>all models</span>" body)
-                   "a webhook's label, then all models when it has no :only")
-               (ok (cl-ppcre:scan "blog-build</span><span[^>]*>blog</span>" body)
-                   "one with :only names the model it covers")
-               (ok (cl-ppcre:scan "search-index</span><span[^>]*>blog, about · publish, delete</span>" body)
-                   "and several, joined by commas, then the events its :on names")))
+               (ok (< (search "<ul class=\"tiles tiles-3\">" body) (search ">Log</h2>" body) (search "id=\"deliveries\"" body)))
+               (ok (equal (cards body) '(("webhook-1" "revalidate") ("webhook-2" "blog-build") ("webhook-3" "search-index")))
+                   "each a button of its label alone, which opens its settings")))
            (testing "an object model the webhooks leave out offers no log"
              (multiple-value-bind (status body)
                  (let ((narrow (make-schema :webhooks (list (make-webhook "blog-build" "https://site.test/api/build"
