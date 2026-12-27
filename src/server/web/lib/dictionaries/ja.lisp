@@ -204,6 +204,8 @@
     ("Wrong secret" . "シークレットが違います")
 
     ("Settings" . "設定")
+    ("Back to spaces" . "スペースに戻る")
+    ("Back" . "前のページに戻る")
     ("General" . "一般")
     ("Security" . "セキュリティ")
     ("Language" . "言語")
