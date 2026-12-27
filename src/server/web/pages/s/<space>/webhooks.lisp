@@ -3,8 +3,10 @@
   (:import-from #:koya-core/data #:blank-p)
   (:import-from #:ningle-actions #:defaction)
   (:import-from #:koya-core/schema
-                #:schema-models #:schema-webhooks #:model-name
-                #:webhook-label #:webhook-url #:webhook-only #:webhook-on)
+                #:schema-models #:schema-webhooks #:model-name #:model-kind #:model-fields
+                #:field-name #:field-internal-p
+                #:webhook-label #:webhook-url #:webhook-fields-of #:+webhook-events+
+                #:webhook-takes-p #:webhook-covers-p #:webhook-sends-contents-p)
   (:import-from #:koya-server/usecases/webhooks
                 #:list-deliveries #:count-deliveries #:delivery-labels #:delivery-models
                 #:+deliveries-kept+)
@@ -88,7 +90,7 @@
   (hsx
    (div :class "flex gap-2"
      (span :class "w-24 shrink-0 text-muted" label)
-     (div :class "min-w-0 flex-1 break-all" children))))
+     (div :class "min-w-0 flex-1 wrap-anywhere" children))))
 
 (defcomp ~body-block (&key text)
   (if (blank-p text)
@@ -152,26 +154,67 @@
                   (loop :for delivery :in items :collect
                     (hsx (li (~delivery :space space :delivery delivery)))))))))))
 
-(defcomp ~webhooks (&key space webhooks)
-  (if (null webhooks)
-      (hsx (~empty-state "This space has no webhooks."))
-      (hsx (ul :class "tiles"
-             (loop :for webhook :in webhooks :collect
-               (hsx (li (a :href (format nil "~a#log" (webhook-log-url space :label (webhook-label webhook)))
-                           :class "flex flex-col gap-1 px-4 py-3 hover:bg-base sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-                          (span :class "flex min-w-0 items-baseline gap-2 sm:max-w-[60%] sm:shrink-0"
-                            (span :class "max-w-full shrink-0 truncate font-medium" (webhook-label webhook))
-                            (span :class "min-w-0 truncate text-sm text-muted"
-                              (format nil "~:[all models~;~:*~{~a~^, ~}~]~@[ · ~{~a~^, ~}~]"
-                                      (webhook-only webhook) (webhook-on webhook))))
-                          (code :class "min-w-0 truncate text-xs text-muted" (webhook-url webhook))))))))))
+(defun inquiry-model-p (model) (eq (model-kind model) :inquiry))
+
+(defun models-sent (webhook schema)
+  (remove-if-not (lambda (model)
+                   (if (inquiry-model-p model)
+                       (and (webhook-covers-p webhook (model-name model)) (webhook-takes-p webhook "submit"))
+                       (webhook-sends-contents-p webhook (model-name model))))
+                 (schema-models schema)))
+
+(defun only-deploys-sent-p (webhook model)
+  (and (not (inquiry-model-p model))
+       (notany (lambda (event) (webhook-takes-p webhook event))
+               (set-difference +webhook-events+ '("deploy" "submit") :test #'string=))))
+
+(defun fields-sent (webhook model)
+  (let ((named (webhook-fields-of webhook (model-name model))))
+    (cond ((only-deploys-sent-p webhook model) '())
+          ((eq named :all) (mapcar #'field-name (remove-if #'field-internal-p (model-fields model))))
+          (t named))))
+
+(defcomp ~webhook-dialog (&key id webhook models)
+  (hsx
+   (dialog :id id :closedby "any" :class "koya-dialog max-w-lg"
+     (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
+       (h2 :class "min-w-0 break-all font-semibold" (webhook-label webhook))
+       (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label "Close"
+         (~icon :name :close)))
+     (div :class "space-y-3 px-4 py-4 text-sm"
+       (~field :label "URL" (code :class "text-xs" (webhook-url webhook)))
+       (~field :label "Events"
+         (format nil "~{~a~^, ~}"
+                 (remove-if-not (lambda (event) (webhook-takes-p webhook event)) +webhook-events+)))
+       (~field :label "Models"
+         (if (null models)
+             "-"
+             (hsx (ul :class "space-y-2"
+                    (loop :for model :in models :collect
+                      (hsx (li (div :class "font-medium" (model-name model))
+                               (div :class "text-muted" (format nil "~:[-~;~:*~{~a~^, ~}~]" (fields-sent webhook model))))))))))))))
+
+(defcomp ~webhooks (&key schema)
+  (let* ((webhooks (schema-webhooks schema))
+         (ids (loop :for n :from 1 :to (length webhooks) :collect (format nil "webhook-~a" n))))
+    (if (null webhooks)
+        (hsx (~empty-state "This space has no webhooks."))
+        (hsx (<> (ul :class "tiles tiles-3"
+                   (loop :for webhook :in webhooks
+                         :for id :in ids :collect
+                           (hsx (li (button :type "button" :commandfor id :command "show-modal"
+                                            :class "block w-full truncate px-4 py-3 text-left font-medium hover:bg-base"
+                                      (webhook-label webhook))))))
+                 (loop :for webhook :in webhooks
+                       :for id :in ids :collect
+                         (hsx (~webhook-dialog :id id :webhook webhook :models (models-sent webhook schema)))))))))
 
 (defcomp ~log-page (&key space schema label model)
   (hsx
    (~layout :space space :here :webhooks
      (h1 :class "mb-6 text-2xl font-bold" "Webhooks")
-     (~webhooks :space space :webhooks (schema-webhooks schema))
-     (h2 :id "log" :class "mt-8 mb-1 text-lg font-bold" "Log")
+     (~webhooks :schema schema)
+     (h2 :class "mt-8 mb-1 text-lg font-bold" "Log")
      (~delivery-count :space space :label label :model model)
      (~filters :space space :schema schema :label label :model model)
      (~deliveries :space space :label label :model model))))
