@@ -15,7 +15,8 @@ A small, self-hosted headless CMS optimized for personal use.
   anything destructive.
 - **A simple admin UI that does the job.** Content with drafts and previews,
   version history for the models that keep one, a media library, what the
-  latest webhook calls answered, and a log of recent schema deploys.
+  latest webhook calls answered, and a log of recent schema deploys, in English
+  or Japanese.
 - **Your contact form's inquiries, in the same place.** A site's server sends
   what its form receives, and you read it, give it a status and keep notes on it
   in the admin UI.
@@ -78,7 +79,7 @@ The server's settings, its logs, how to back it up and how to upgrade it are in
 ### 2. Make a space and its keys
 
 Open <http://localhost:3100>, log in with `KOYA_SECRET`, and make a **space** —
-one per site, e.g. `website`. On its **Keys** page, make
+one per site, e.g. `website`. On its **Auth Keys** page, make
 
 - a **delivery key** (`koya_…`), which reads published content,
 - a **management key** (`koya_mgmt_…`), which deploys the schema and manages

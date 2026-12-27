@@ -17,6 +17,7 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:action-refusal)
   (:import-from #:ningle-actions #:defaction)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:~field-input #:~custom-input #:~repeater-input #:reference-entries
            #:reference-cards #:media-entries))
 (in-package #:koya-server/web/ui/content/field-input)
@@ -34,12 +35,12 @@
   (loop :for id :in ids
         :for content := (and model (gethash id contents))
         :collect (cond ((null content)
-                        (list :id id :label (format nil "~a (missing)" id)))
+                        (list :id id :label (say "~a (missing)" id)))
                        ((content-published-p content)
                         (list :id id :label (content-label content model)
                               :href (editor-url space model id)))
                        (t
-                        (list :id id :label (format nil "~a (not published)" (content-label content model))
+                        (list :id id :label (say "~a (not published)" (content-label content model))
                               :href (editor-url space model id))))))
 
 (defcomp ~reference-card (&key name id label href many fresh)
@@ -52,11 +53,11 @@
          (hsx (a :href href :class "min-w-0 flex-1 truncate text-sm font-medium hover:underline" label))
          (hsx (span :class "min-w-0 flex-1 truncate text-sm text-muted" label)))
      (when many
-       (hsx (<> (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Move ~a up" label) :n-on-click "koya.moveRow($refs.list, $el, -1)"
+       (hsx (<> (button :type "button" :class "btn btn-icon py-1" :aria-label (say "Move ~a up" label) :n-on-click "koya.moveRow($refs.list, $el, -1)"
                   (~icon :name :up))
-                (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Move ~a down" label) :n-on-click "koya.moveRow($refs.list, $el, 1)"
+                (button :type "button" :class "btn btn-icon py-1" :aria-label (say "Move ~a down" label) :n-on-click "koya.moveRow($refs.list, $el, 1)"
                   (~icon :name :down)))))
-     (button :type "button" :class "btn btn-icon py-1" :aria-label (format nil "Remove ~a" label) :n-on-click "koya.removeRow($refs.list, $el)"
+     (button :type "button" :class "btn btn-icon py-1" :aria-label (say "Remove ~a" label) :n-on-click "koya.removeRow($refs.list, $el)"
        (~icon :name :close))
      (input :type "hidden" :name name :value id))))
 
@@ -83,14 +84,14 @@
                                "koya.pickReferences($refs.list, $el, { model }, false)")
                :n-on-picked "$get(action, { id: e.detail })"
                :n-bind-disabled "$fetching"
-         (~icon :name :plus) (if many "Add" "Select"))))))
+         (~icon :name :plus) (if many (say "Add") (say "Select")))))))
 
 (defaction reference-cards :get (params)
   (let ((model (target-model params))
         (name (param params "name"))
         (many (equal (param params "many") "true")))
-    (cond ((null model) (action-refusal "Unknown model." 404))
-          ((null name) (action-refusal "No field to add to." 400))
+    (cond ((null model) (action-refusal (say "Unknown model.") 404))
+          ((null name) (action-refusal (say "No field to add to.") 400))
           (t (let* ((space (param params "space"))
                     (picked (form-list params "id"))
                     (ids (if many picked (and picked (list (first picked))))))
@@ -103,12 +104,12 @@
   (let ((url (if media (media-url media :absolute nil) ""))
         (alt (if media (media-alt media) ""))
         (label (cond (media (media-filename media))
-                     ((not (blank-p value)) (format nil "~a (missing)" value))
-                     (t "No image"))))
+                     ((not (blank-p value)) (say "~a (missing)" value))
+                     (t (say "No image")))))
     (hsx
      (div :class "flex items-start gap-4"
-          :n-scope "koya.mediaField({ id, url, alt, name })"
-          :data-id (or value "") :data-url url :data-alt alt :data-name label
+          :n-scope "koya.mediaField({ id, url, alt, name, none })"
+          :data-id (or value "") :data-url url :data-alt alt :data-name label :data-none (say "No image")
        (input :type "hidden" :id name :name name :value (or value "") :n-ref "input"
               :n-bind-value "media.id")
        (img :src url :alt alt
@@ -118,26 +119,26 @@
          (div :class "text-muted" :n-bind-textcontent "media.name" label)
          (div :class "flex gap-2"
            (button :type "button" :class "btn" :n-on-click "choose()"
-             (~icon :name :media) "Select")
+             (~icon :name :media) (say "Select"))
            (button :type "button" :class "btn" :hidden (blank-p value)
                    :n-on-click "clear()" :n-bind-hidden "!media.id"
-             (~icon :name :close) "Clear")))))))
+             (~icon :name :close) (say "Clear"))))))))
 
 (defcomp ~media-entry (&key name id media fresh)
   (let ((url (if media (media-url media :absolute nil) ""))
         (alt (if media (media-alt media) ""))
-        (label (if media (media-filename media) (format nil "~a (missing)" id))))
+        (label (if media (media-filename media) (say "~a (missing)" id))))
     (hsx
      (li :class "w-28 space-y-1" :n-on-init (and fresh "koya.rowAdded($el)")
        (img :src url :alt alt :draggable "false" :n-on-pointerdown "koya.grab($refs.list, $el)"
             :class "h-28 w-28 cursor-move rounded-md border border-line bg-panel object-contain")
        (div :class "truncate text-xs text-muted" :title label label)
        (div :class "flex gap-1"
-         (button :type "button" :class "btn btn-icon py-1" :aria-label "Move image left" :n-on-click "koya.moveRow($refs.list, $el, -1)"
+         (button :type "button" :class "btn btn-icon py-1" :aria-label (say "Move image left") :n-on-click "koya.moveRow($refs.list, $el, -1)"
            (~icon :name :prev))
-         (button :type "button" :class "btn btn-icon py-1" :aria-label "Move image right" :n-on-click "koya.moveRow($refs.list, $el, 1)"
+         (button :type "button" :class "btn btn-icon py-1" :aria-label (say "Move image right") :n-on-click "koya.moveRow($refs.list, $el, 1)"
            (~icon :name :next))
-         (button :type "button" :class "btn btn-icon py-1" :aria-label "Remove image" :n-on-click "koya.removeRow($refs.list, $el)"
+         (button :type "button" :class "btn btn-icon py-1" :aria-label (say "Remove image") :n-on-click "koya.removeRow($refs.list, $el)"
            (~icon :name :close)))
        (input :type "hidden" :name name :value id)))))
 
@@ -152,13 +153,13 @@
              :n-on-click "koya.pickMedia($refs.list, $el)"
              :n-on-picked "$get(action, { id: e.detail })"
              :n-bind-disabled "$fetching"
-       (~icon :name :media) "Add"))))
+       (~icon :name :media) (say "Add")))))
 
 (defaction media-entries :get (params)
   (let ((space (param params "space"))
         (name (param params "name")))
-    (cond ((not (and space (find-space space))) (action-refusal "Unknown space." 404))
-          ((null name) (action-refusal "No field to add to." 400))
+    (cond ((not (and space (find-space space))) (action-refusal (say "Unknown space.") 404))
+          ((null name) (action-refusal (say "No field to add to.") 400))
           (t (let* ((ids (form-list params "id"))
                     (media (read-media space ids)))
                (hsx (ul :id name :n-swap "append"
@@ -185,14 +186,14 @@
          (unless required
            (hsx (button :type "button" :class "btn" :hidden (not on)
                         :n-bind-hidden "!on" :n-on-click "remove()"
-                  (~icon :name :close) (format nil "Remove ~a" (field-name field))))))
+                  (~icon :name :close) (say "Remove ~a" (field-name field))))))
        (input :type "hidden" :name name :value "on" :disabled (not on) :n-ref "marker"
               :n-bind-disabled "!on")
        (unless required
          (hsx (div :class "rounded-md border border-dashed border-line p-4" :hidden on
                    :n-bind-hidden "on"
                 (button :type "button" :class "btn" :n-on-click "add()"
-                  (~icon :name :plus) (format nil "Add ~a" (field-name field))))))
+                  (~icon :name :plus) (say "Add ~a" (field-name field))))))
        (fieldset :id name :aria-labelledby (format nil "~a-label" name)
                  :class "space-y-4 rounded-md border border-line p-4"
                  :hidden (not on) :disabled (not on)
@@ -216,11 +217,11 @@
               :n-ref "rows" :n-on-init "koya.sortable($el)"
            children)
          (div :class "flex items-center gap-2"
-           (select :aria-label (format nil "Custom field of a new ~a row" (field-name field)) :n-ref "kind" :class "text-sm"
+           (select :aria-label (say "Custom field of a new ~a row" (field-name field)) :n-ref "kind" :class "text-sm"
              (loop :for kind :in (field-row-kinds field) :collect
                (hsx (option :value (custom-field-name kind) (custom-field-name kind)))))
            (button :type "button" :class "btn" :n-on-click "add($refs.kind)"
-             (~icon :name :plus) "Add row")))
+             (~icon :name :plus) (say "Add row"))))
        (~field-error :field field :error error)))))
 
 (defcomp ~field-heading (&key field)
@@ -262,7 +263,8 @@
              (div :class "richtext"
                (input :type "hidden" :id id :name name :value string)
                (div :class "quill-editor" :data-input id :data-label label-id
-                    :n-on-init "koya.quill($el, { input, label })"))))
+                    :data-placeholder (say "Write here")
+                    :n-on-init "koya.quill($el, { input, label, placeholder })"))))
            (:number
             (hsx (input :type "number" :id id :name name :value string :step "any" :class "input")))
            (:boolean
@@ -280,7 +282,7 @@
                      (unless (or many (field-required-p field))
                        (hsx (label :class "inline-flex items-center gap-1.5 text-sm"
                               (input :type "radio" :name name :value "" :checked (not (present-p value)))
-                              "None")))
+                              (say "None"))))
                      (loop :for option :in (field-option field :options) :collect
                        (hsx (label :class "inline-flex items-center gap-1.5 text-sm"
                               (input :type (if many "checkbox" "radio") :name name :value option

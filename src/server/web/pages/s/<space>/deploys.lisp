@@ -16,14 +16,15 @@
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:action-refusal)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:@get #:browse-deploys))
 (in-package #:koya-server/web/pages/s/<space>/deploys)
 
 (defun deployed-by (deploy)
   (let ((name (caller-name (deploy-by deploy)))
         (source (deploy-duplicated-from deploy)))
-    (cond ((deploy-imported-p deploy) (format nil "~a (imported)" name))
-          (source (format nil "~a (duplicated from ~a)" name source))
+    (cond ((deploy-imported-p deploy) (say "~a (imported)" name))
+          (source (say "~a (duplicated from ~a)" name source))
           (t name))))
 
 (defun line-class (change)
@@ -48,12 +49,12 @@
          (span :class "min-w-0 flex-1 *:my-0.5 *:mr-2 *:inline-block *:align-middle"
            (span :class "whitespace-nowrap text-muted" (short-time (deploy-created-at deploy)))
            (when (deploy-destructive deploy)
-             (hsx (span :class "badge bg-danger/10 text-danger" "destructive")))))
+             (hsx (span :class "badge bg-danger/10 text-danger" (say "destructive"))))))
        (div :class "border-t border-line px-4 py-3"
          (p :class "mb-2 text-sm font-medium *:mr-1 *:inline-block"
-           (span (format nil "~a change~:p" (deploy-change-count deploy)))
+           (span (say "~a change~:p" (deploy-change-count deploy)))
            (unless (blank-p (deployed-by deploy))
-             (hsx (span (format nil "by ~a" (deployed-by deploy))))))
+             (hsx (span (say "by ~a" (deployed-by deploy))))))
          (~diff :changes (deploy-changes deploy)))))))
 
 (defcomp ~deploys (&key space page)
@@ -63,7 +64,7 @@
     (hsx
      (div :id "deploys"
        (if (null items)
-           (hsx (~empty-state "Nothing has been deployed yet."))
+           (hsx (~empty-state (say "Nothing has been deployed yet.")))
            (hsx (ul :class "divide-y divide-line overflow-hidden rounded-md border border-line bg-panel"
                   (loop :for deploy :in items :collect
                     (hsx (~deploy :deploy deploy))))))
@@ -73,21 +74,21 @@
 (defcomp ~deploys-page (&key space page)
   (hsx
    (~layout :space space :here :deploys
-     (h1 :class "mb-2 text-2xl font-bold" "Schema Deploys")
+     (h1 :class "mb-2 text-2xl font-bold" (say "Schema Deploys"))
      (p :class "mb-4 text-sm text-muted"
-       (format nil "~a deploy~:p, the newest ~a kept." (count-deploys space) +deploys-kept+))
+       (say "~a deploy~:p, the newest ~a kept." (count-deploys space) +deploys-kept+))
      (~deploys :space space :page page))))
 
 (defaction browse-deploys :get (params)
   (let ((space (param params "space")))
-    (cond ((not (and space (find-space space))) (action-refusal "Space not found." 404))
+    (cond ((not (and space (find-space space))) (action-refusal (say "Space not found.") 404))
           (t (let ((page (min (page-number params) (last-page (count-deploys space)))))
                (replace-url (deploys-url space :page page))
                (hsx (~deploys :space space :page page)))))))
 
 (defun @get (params)
   (let ((space (path-param params :space)))
-    (cond ((null (find-space space)) (hsx (~missing :what "Space")))
+    (cond ((null (find-space space)) (hsx (~missing :message (say "Space not found"))))
           (t
-           (set-title (format nil "Schema Deploys · ~a · koya" space))
+           (set-title (format nil "~a · ~a · koya" (say "Schema Deploys") space))
            (hsx (~deploys-page :space space :page (page-number params)))))))

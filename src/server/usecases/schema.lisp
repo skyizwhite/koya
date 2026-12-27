@@ -7,6 +7,7 @@
                 #:model-statuses #:status-name #:schema-models #:model-name)
   (:import-from #:koya-core/validate #:validate-content #:validate-fields #:blank-value-p)
   (:import-from #:koya-core/data #:array-p)
+  (:import-from #:koya-core/text #:text #:render)
   (:import-from #:access #:access)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents #:model-contents #:update-content)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
@@ -134,7 +135,7 @@
                     (and (content-draft-p content) (list "draft" (content-draft content))))))
 
 (defun misfit (content version field message)
-  (list :id (content-id content) :field field :version version :message message))
+  (list :id (content-id content) :field field :version version :message (render message)))
 
 (defun gone-inside (changes model outer)
   (loop :for change :in changes
@@ -238,7 +239,7 @@
                               (list :id (inquiry-id inquiry)
                                     :label (inquiry-label inquiry (schema-model before stored-model))
                                     :field (getf e :field)
-                                    :message (getf e :message)))
+                                    :message (render (getf e :message))))
                             (validate-fields (list field) (and found (list (field-key field) value)) nil))))))
 
 (defun field-misfits (before schema changes change contents)
@@ -285,7 +286,8 @@
 
 (defun check-two-factor (schema)
   (when (and (inquiry-model-in-p schema) (not (totp-enabled-p)))
-    (fail 'conflict "An inquiry model holds visitors' personal data; turn on two-factor login before deploying one"
+    (fail 'conflict
+          (text "An inquiry model holds visitors' personal data; turn on two-factor login before deploying one")
           :code "two_factor_required")))
 
 (defun spaces-with-inquiries ()

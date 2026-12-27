@@ -8,6 +8,9 @@
   (:export #:display-timezone-name
            #:display-timezone
            #:set-display-timezone
+           #:+languages+
+           #:display-language
+           #:set-display-language
            #:totp-enabled-p
            #:enable-totp
            #:totp-code
@@ -31,6 +34,18 @@
         (delete-setting +setting-key+)
         (set-setting +setting-key+ name))
     name))
+
+(defparameter +languages+ '(("en" . "English") ("ja" . "日本語")))
+
+(defun display-language ()
+  (or (get-setting "language") "en"))
+
+(defun set-display-language (language)
+  (when (assoc language +languages+ :test #'equal)
+    (if (equal language "en")
+        (delete-setting "language")
+        (set-setting "language" language))
+    language))
 
 (defun totp-secret ()
   (get-setting "totp_secret"))

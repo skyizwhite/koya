@@ -211,6 +211,10 @@ and agent-browser on its pages:
   checks that `koya-dev` imports from no other package of koya, and
   `spec/server/layers.lisp` that `koya-server` does not import from `koya-dev`.
 - **`web/lib/` is packaged by feature.**
+- **A text the admin UI shows goes through `say`**, or `say-inline` when an
+  element is among its values, as a whole English sentence, and gets its entry in
+  each of `web/lib/dictionaries/`. An error an inner layer raises for the admin UI
+  to show is a `text`, and `koya.js` is handed its sentences in `data-*`.
 - **Guards are where things are mounted**, deny by default. A page or an action
   does nothing about who is asking; what is open says so with `public-path`.
 - **A page answers GET; every change is a `defaction`.**

@@ -6,8 +6,9 @@ describe("koya.importer", () => {
 
   const draw = (pieceBytes = 4) =>
     mount(`
-      <form method="post" n-scope="koya.importer({ begin, next, finish, pieceBytes })" n-on-submit.prevent="start()"
-            data-begin="/begin" data-next="/next" data-finish="/finish" data-piece-bytes="${pieceBytes}">
+      <form method="post" n-scope="koya.importer({ begin, next, finish, pieceBytes, uploading, making, refusal })" n-on-submit.prevent="start()"
+            data-begin="/begin" data-next="/next" data-finish="/finish" data-piece-bytes="${pieceBytes}"
+            data-uploading="Uploading {sent} of {total}" data-making="Making the space." data-refusal="The import was refused ({status}).">
         <input type="hidden" id="import-id" n-ref="id" value="">
         <input type="file" n-ref="file">
         <progress n-ref="bar" n-bind-max="total || 1" n-bind-value="sent"></progress>
@@ -58,7 +59,7 @@ describe("koya.importer", () => {
       [0, "Uploading 0.0 MB of 2.5 MB"],
       [0.4, "Uploading 1.0 MB of 2.5 MB"],
       [0.8, "Uploading 2.0 MB of 2.5 MB"],
-      [-1, "Making the space. The server answers nothing else until it is done."],
+      [-1, "Making the space."],
     ]);
   });
 

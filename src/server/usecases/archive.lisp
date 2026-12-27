@@ -1,5 +1,6 @@
 (defpackage #:koya-server/usecases/archive
   (:use #:cl)
+  (:import-from #:koya-core/text #:text)
   (:import-from #:koya-server/domain/errors #:invalid-input #:conflict #:not-found)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
   (:import-from #:koya-server/usecases/actor #:*actor*)
@@ -62,7 +63,7 @@
 (define-condition archive-error (invalid-input) ())
 
 (defun fail (fmt &rest args)
-  (error 'archive-error :message (apply #'format nil fmt args)))
+  (error 'archive-error :text (apply #'text fmt args)))
 
 (defun or-null (value) (if (null value) :null value))
 
@@ -156,13 +157,13 @@
   (multiple-value-bind (value found) (value-of object key)
     (cond ((not found) #())
           ((array-p value) value)
-          (t (fail "~? must be an array" name (or args (list (key-name key))))))))
+          (t (fail "~a must be an array" (apply #'text name (or args (list (key-name key)))))))))
 
 (defun timestamp-field (object key id &key required (what "Content"))
   (let ((value (value-of object key)))
     (cond ((and (null value) (not required)) nil)
           ((and (stringp value) (datetime-string-p value)) (format-iso (parse-iso value)))
-          (t (fail "~a ~a: ~a must be an ISO 8601 datetime with a date, a time and a zone" what id (key-name key))))))
+          (t (fail "~a ~a: ~a must be an ISO 8601 datetime with a date, a time and a zone" (text what) id (key-name key))))))
 
 (defun check-fits (id model data)
   (let ((error (first (validate-content model data))))
@@ -279,7 +280,7 @@
 (defvar *uploads-lock* (bordeaux-threads-2:make-lock :name "koya-uploads"))
 
 (defun no-such-import (id)
-  (error 'not-found :message (format nil "There is no import ~a; start again" id)))
+  (error 'not-found :text (text "There is no import ~a; start again" id)))
 
 (defun begin-import ()
   (purge-stale-archives)
@@ -289,8 +290,8 @@
   (bordeaux-threads-2:with-lock-held (*uploads-lock*)
     (let ((size (or (upload-size id) (no-such-import id))))
       (unless (eql offset size)
-        (error 'conflict :message (format nil "The import has ~a bytes; a piece at ~a does not follow them"
-                                          size offset)))
+        (error 'conflict :text (text "The import has ~a bytes; a piece at ~a does not follow them"
+                                     size offset)))
       (append-to-upload id octets))))
 
 (defun finish-import (id &key (by *actor*))

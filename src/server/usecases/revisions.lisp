@@ -8,6 +8,7 @@
   (:import-from #:koya-server/usecases/ports/contents
                 #:list-revisions #:count-revisions #:find-revision #:delete-revisions)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
+  (:import-from #:koya-core/text #:text)
   (:import-from #:koya-server/domain/errors #:fail #:not-found)
   (:import-from #:koya-server/usecases/contents #:value-taken-p #:find-content)
   (:import-from #:koya-server/usecases/held #:read-held #:usable-id-p)
@@ -28,9 +29,9 @@
 
 (defun dropped-note (field count)
   (if (eq (field-type field) :media)
-      (format nil "lost ~a media that ~:*~[are~;is~:;are~] no longer in the library" count)
-      (format nil "lost ~a reference~:p to content~:p that ~:*~[were~;was~:;were~] deleted or ~
-                   ~:*~[are~;is~:;are~] not published" count)))
+      (text "lost ~a media that ~:*~[are~;is~:;are~] no longer in the library" count)
+      (text "lost ~a reference~:p to content~:p that ~:*~[were~;was~:;were~] deleted or ~:*~[are~;is~:;are~] not published"
+            count)))
 
 (defun drop-unusable (space model revision)
   (multiple-value-bind (media contents) (read-held space model (list revision))
@@ -42,7 +43,7 @@
                                      (multiple-value-bind (left dropped) (drop-unusable-ids media contents field value)
                                        (cond ((zerop dropped) object)
                                              (t (push (if outer
-                                                          (format nil "~a ~a" (field-name field) (dropped-note field dropped))
+                                                          (text "~a ~a" (field-name field) (dropped-note field dropped))
                                                           (dropped-note field dropped))
                                                       (gethash (field-name (or outer field)) notes))
                                                 (if (blank-value-p left)
@@ -63,20 +64,20 @@
         (dolist (field (model-fields model))
           (let* ((name (field-name field))
                  (lost (gethash name dropped)))
-            (when lost (note name (format nil "~{~a~^; ~}" (reverse lost))))
+            (when lost (note name (text "~{~a~^; ~}" (reverse lost))))
             (multiple-value-bind (value found) (field-value revision field)
               (let ((errors (and found (validate-content model (list (field-key field) value) :partial t))))
                 (cond ((and (not found) (field-required-p field) (not (eq (field-type field) :boolean)))
-                       (note name "is required now and this version has no value, so it keeps the current one")
+                       (note name (text "is required now and this version has no value, so it keeps the current one"))
                        (keep-current field))
                       ((not found))
                       (errors
-                       (note name (format nil "keeps the current value: the field no longer accepts this version's (it ~a)"
-                                          (getf (first errors) :message)))
+                       (note name (text "keeps the current value: the field no longer accepts this version's (it ~a)"
+                                        (getf (first errors) :message)))
                        (keep-current field))
                       ((and (field-unique-p field) (not (blank-value-p value))
                             (value-taken-p space model field value :exclude-id id))
-                       (note name "keeps the current value: this version's is taken by another content")
+                       (note name (text "keeps the current value: this version's is taken by another content"))
                        (keep-current field))
                       (t (keep field value)))))))))
       (values data (nreverse notes)))))
@@ -84,5 +85,5 @@
 (defun clear-history (space model id)
   (with-transaction
     (unless (and (model-history-p model) (find-content space (model-name model) id))
-      (fail 'not-found (format nil "Content ~a has no history" id)))
+      (fail 'not-found (text "Content ~a has no history" id)))
     (delete-revisions space id)))

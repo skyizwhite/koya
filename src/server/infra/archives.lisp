@@ -2,6 +2,7 @@
   (:use #:cl)
   (:import-from #:koya-server/infra/env
                 #:archive-dir)
+  (:import-from #:koya-core/text #:text)
   (:import-from #:koya-server/domain/errors
                 #:fail #:invalid-input)
   (:import-from #:koya-server/domain/media
@@ -120,8 +121,8 @@
 
 (defun document-head (document)
   (unless (member (jget document "koyaExport") (list 1 2 3 +archive-version+))
-    (fail 'invalid-input (format nil "Unsupported archive version ~s (expected ~a)"
-                                 (jget document "koyaExport") +archive-version+)))
+    (fail 'invalid-input (text "Unsupported archive version ~s (expected ~a)"
+                               (jget document "koyaExport") +archive-version+)))
   (when (eql (jget document "koyaExport") 1)
     (with-history (jget document "schema")))
   (let ((schema (jobject->schema (without-slug-options (jget document "schema")))))
@@ -155,19 +156,19 @@
                 (parse-next parser)
                 head)
               (progn (skip-value parser event) (parse-next parser) nil))))
-    (error () (fail 'invalid-input "space.json is not valid JSON"))))
+    (error () (fail 'invalid-input (text "space.json is not valid JSON")))))
 
 (defun document-file (archive)
   (or (archive-document-file archive)
       (let ((entry (or (gethash "space.json" (archive-entries archive))
-                       (fail 'invalid-input "The archive has no space.json"))))
+                       (fail 'invalid-input (text "The archive has no space.json")))))
         (setf (archive-document-file archive) (archive-file (format nil "import-~a.json" (make-ulid))))
         (extract-entry entry "space.json" (archive-document-file archive))
         (archive-document-file archive))))
 
 (defmethod archive-document (archive)
   (let ((head (read-head (document-file archive))))
-    (unless head (fail 'invalid-input "space.json must be an object"))
+    (unless head (fail 'invalid-input (text "space.json must be an object")))
     (document-head head)))
 
 (defun content-data (object)
@@ -187,7 +188,7 @@
               (if (and (equal key name) (eq event :begin-array))
                   (loop :for item := (handler-case (parse-next-element parser :max-depth t :eof-error-p nil
                                                                               :eof-value parser)
-                                       (error () (fail 'invalid-input "space.json is not valid JSON")))
+                                       (error () (fail 'invalid-input (text "space.json is not valid JSON"))))
                         :until (eq item parser)
                         :do (funcall function (funcall convert item)))
                   (skip-value parser event)))))))
@@ -250,7 +251,7 @@
 (defmethod call-with-upload (id function)
   (multiple-value-bind (zip streams)
       (handler-case (open-zip-file (upload-file id))
-        (error () (fail 'invalid-input "This file is not a zip archive")))
+        (error () (fail 'invalid-input (text "This file is not a zip archive"))))
     (let ((archive (make-archive (make-hash-table :test 'equal))))
       (unwind-protect
            (progn
@@ -268,7 +269,7 @@
 (defun map-entry-octets (function entry name)
   (let ((declared (uncompressed-size entry))
         (filled 0))
-    (flet ((lie () (fail 'invalid-input (format nil "~a in the archive is not the size its headers say" name))))
+    (flet ((lie () (fail 'invalid-input (text "~a in the archive is not the size its headers say" name))))
       (unless (integerp declared) (lie))
       (let ((decoded (decode-entry (lambda (buffer start end)
                                      (when (> (+ filled (- end start)) declared) (lie))
@@ -281,7 +282,7 @@
 (defun entry-bytes (entry name limit)
   (let ((size (uncompressed-size entry)))
     (unless (and (integerp size) (<= size limit))
-      (fail 'invalid-input (format nil "~a in the archive is larger than ~a bytes" name limit)))
+      (fail 'invalid-input (text "~a in the archive is larger than ~a bytes" name limit)))
     (let ((bytes (make-array size :element-type '(unsigned-byte 8))))
       (map-entry-octets (lambda (buffer start end filled)
                           (replace bytes buffer :start1 filled :start2 start :end2 end))

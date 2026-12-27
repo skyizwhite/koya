@@ -9,6 +9,7 @@
   (:import-from #:koya-server/web/ui/media/grid #:~media-grid #:~pick-cards)
   (:import-from #:koya-server/web/ui/media/upload #:~upload-form)
   (:import-from #:koya-server/web/ui/picker #:~picker-dialog)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:media-picker
            #:media-picker-search
            #:media-picker-more
@@ -31,14 +32,14 @@
   (hsx
    (div :id "media-picker-body" :class "space-y-4"
      (~search-form :id "media-picker-search-form" :url (media-picker-search :space space) :class "flex gap-2"
-       (input :type "search" :name "q" :value (or search "") :placeholder "Search file names" :class "input" :aria-label "Search"))
+       (input :type "search" :name "q" :value (or search "") :placeholder (say "Search file names") :class "input" :aria-label (say "Search")))
      (~upload-form :space space :redraw (media-picker-search :space space) :search "media-picker-search-form"
-                   :hint "PNG, JPEG, GIF or WebP. Uploaded files are added to the library.")
+                   :hint (say "PNG, JPEG, GIF or WebP. Uploaded files are added to the library."))
      (~picker-grid :space space :search search))))
 
 (defun unknown-space ()
   (set-response-status 404)
-  (hsx (div :id "media-picker-body" :class "text-sm text-danger" "Unknown space.")))
+  (hsx (div :id "media-picker-body" :class "text-sm text-danger" (say "Unknown space."))))
 
 (defun picker-space (params)
   (let ((space (param params "space")))
@@ -66,5 +67,5 @@
         (unknown-space))))
 
 (defcomp ~media-picker-dialog (&key space)
-  (hsx (~picker-dialog :id "media-picker" :class "max-w-3xl" :title "Media"
-                       :url (media-picker :space space) :add-label "Add")))
+  (hsx (~picker-dialog :id "media-picker" :class "max-w-3xl" :title (say "Media")
+                       :url (media-picker :space space) :add-label (say "Add"))))

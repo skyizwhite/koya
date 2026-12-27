@@ -101,6 +101,12 @@ login is off already it changes nothing and succeeds. Everything else is kept,
 that has one is not deployed, imported or duplicated until two-factor login is
 on again.
 
+## The admin UI's language
+
+The admin UI is in English until another language is picked on its **Settings**
+page. There are English and Japanese. The login page follows it, and the APIs,
+the commands and the logs stay in English.
+
 ## Upgrading
 
 The server logs its version when it starts, and `koya --version` prints it,

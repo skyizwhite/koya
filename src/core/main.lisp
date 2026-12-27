@@ -4,6 +4,7 @@
   (:use-reexport #:koya-core/ulid
                  #:koya-core/time
                  #:koya-core/case
+                 #:koya-core/text
                  #:koya-core/json
                  #:koya-core/schema
                  #:koya-core/schema-json

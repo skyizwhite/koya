@@ -4,11 +4,11 @@
                 #:model-kind #:model-fields #:field-name #:field-unique-p #:model-name #:model-slug-field
                 #:field-value #:model-history-p #:field-option)
   (:import-from #:koya-core/validate
-                #:validate-content #:unknown-fields #:validation-error #:blank-value-p #:datetime-string-p
-                #:validation-error-details)
+                #:validate-content #:unknown-fields #:validation-error #:blank-value-p #:datetime-string-p)
   (:import-from #:koya-core/time #:parse-iso #:format-iso)
+  (:import-from #:koya-core/text #:text)
   (:import-from #:koya-server/domain/errors
-                #:fail #:conflict #:invalid-input #:not-found #:koya-error #:koya-error-message)
+                #:fail #:failure-text #:conflict #:invalid-input #:not-found)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
   (:import-from #:koya-server/usecases/ports/spaces
                 #:space-webhook-secret #:load-schema)
@@ -71,8 +71,8 @@
             :for refused := (remove-if (lambda (id) (usable-id-p nil contents field id)) ids)
             :when refused
               :collect (list :field path :code "reference"
-                             :message (format nil "must refer to published contents of ~a, not ~{~a~^, ~}"
-                                              (field-option field :model) refused))))))
+                             :message (text "must refer to published contents of ~a, not ~{~a~^, ~}"
+                                            (field-option field :model) refused))))))
 
 (defun check-content (space-name model data &key partial exclude-id)
   (let* ((errors (validate-content model data :partial partial))
@@ -85,7 +85,7 @@
           (when (and found (not (blank-value-p value))
                      (value-taken-p space-name model field value :exclude-id exclude-id))
             (setf errors (append errors (list (list :field (field-name field) :code "unique"
-                                                    :message "must be unique"))))))))
+                                                    :message (text "must be unique")))))))))
     (when errors
       (error 'validation-error :details errors))
     data))
@@ -137,7 +137,7 @@
                   (revised-at (check-timestamp "revisedAt" revised-at))
                   (data (initial-data model data)))
               (when (and (eq (model-kind model) :object) (find-object-content-id space-name model-name))
-                (fail 'conflict (format nil "~a already has its content; change that one instead" model-name)
+                (fail 'conflict (text "~a already has its content; change that one instead" model-name)
                       :code "object_exists"))
               (check-content space-name model data)
               (let ((content (loop :for content := (new-content (new-id) space-name model-name data
@@ -155,7 +155,7 @@
 
 (defun check-unchanged-since (content since)
   (when (and since (string/= since (content-updated-at content)))
-    (fail 'conflict "This content was changed elsewhere after it was opened" :code "changed_elsewhere")))
+    (fail 'conflict (text "This content was changed elsewhere after it was opened") :code "changed_elsewhere")))
 
 (defun update-draft (space model id patch &key replace since)
   (multiple-value-bind (saved outcome old model)
@@ -203,12 +203,10 @@
               (published-view space model content)
               model))))
 
-(defun check-unreferenced (space-name model-name id verb)
+(defun check-unreferenced (space-name model-name id words)
   (let ((references (length (content-references space-name model-name id))))
     (when (plusp references)
-      (fail 'conflict (format nil "This content is referenced by ~a other content~:p; remove ~:*~[~;that reference~:;those references~] before you ~a it"
-                              references verb)
-            :code "in_use"))))
+      (fail 'conflict (text words references) :code "in_use"))))
 
 (defun unpublish (space model id &key skip-if-done)
   (let ((space-name space)
@@ -221,7 +219,8 @@
                 :skipped
                 (progn
                   (check-transition content :unpublish)
-                  (check-unreferenced space-name model-name (content-id content) "unpublish")
+                  (check-unreferenced space-name model-name (content-id content)
+                                      "This content is referenced by ~a other content~:p; remove ~:*~[~;that reference~:;those references~] before you unpublish it")
                   (let ((next (unpublished content)))
                     (values (store model next "unpublish" (content-draft next))
                             (published-view space model content)))))))
@@ -251,11 +250,12 @@
         (with-transaction
           (let ((model (stored-model space model)))
             (when (eq (model-kind model) :object)
-              (fail 'conflict (format nil "The content of ~a goes only with its model; unpublish it instead" model-name)
+              (fail 'conflict (text "The content of ~a goes only with its model; unpublish it instead" model-name)
                     :code "object_stays"))
             (let ((content (resolve-content space-name model-name id)))
               (check-transition content :delete)
-              (check-unreferenced space-name model-name (content-id content) "delete")
+              (check-unreferenced space-name model-name (content-id content)
+                                  "This content is referenced by ~a other content~:p; remove ~:*~[~;that reference~:;those references~] before you delete it")
               (let ((live (published-view space model content))
                     (draft (draft-view space model content)))
                 (delete-content space-name id)
@@ -266,7 +266,7 @@
       t)))
 
 (defun no-object-content (model)
-  (fail 'not-found (format nil "~a has no content yet" (model-name model))))
+  (fail 'not-found (text "~a has no content yet" (model-name model))))
 
 (defun object-content (space model)
   (or (find-object-content space (model-name model))
@@ -299,7 +299,7 @@
 
 (defun resolve-content (space-name model-name id)
   (or (find-content space-name model-name id)
-      (fail 'not-found (format nil "Content ~a does not exist" id))))
+      (fail 'not-found (text "Content ~a does not exist" id))))
 
 (defun content-by-slug (space-name model-name slug)
   (or (only-one (find-contents-by-slug space-name model-name slug))
@@ -318,15 +318,6 @@
 (defun bulk-action-p (action)
   (and (bulk-action-function action) t))
 
-(defun failure-message (condition)
-  (typecase condition
-    (validation-error
-     (format nil "~{~a~^, ~}"
-             (mapcar (lambda (e) (format nil "~a ~a" (getf e :field) (getf e :message)))
-                     (validation-error-details condition))))
-    (koya-error (koya-error-message condition))
-    (t (princ-to-string condition))))
-
 (defun apply-to-each (space model ids action)
   (let ((function (bulk-action-function action))
         (done 0)
@@ -338,7 +329,7 @@
           (if (eq (funcall function space model id) :skipped)
               (incf skipped)
               (incf done))
-        (error (e) (incf failed) (unless message (setf message (failure-message e))))))))
+        (error (e) (incf failed) (unless message (setf message (failure-text e))))))))
 
 (defun content-references (space model id)
   (let* ((schema (load-schema space))

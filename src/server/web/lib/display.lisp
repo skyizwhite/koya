@@ -4,6 +4,7 @@
   (:import-from #:koya-server/usecases/lib/timezone #:format-local)
   (:import-from #:koya-server/usecases/settings #:display-timezone)
   (:import-from #:koya-server/usecases/actor #:actor-key-label)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:short-time
            #:caller-name))
 (in-package #:koya-server/web/lib/display)
@@ -15,5 +16,5 @@
   (let ((by (or by "")))
     (multiple-value-bind (label keyp) (actor-key-label by)
       (cond ((not keyp) by)
-            ((blank-p label) "key")
-            (t (format nil "key (~a)" label))))))
+            ((blank-p label) (say "key"))
+            (t (say "key (~a)" label))))))

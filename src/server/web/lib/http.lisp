@@ -8,6 +8,7 @@
   (:import-from #:koya-core/json
                 #:parse-json #:to-json #:jobject #:json-null #:json-null-p)
   (:import-from #:koya-core/data #:blank-p)
+  (:import-from #:koya-core/text #:render)
   (:import-from #:koya-core/schema
                 #:schema-error #:schema-error-message)
   (:import-from #:koya-core/case
@@ -89,7 +90,7 @@
     (too-large 413)))
 
 (defun validation-details (errors)
-  (map 'vector (lambda (e) (jobject "field" (getf e :field) "code" (getf e :code) "message" (getf e :message)))
+  (map 'vector (lambda (e) (jobject "field" (getf e :field) "code" (getf e :code) "message" (render (getf e :message))))
        errors))
 
 (defclass json-app (ningle:app) ())

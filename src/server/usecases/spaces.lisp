@@ -1,6 +1,7 @@
 (defpackage #:koya-server/usecases/spaces
   (:use #:cl)
   (:import-from #:koya-core/schema #:slug-name-p)
+  (:import-from #:koya-core/text #:text)
   (:import-from #:koya-server/domain/errors #:fail #:conflict #:invalid-input #:not-found)
   (:import-from #:koya-server/domain/key #:new-webhook-secret)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
@@ -18,14 +19,14 @@
 (defun space-name (name)
   (let ((name (string-downcase (string-trim " " name))))
     (unless (slug-name-p name)
-      (fail 'invalid-input (format nil "Space name ~s must be lowercase letters, digits and hyphens" name)))
+      (fail 'invalid-input (text "Space name ~s must be lowercase letters, digits and hyphens" name)))
     name))
 
 (defun create-space (name)
   (let ((name (space-name name)))
     (with-transaction
       (when (find-space name)
-        (fail 'conflict (format nil "Space ~a already exists" name)))
+        (fail 'conflict (text "Space ~a already exists" name)))
       (insert-space name (new-webhook-secret)))))
 
 (defun remove-space (name)
@@ -34,4 +35,4 @@
 
 (defun resolve-space (space-name)
   (or (find-space space-name)
-      (fail 'not-found (format nil "Space ~a does not exist" space-name))))
+      (fail 'not-found (text "Space ~a does not exist" space-name))))

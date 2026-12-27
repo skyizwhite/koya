@@ -9,16 +9,16 @@
   (:import-from #:koya-server/web/lib/http #:redirect-to #:param #:set-response-status #:send-to)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/icon #:~icon)
+  (:import-from #:koya-server/web/lib/i18n #:say #:say-inline)
   (:export #:@get #:log-in))
 (in-package #:koya-server/web/pages/login)
 
 (defcomp ~short-secret ()
   (hsx
    (div :id "login" :class "space-y-2 text-sm"
-     (p :class "text-danger" "Logging in is off: KOYA_SECRET is not set or is too short.")
-     (p "Set a longer one, such as the output of "
-        (code "openssl rand -hex 32")
-        ", and restart the server. Nothing else changes."))))
+     (p :class "text-danger" (say "Logging in is off: KOYA_SECRET is not set or is too short."))
+     (p (say-inline "Set a longer one, such as the output of ~a, and restart the server. Nothing else changes."
+                   (hsx (code "openssl rand -hex 32")))))))
 
 (defcomp ~login-fields (&key error next)
   (hsx
@@ -26,20 +26,20 @@
          :method "post" :action (log-in) :n-scope t :n-on-submit.prevent "$submit(e)"
      (when next (hsx (input :type "hidden" :name "next" :value next)))
      (div
-       (label :for "username" :class "label" "Account")
+       (label :for "username" :class "label" (say "Account"))
        (input :type "text" :id "username" :name "username" :value "owner" :autocomplete "username"
               :readonly t :tabindex "-1" :class "input mt-1.5"))
      (div
-       (label :for "secret" :class "label" "Owner secret")
+       (label :for "secret" :class "label" (say "Owner secret"))
        (input :type "password" :id "secret" :name "secret" :autocomplete "current-password"
               :required t :autofocus t :class "input mt-1.5"))
      (when (totp-enabled-p)
        (hsx (div
-              (label :for "code" :class "label" "One-time code")
+              (label :for "code" :class "label" (say "One-time code"))
               (input :type "text" :id "code" :name "code" :inputmode "numeric" :autocomplete "one-time-code"
                      :pattern "[0-9 ]*" :required t :class "input mt-1.5"))))
      (when error (hsx (p :class "text-sm text-danger" error)))
-     (button :type "submit" :class "btn btn-primary w-full justify-center" :n-bind-disabled "$fetching" (~icon :name :login) "Log in"))))
+     (button :type "submit" :class "btn btn-primary w-full justify-center" :n-bind-disabled "$fetching" (~icon :name :login) (say "Log in")))))
 
 (defcomp ~login-page (&key next)
   (hsx
@@ -58,7 +58,7 @@
 (public-path "/login")
 
 (defun @get (params)
-  (set-title "Log in · koya")
+  (set-title (format nil "~a · koya" (say "Log in")))
   (if (session-owner-p)
       (redirect-to (or (next-path params) "/") 302)
       (hsx (~login-page :next (next-path params)))))
@@ -75,7 +75,7 @@
           (ecase (session-login (or (param params "secret") "") (param params "code"))
             ((t) (go-on))
             (:short-secret (set-response-status 403) (hsx (~short-secret)))
-            (:too-many-codes (refuse 429 "Too many wrong codes. Wait for the next code, then try again."))
-            ((:wrong-secret :wrong-code) (refuse 401 (if (totp-enabled-p) "Wrong secret or one-time code" "Wrong secret"))))))))
+            (:too-many-codes (refuse 429 (say "Too many wrong codes. Wait for the next code, then try again.")))
+            ((:wrong-secret :wrong-code) (refuse 401 (if (totp-enabled-p) (say "Wrong secret or one-time code") (say "Wrong secret")))))))))
 
 (public-path (log-in))

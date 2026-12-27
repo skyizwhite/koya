@@ -7,8 +7,12 @@ describe("koya.uploader", () => {
   beforeEach(() =>
     mount(`
       <form id="search"><input name="q" value="cat"></form>
-      <form method="post" n-scope="koya.uploader({ action, limit, limitMessage, redraw, search })" n-on-change="upload(e.target)"
-            data-action="/upload" data-limit="4" data-limit-message="Too large." data-redraw="/media" data-search="search">
+      <form method="post" n-scope="koya.uploader({ action, limit, limitMessage, redraw, search, uploading, doneOne, doneMany, doneOfOne, doneOfMany, stopped, refusal })"
+            n-on-change="upload(e.target)"
+            data-action="/upload" data-limit="4" data-limit-message="Too large." data-redraw="/media" data-search="search"
+            data-uploading="Uploading {name} ({at} of {total})" data-done-one="Uploaded {done} file." data-done-many="Uploaded {done} files."
+            data-done-of-one="Uploaded {done} of {total} file." data-done-of-many="Uploaded {done} of {total} files."
+            data-stopped="The rest were not sent: {reason}" data-refusal="the upload was refused ({status})">
         <input type="file" multiple n-bind-disabled="busy">
         <dialog n-ref="dialog"><progress n-bind-max="total || 1" n-bind-value="sent"></progress><p id="status" n-bind-textcontent="status"></p><p id="error" n-bind-textcontent="error"></p></dialog>
       </form>`),
@@ -46,6 +50,14 @@ describe("koya.uploader", () => {
     ]);
   });
 
+  it("shows a file name as it is, whatever is written in it", async () => {
+    await upload((name) => refusal(422, `${name} is not an image.`), image("{done} $& {total}.png"));
+    expect($("#error").textContent).to.equal("{done} $& {total}.png: {done} $& {total}.png is not an image.");
+    const shown = [];
+    await upload(() => void shown.push($("#status").textContent), image("{at} $&.png"));
+    expect(shown).to.deep.equal(["Uploading {at} $&.png (1 of 1)"]);
+  });
+
   it("goes on past an image that is too large or refused, and says why of each", async () => {
     const requests = await upload(
       (name) => ({ "b.png": refusal(422, "Not an image."), "c.png": refusal(413, "Too long.") })[name],
@@ -56,6 +68,11 @@ describe("koya.uploader", () => {
     expect($("#status").textContent).to.equal("Uploaded 1 of 4 files.");
     expect($("#error").textContent).to.equal("a.png: Too large.\nb.png: Not an image.\nc.png: Too long.");
     expect(toast()).to.equal("Too long.", "with no toast of its own over the open dialog");
+  });
+
+  it("says how many went well, one file or several", async () => {
+    await upload(() => {}, image("a.png"));
+    expect(toast()).to.equal("Uploaded 1 file.");
   });
 
   it("says nothing of an earlier refusal once an upload goes well", async () => {

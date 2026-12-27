@@ -23,6 +23,7 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:action-refusal)
   (:import-from #:koya-server/usecases/schema #:load-schema #:find-model)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:@get #:browse-deliveries))
 (in-package #:koya-server/web/pages/s/<space>/webhooks)
 
@@ -36,7 +37,7 @@
                       (t "bg-warn/10 text-warn"))))
     (hsx (span :class (clsx "badge whitespace-nowrap" class)
            (cond (status (format nil "~a" status))
-                 (t "no response"))))))
+                 (t (say "no response")))))))
 
 (defun union-options (current logged selected)
   (let ((options (append current
@@ -69,7 +70,7 @@
      (when (filtered-p label model)
        (hsx (button :type "button" :class "btn"
                     :data-action (browse-deliveries :space space :clear "1") :n-on-click "$get(action)"
-              "Clear"))))))
+              (say "Clear")))))))
 
 (defcomp ~filters (&key space schema label model)
   (let ((labels (union-options (webhook-labels schema) (delivery-labels space) label))
@@ -80,9 +81,9 @@
             (~search-form :id "filters" :action (format nil "~a/webhooks" (space-url space))
                   :url (browse-deliveries :space space) :changes-only t
                   :class "mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-md border border-line bg-panel px-4 py-3"
-              (~filter-select :name "label" :label "Webhook" :all "All webhooks"
+              (~filter-select :name "label" :label (say "Webhook") :all (say "All webhooks")
                               :options labels :selected label)
-              (~filter-select :name "model" :label "Model" :all "All models"
+              (~filter-select :name "model" :label (say "Model") :all (say "All models")
                               :options models :selected model)
               (~filters-clear :space space :label label :model model))))))))
 
@@ -94,7 +95,7 @@
 
 (defcomp ~body-block (&key text)
   (if (blank-p text)
-      (hsx (span :class "text-muted" "(empty)"))
+      (hsx (span :class "text-muted" (say "(empty)")))
       (hsx (pre :class "mt-1 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded border border-line bg-base px-2 py-1 font-mono text-xs"
              text))))
 
@@ -114,33 +115,32 @@
                 (span :class "block sm:inline" (subseq time 0 space-at))
                 (span :class "block sm:ml-1 sm:inline" (if space-at (subseq time (1+ space-at)) ""))))))
      (div :class "space-y-2 border-t border-line bg-base/50 px-4 py-3 text-sm"
-       (~field :label "event" (delivery-event delivery))
+       (~field :label (say "event") (delivery-event delivery))
        (~field :label "POST" (code :class "text-xs" (delivery-url delivery)))
        (unless (blank-p (delivery-content-id delivery))
-         (hsx (~field :label "content"
+         (hsx (~field :label (say "content")
                 (a :href (let ((model (find-model space (delivery-model delivery))))
                            (if model
                                (editor-url space model (delivery-content-id delivery))
                                (content-url space (delivery-model delivery) (delivery-content-id delivery))))
                    :class "hover:underline"
                    (code :class "text-xs" (delivery-content-id delivery))))))
-       (~field :label "took"
+       (~field :label (say "took")
          (if (delivery-duration-ms delivery)
              (hsx (format nil "~a ms" (delivery-duration-ms delivery)))
              (hsx (span :class "text-muted" "-"))))
        (unless (blank-p (delivery-error delivery))
-         (hsx (~field :label "error"
+         (hsx (~field :label (say "error")
                 (span :class "text-danger" (delivery-error delivery)))))
-       (~field :label "response" (~body-block :text (delivery-response delivery)))))))
+       (~field :label (say "response") (~body-block :text (delivery-response delivery)))))))
 
 (defcomp ~delivery-count (&key space label model)
   (let ((total (count-deliveries space :label label :model model)))
     (hsx (p :id "delivery-count" :class "mb-4 text-sm text-muted"
-           (format nil "~a call~:p~a. The newest ~a of the space are kept." total
-                   (cond ((not (filtered-p label model)) "")
-                         ((= total 1) " matches")
-                         (t " match"))
-                   +deliveries-kept+)))))
+           (if (filtered-p label model)
+               (say "~a call~:p ~:*~[match~;matches~:;match~]. The newest ~a of the space are kept."
+                    total +deliveries-kept+)
+               (say "~a call~:p. The newest ~a of the space are kept." total +deliveries-kept+))))))
 
 (defcomp ~deliveries (&key space label model)
   (let ((items (list-deliveries space :label label :model model :limit +deliveries-kept+)))
@@ -148,8 +148,8 @@
      (div :id "deliveries"
        (if (null items)
            (hsx (~empty-state (if (filtered-p label model)
-                                  "Nothing matches these filters."
-                                  "Nothing has been delivered yet.")))
+                                  (say "Nothing matches these filters.")
+                                  (say "Nothing has been delivered yet."))))
            (hsx (ul :class "divide-y divide-line overflow-hidden rounded-md border border-line bg-panel"
                   (loop :for delivery :in items :collect
                     (hsx (li (~delivery :space space :delivery delivery)))))))))))
@@ -179,14 +179,14 @@
    (dialog :id id :closedby "any" :class "koya-dialog max-w-lg"
      (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
        (h2 :class "min-w-0 break-all font-semibold" (webhook-label webhook))
-       (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label "Close"
+       (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label (say "Close")
          (~icon :name :close)))
      (div :class "space-y-3 px-4 py-4 text-sm"
        (~field :label "URL" (code :class "text-xs" (webhook-url webhook)))
-       (~field :label "Events"
+       (~field :label (say "Events")
          (format nil "~{~a~^, ~}"
                  (remove-if-not (lambda (event) (webhook-takes-p webhook event)) +webhook-events+)))
-       (~field :label "Models"
+       (~field :label (say "Models")
          (if (null models)
              "-"
              (hsx (ul :class "space-y-2"
@@ -198,7 +198,7 @@
   (let* ((webhooks (schema-webhooks schema))
          (ids (loop :for n :from 1 :to (length webhooks) :collect (format nil "webhook-~a" n))))
     (if (null webhooks)
-        (hsx (~empty-state "This space has no webhooks."))
+        (hsx (~empty-state (say "This space has no webhooks.")))
         (hsx (<> (ul :class "tiles tiles-3"
                    (loop :for webhook :in webhooks
                          :for id :in ids :collect
@@ -212,9 +212,9 @@
 (defcomp ~log-page (&key space schema label model)
   (hsx
    (~layout :space space :here :webhooks
-     (h1 :class "mb-6 text-2xl font-bold" "Webhooks")
+     (h1 :class "mb-6 text-2xl font-bold" (say "Webhooks"))
      (~webhooks :schema schema)
-     (h2 :class "mt-8 mb-1 text-lg font-bold" "Log")
+     (h2 :class "mt-8 mb-1 text-lg font-bold" (say "Log"))
      (~delivery-count :space space :label label :model model)
      (~filters :space space :schema schema :label label :model model)
      (~deliveries :space space :label label :model model))))
@@ -225,7 +225,7 @@
          (clear (equal (param params "clear") "1"))
          (label (and (not clear) (param params "label")))
          (model (and (not clear) (param params "model"))))
-    (cond ((null schema) (action-refusal "Space not found." 404))
+    (cond ((null schema) (action-refusal (say "Space not found.") 404))
           (t
            (replace-url (webhook-log-url space :label label :model model))
            (hsx (<> (~deliveries :space space :label label :model model)
@@ -237,9 +237,9 @@
 (defun @get (params)
   (let* ((name (path-param params :space))
          (schema (load-schema name)))
-    (cond ((null schema) (hsx (~missing :what "Space")))
+    (cond ((null schema) (hsx (~missing :message (say "Space not found"))))
           (t
-           (set-title (format nil "Webhooks · ~a · koya" name))
+           (set-title (format nil "~a · ~a · koya" (say "Webhooks") name))
            (hsx (~log-page :space name
                            :schema schema
                            :label (param params "label")

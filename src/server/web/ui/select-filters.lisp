@@ -2,6 +2,7 @@
   (:use #:cl #:hsx)
   (:import-from #:koya-core/schema #:model-fields #:field-name #:field-type #:field-option #:name-key)
   (:import-from #:koya-server/web/lib/http #:param)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:read-selected
            #:selected-query
            #:~select-filters))
@@ -33,6 +34,6 @@
              :collect (hsx (span :class "flex items-center gap-2"
                              (label :for id :class "text-sm text-muted" (field-name field))
                              (select :id id :name id :class "text-sm"
-                               (option :value "" :selected (null chosen) "All")
+                               (option :value "" :selected (null chosen) (say "All"))
                                (loop :for option :in (field-option field :options)
                                      :collect (hsx (option :value option :selected (equal option chosen) option))))))))))

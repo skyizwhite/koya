@@ -11,7 +11,8 @@
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast
                 #:set-toast #:~toast #:action-refusal #:action-refused)
-  (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-message)
+  (:import-from #:koya-server/web/lib/i18n #:say #:say-inline #:say-text)
+  (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-text #:failure-text)
   (:import-from #:koya-server/usecases/archive #:begin-import #:continue-import #:finish-import)
   (:import-from #:koya-server/usecases/spaces
                 #:create-space #:remove-space #:list-spaces #:find-space)
@@ -43,23 +44,23 @@
        (form :method "post" :action (delete-space) :n-on-submit.prevent "$submit(e)"
          (input :type "hidden" :name "name" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
-           (h2 :class "font-semibold" "Delete space")
-           (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label "Close"
+           (h2 :class "font-semibold" (say "Delete space"))
+           (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label (say "Close")
              (~icon :name :close)))
          (div :class "px-4 py-4"
            (p :class "text-sm"
-              "This deletes " (strong name) " with every model, content, media file and key in it. "
-              "It cannot be undone.")
-           (label :for input :class "label mt-4" "Type " (code (format nil "\"~a\"" phrase)) " to confirm")
+              (say-inline "This deletes ~a with every model, content, media file and key in it. It cannot be undone."
+                          (hsx (strong name))))
+           (label :for input :class "label mt-4" (say-inline "Type ~a to confirm" (hsx (code (format nil "\"~a\"" phrase)))))
            (input :type "text" :id input :name "confirm" :required t :autocomplete "off"
                   :spellcheck "false" :class "input mt-1.5"
                   :n-bind-value "typed" :n-on-input "typed = $el.value")
            (~delete-error :name name))
          (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
-           (~dialog-close :dialog id "Cancel")
+           (~dialog-close :dialog id (say "Cancel"))
            (button :type "submit" :class "btn btn-danger" :disabled t
                    :n-bind-disabled "!confirmed() || $fetching"
-             (~icon :name :delete) "Delete space")))))))
+             (~icon :name :delete) (say "Delete space"))))))))
 
 (defun space-menu-id (name) (format nil "space-menu-~a" name))
 (defun duplicate-dialog-id (name) (format nil "duplicate-space-~a" name))
@@ -77,30 +78,30 @@
        (form :method "post" :action (copy-space) :n-scope t :n-on-submit.prevent "$submit(e)"
          (input :type "hidden" :name "source" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
-           (h2 :class "font-semibold" "Duplicate space")
-           (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label "Close"
+           (h2 :class "font-semibold" (say "Duplicate space"))
+           (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label (say "Close")
              (~icon :name :close)))
          (div :class "px-4 py-4"
            (p :class "text-sm"
-              "This makes a new space with the models, webhooks, contents, history, media and inquiries of "
-              (strong name) ". Its keys are not copied: make the new space's own.")
-           (label :for input :class "label mt-4" "Name")
+              (say-inline "This makes a new space with the models, webhooks, contents, history, media and inquiries of ~a. Its keys are not copied: make the new space's own."
+                          (hsx (strong name))))
+           (label :for input :class "label mt-4" (say "Name"))
            (input :type "text" :id input :name "name" :value (format nil "~a-copy" name) :required t
                   :autocomplete "off" :spellcheck "false"
                   :pattern "[a-z][a-z0-9\\-]*" :class "input mt-1.5")
            (p :class "mt-2 text-xs text-muted"
-              "Lowercase letters, digits and hyphens, and not the name of a space that exists.")
+              (say "Lowercase letters, digits and hyphens, and not the name of a space that exists."))
            (label :class "mt-4 flex items-start gap-2 text-sm"
              (input :type "checkbox" :name "sync" :class "mt-0.5")
-             (span (strong "Enable sync") (br)
+             (span (strong (say "Enable sync")) (br)
                    (span :class "text-xs text-muted"
-                     "The new space can take " name "'s contents again with " (strong "Sync")
-                     " in its menu, while their models are the same.")))
+                     (say-inline "The new space can take ~a's contents again with ~a in its menu, while their models are the same."
+                                 name (hsx (strong (say "Sync")))))))
            (~duplicate-error :name name))
          (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
-           (~dialog-close :dialog id "Cancel")
+           (~dialog-close :dialog id (say "Cancel"))
            (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching"
-             (~icon :name :duplicate) "Duplicate")))))))
+             (~icon :name :duplicate) (say "Duplicate"))))))))
 
 (defun sync-dialog-id (name) (format nil "sync-space-~a" name))
 
@@ -116,27 +117,26 @@
        (form :method "post" :action (sync) :n-scope t :n-on-submit.prevent "$submit(e)"
          (input :type "hidden" :name "name" :value name)
          (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
-           (h2 :class "font-semibold" "Sync space")
-           (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label "Close"
+           (h2 :class "font-semibold" (say "Sync space"))
+           (button :type "button" :commandfor id :command "close" :class "btn btn-icon" :aria-label (say "Close")
              (~icon :name :close)))
          (div :class "px-4 py-4"
            (if changes
                (hsx (<> (p :class "text-sm"
-                           "The models of " (strong name) " differ from those of " (strong origin)
-                           ". Deploy the same models to both to sync.")
+                           (say-inline "The models of ~a differ from those of ~a. Deploy the same models to both to sync."
+                                       (hsx (strong name)) (hsx (strong origin))))
                         (ul :class "mt-2 space-y-1 font-mono text-xs text-muted"
                           (loop :for change :in changes :collect
                             (hsx (li :class "wrap-anywhere" (format-change change)))))))
                (hsx (p :class "text-sm"
-                       "This replaces every content of " (strong name) ", with its history and media, and every inquiry by those of "
-                       (strong origin) ". Its models, webhooks and keys stay as they are. Nothing is sent to the webhooks, "
-                       "and it cannot be undone.")))
+                       (say-inline "This replaces every content of ~a, with its history and media, and every inquiry by those of ~a. Its models, webhooks and keys stay as they are. Nothing is sent to the webhooks, and it cannot be undone."
+                                   (hsx (strong name)) (hsx (strong origin))))))
            (~sync-error :name name))
          (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
-           (~dialog-close :dialog id (if changes "Close" "Cancel"))
+           (~dialog-close :dialog id (if changes (say "Close") (say "Cancel")))
            (unless changes
              (hsx (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching"
-                    (~icon :name :rotate) "Sync")))))))))
+                    (~icon :name :rotate) (say "Sync"))))))))))
 
 (defcomp ~space-row (&key space sync)
   (let ((name (getf space :name)))
@@ -145,36 +145,36 @@
        (a :href (space-url name) :class "flex min-w-0 flex-1 flex-col gap-0.5 after:absolute after:inset-0"
          (span :class "font-semibold" name)
          (span :class "flex flex-wrap gap-x-4 text-sm text-muted"
-           (span (format nil "~a model~:p" (getf space :models)))
-           (span (format nil "~a media" (getf space :media)))
+           (span (say "~a model~:p" (getf space :models)))
+           (span (say "~a media" (getf space :media)))
            (when sync
-             (hsx (span :class "min-w-0 wrap-anywhere" (format nil "fork of ~a" (getf sync :origin)))))))
+             (hsx (span :class "min-w-0 wrap-anywhere" (say "fork of ~a" (getf sync :origin)))))))
        (button :type "button" :class "btn btn-icon relative z-10 shrink-0"
-               :aria-label (format nil "Actions for ~a" name)
+               :aria-label (say "Actions for ~a" name)
                :commandfor (space-menu-id name) :command "toggle-popover"
          (~icon :name :more))
        (div :id (space-menu-id name) :popover t :class "space-menu"
          (when sync
            (hsx (button :type "button" :class "space-menu-item"
                         :commandfor (sync-dialog-id name) :command "show-modal"
-                  (~icon :name :rotate) "Sync")))
+                  (~icon :name :rotate) (say "Sync"))))
          (a :href (format nil "~a/export" (space-url name)) :class "space-menu-item"
             :n-scope t :n-on-click "$el.parentElement.hidePopover()"
-           (~icon :name :export) "Export")
+           (~icon :name :export) (say "Export"))
          (button :type "button" :class "space-menu-item"
                  :commandfor (duplicate-dialog-id name) :command "show-modal"
-           (~icon :name :duplicate) "Duplicate")
+           (~icon :name :duplicate) (say "Duplicate"))
          (button :type "button" :class "space-menu-item text-danger"
                  :commandfor (delete-dialog-id name) :command "show-modal"
-           (~icon :name :delete) "Delete"))))))
+           (~icon :name :delete) (say "Delete")))))))
 
 (defcomp ~space-list (&key spaces)
   (hsx
    (div :id "spaces"
      (if (null spaces)
          (hsx (~empty-state
-                (p "No spaces yet.")
-                (p :class "mt-2" "Make one with " (strong "New space") ".")))
+                (p (say "No spaces yet."))
+                (p :class "mt-2" (say-inline "Make one with ~a." (hsx (strong (say "New space")))))))
          (let* ((names (mapcar (lambda (space) (getf space :name)) spaces))
                 (syncs (mapcar #'space-sync names)))
            (hsx (<> (ul :class "tiles tiles-3"
@@ -195,20 +195,19 @@
    (dialog :id "new-space" :closedby "any" :class "koya-dialog max-w-sm"
      (form :method "post" :action (add-space) :n-scope t :n-on-submit.prevent "$submit(e)"
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
-         (h2 :class "font-semibold" "New space")
-         (button :type "button" :commandfor "new-space" :command "close" :class "btn btn-icon" :aria-label "Close"
+         (h2 :class "font-semibold" (say "New space"))
+         (button :type "button" :commandfor "new-space" :command "close" :class "btn btn-icon" :aria-label (say "Close")
            (~icon :name :close)))
        (div :class "px-4 py-4"
-         (label :for "name" :class "label" "Name")
+         (label :for "name" :class "label" (say "Name"))
          (input :type "text" :id "name" :name "name" :required t :autofocus t :autocomplete "off"
                 :pattern "[a-z][a-z0-9\\-]*" :placeholder "website" :class "input mt-1.5")
          (p :class "mt-2 text-xs text-muted"
-            "Lowercase letters, digits and hyphens. It is in every URL and in the delivery API, "
-            "so it cannot be changed later.")
+            (say "Lowercase letters, digits and hyphens. It is in every URL and in the delivery API, so it cannot be changed later."))
          (~new-space-error))
        (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
-         (~dialog-close :dialog "new-space" "Cancel")
-         (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :plus) "Create space"))))))
+         (~dialog-close :dialog "new-space" (say "Cancel"))
+         (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :plus) (say "Create space")))))))
 
 (defparameter +import-piece-bytes+ (* 16 1024 1024))
 
@@ -218,24 +217,26 @@
 (defcomp ~import-space-dialog ()
   (hsx
    (dialog :id "import-space" :closedby "any" :class "koya-dialog max-w-sm"
-     (form :method "post" :n-scope "koya.importer({ begin, next, finish, pieceBytes })" :n-on-submit.prevent "start()"
+     (form :method "post" :n-scope "koya.importer({ begin, next, finish, pieceBytes, uploading, making, refusal })" :n-on-submit.prevent "start()"
            :data-begin (start-import)
            :data-next (send-import-piece)
            :data-finish (end-import)
            :data-piece-bytes (princ-to-string +import-piece-bytes+)
+           :data-uploading (say "Uploading {sent} of {total}")
+           :data-making (say "Making the space. The server answers nothing else until it is done.")
+           :data-refusal (say "The import was refused ({status}).")
        (~import-id)
        (div :class "flex items-center justify-between gap-4 border-b border-line px-4 py-3"
-         (h2 :class "font-semibold" "Import space")
-         (button :type "button" :commandfor "import-space" :command "close" :class "btn btn-icon" :aria-label "Close"
+         (h2 :class "font-semibold" (say "Import space"))
+         (button :type "button" :commandfor "import-space" :command "close" :class "btn btn-icon" :aria-label (say "Close")
            (~icon :name :close)))
        (div :class "px-4 py-4"
-         (label :for "archive" :class "label" "Archive")
+         (label :for "archive" :class "label" (say "Archive"))
          (input :type "file" :id "archive" :name "file" :required t :accept ".zip,application/zip"
                 :n-ref "file" :class "input mt-1.5")
          (p :class "mt-2 text-xs text-muted"
-            "A zip from a space's " (strong "Export") ". The space is made again under its own name, "
-            "with its models, webhooks, contents, history, media and keys. A space of that name must not "
-            "exist yet, or must be empty: no models, media or keys. Nothing is sent to the webhooks.")
+            (say-inline "A zip from a space's ~a. The space is made again under its own name, with its models, webhooks, contents, history, media and keys. A space of that name must not exist yet, or must be empty: no models, media or keys. Nothing is sent to the webhooks."
+                        (hsx (strong (say "Export")))))
          (div :class "mt-4" :hidden t :n-bind-hidden "!busy"
            (progress :class "w-full" :max "100" :n-ref "bar"
                      :n-bind-max "total || 1" :n-bind-value "sent")
@@ -243,36 +244,38 @@
        (p :class "px-4 pb-3 text-sm text-danger" :hidden t
           :n-bind-hidden "!error" :n-bind-textcontent "error")
        (div :class "flex justify-end gap-2 border-t border-line px-4 py-3"
-         (~dialog-close :dialog "import-space" "Cancel")
+         (~dialog-close :dialog "import-space" (say "Cancel"))
          (button :type "submit" :class "btn btn-primary" :n-bind-disabled "busy"
            (~icon :name :import)
-           (span :n-bind-textcontent "busy ? 'Importing…' : 'Import'" "Import")))))))
+           (span :data-busy-text (say "Importing…") :data-idle-text (say "Import")
+                 :n-bind-textcontent "busy ? busyText : idleText"
+             (say "Import"))))))))
 
 (defcomp ~spaces-page (&key spaces)
   (hsx
    (~layout
      (div :class "mb-6 flex flex-wrap items-center justify-between gap-3"
-       (h1 :class "text-2xl font-bold" "Spaces")
+       (h1 :class "text-2xl font-bold" (say "Spaces"))
        (div :class "flex flex-wrap gap-2"
          (button :type "button" :class "btn" :commandfor "import-space" :command "show-modal"
-           (~icon :name :import) "Import")
+           (~icon :name :import) (say "Import"))
          (button :type "button" :class "btn btn-primary" :commandfor "new-space" :command "show-modal"
-           (~icon :name :plus) "New space")))
+           (~icon :name :plus) (say "New space"))))
      (~space-list :spaces spaces)
      (~new-space-dialog)
      (~import-space-dialog))))
 
 (defun make-space (params)
-  (handler-case (values (format nil "Space ~a created." (create-space (or (param params "name") ""))) nil)
-    (koya-error (e) (values nil (koya-error-message e)))))
+  (handler-case (values (say "Space ~a created." (create-space (or (param params "name") ""))) nil)
+    (koya-error (e) (values nil (say-text (koya-error-text e))))))
 
 (defun import-archive (id)
   (handler-case
       (let ((space (finish-import id)))
-        (set-toast (format nil "Space ~a imported." space))
+        (set-toast (say "Space ~a imported." space))
         (space-url space))
     (error (e)
-      (set-toast (format nil "Import failed: ~a" e) :error)
+      (set-toast (say "Import failed: ~a" (failure-text e)) :error)
       "/")))
 
 (defaction add-space :post (params)
@@ -295,12 +298,12 @@
 
 (defaction delete-space :post (params)
   (let ((name (param params "name")))
-    (cond ((null (and name (find-space name))) (delete-refusal name "Space not found." 404))
+    (cond ((null (and name (find-space name))) (delete-refusal name (say "Space not found.") 404))
           ((string/= (or (param params "confirm") "") (delete-phrase name))
-           (delete-refusal name (format nil "Type \"~a\" to delete this space." (delete-phrase name)) 422))
+           (delete-refusal name (say "Type \"~a\" to delete this space." (delete-phrase name)) 422))
           (t (remove-space name)
              (hsx (<> (~space-list :spaces (list-spaces))
-                      (~toast :message (format nil "Space ~a deleted." name))))))))
+                      (~toast :message (say "Space ~a deleted." name))))))))
 
 (defun duplicate-refusal (name message status)
   (refusal name message status (hsx (~duplicate-error :name name :message message))))
@@ -308,12 +311,12 @@
 (defaction copy-space :post (params)
   (let ((source (param params "source")))
     (if (null (and source (find-space source)))
-        (duplicate-refusal source "Space not found." 404)
+        (duplicate-refusal source (say "Space not found.") 404)
         (handler-case
             (let ((copy (duplicate-space source (or (param params "name") "") :sync (and (param params "sync") t))))
               (hsx (<> (~space-list :spaces (list-spaces))
-                       (~toast :message (format nil "Space ~a duplicated as ~a." source copy)))))
-          (koya-error (e) (duplicate-refusal source (koya-error-message e) 422))))))
+                       (~toast :message (say "Space ~a duplicated as ~a." source copy)))))
+          (koya-error (e) (duplicate-refusal source (say-text (koya-error-text e)) 422))))))
 
 (defun sync-refusal (name message status)
   (refusal name message status (hsx (~sync-error :name name :message message))))
@@ -321,12 +324,12 @@
 (defaction sync :post (params)
   (let ((name (param params "name")))
     (if (null (and name (find-space name)))
-        (sync-refusal name "Space not found." 404)
+        (sync-refusal name (say "Space not found.") 404)
         (handler-case
             (let ((origin (sync-space name)))
               (hsx (<> (~space-list :spaces (list-spaces))
-                       (~toast :message (format nil "Space ~a synced from ~a." name origin)))))
-          (koya-error (e) (sync-refusal name (koya-error-message e) (error-status e)))))))
+                       (~toast :message (say "Space ~a synced from ~a." name origin)))))
+          (koya-error (e) (sync-refusal name (say-text (koya-error-text e)) (error-status e)))))))
 
 (defaction start-import :post (params)
   (declare (ignore params))
@@ -335,7 +338,7 @@
 (defaction send-import-piece :post (params)
   (let ((pieces (uploaded-files params "piece")))
     (if (/= (length pieces) 1)
-        (action-refusal "Send one piece of the archive." 400)
+        (action-refusal (say "Send one piece of the archive.") 400)
         (handler-case
             (progn (continue-import (param params "id") (integer-param params "offset") (first (first pieces)))
                    (hsx (<>)))
@@ -346,5 +349,5 @@
 
 (defun @get (params)
   (declare (ignore params))
-  (set-title "Spaces · koya")
+  (set-title (format nil "~a · koya" (say "Spaces")))
   (hsx (~spaces-page :spaces (list-spaces))))

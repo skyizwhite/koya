@@ -30,6 +30,7 @@
                 #:with-zip-file #:entries #:file-name #:entry-to-vector)
   (:import-from #:koya-server/usecases/archive #:export-space)
   (:import-from #:koya-server/domain/errors #:conflict)
+  (:import-from #:koya-server/usecases/settings #:set-display-language)
   (:import-from #:koya-core/ulid #:make-ulid)
   (:import-from #:koya-server/domain/deploy #:deploy-by #:deploy-via)
   (:import-from #:koya-server/usecases/ports/contents
@@ -59,6 +60,10 @@
 (setup (setup-pages) (log-in))
 
 (teardown (teardown-pages))
+
+(defmacro in-japanese (&body body)
+  `(unwind-protect (progn (set-display-language "ja") ,@body)
+     (set-display-language "en")))
 
 (defun archive-schema ()
   (make-schema :webhooks (list (make-webhook "site" "https://site.test/hook"))
@@ -280,6 +285,8 @@
         (ok (= status 303))
         (ok (string= (gethash "location" headers) "/")))
       (ok (search "missing from the media library" (nth-value 1 (request :get "/"))))
+      (let ((page (in-japanese (request :get "/s/archive/export") (nth-value 1 (request :get "/")))))
+        (ok (search "のファイルがライブラリーにありません" page) "in the admin UI's language"))
       (ok (signals (export-space "archive") 'conflict)
           "a conflict with what the library holds, as duplicating such a space is, not a bad request")
       (delete-space "archive")
@@ -359,7 +366,7 @@
       (remove-space-media "archive"))
     (testing "the import dialog is on the spaces page"
       (let ((page (nth-value 1 (request :get "/"))))
-        (ok (search "n-scope=\"koya.importer({ begin, next, finish, pieceBytes })\"" page) "the form holds how far the import is")
+        (ok (search "n-scope=\"koya.importer({ begin, next, finish, pieceBytes, uploading, making, refusal })\"" page) "the form holds how far the import is")
         (ok (search (format nil "data-begin=\"~a\"" (start-import)) page))
         (ok (search (format nil "data-next=\"~a\"" (send-import-piece)) page))
         (ok (search (format nil "data-finish=\"~a\"" (end-import)) page))
@@ -810,6 +817,9 @@
   (ok (equal (refusal (inquiry-archive (list (inquiry-json))))
              "An inquiry model holds visitors&#x27; personal data; turn on two-factor login before deploying one")
       "an archive with an inquiry model is not imported while two-factor login is off, and leaves no space behind")
+  (let ((page (in-japanese (import-archive (inquiry-archive (list (inquiry-json))))
+                           (nth-value 1 (request :get "/")))))
+    (ok (search "デプロイする前に、二要素ログインを有効にしてください" page) "and says so in the admin UI's language"))
   (with-two-factor
   (ok (equal (refusal (inquiry-archive (list (inquiry-json :model "tag"))))
              "Inquiry i1 belongs to tag, which the schema has no inquiry model for"))

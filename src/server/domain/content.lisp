@@ -15,6 +15,7 @@
                 #:timestamp-minimize-part #:+utc-zone+)
   (:import-from #:ironclad
                 #:random-data #:byte-array-to-hex-string)
+  (:import-from #:koya-core/text #:text)
   (:import-from #:koya-server/domain/errors
                 #:fail #:conflict)
   (:import-from #:koya-server/domain/lib/label #:data-label)
@@ -109,7 +110,7 @@
       (if allowed
           next
           (destructuring-bind (code message &optional list-hint) (cddr (find-entry +refusals+ status op))
-            (fail 'conflict (format nil "~a~@[; ~a~]" message (and (eq kind :list) list-hint)) :code code))))))
+            (fail 'conflict (text "~a~@[; ~a~]" (text message) (and (eq kind :list) list-hint (text list-hint))) :code code))))))
 
 (defun new-draft-key ()
   (byte-array-to-hex-string (random-data 16)))

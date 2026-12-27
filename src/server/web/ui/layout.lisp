@@ -15,6 +15,7 @@
                 #:~space-nav #:~space-nav-button)
   (:import-from #:koya-server/web/ui/toast
                 #:~toast #:~toast-message #:take-toast)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:~layout
            #:~missing
            #:~missing-model
@@ -36,28 +37,30 @@
             "koya")
          (div :class "flex min-w-0 items-center gap-2"
            (when space (hsx (~space-nav-button :space space)))
-           (a :href "/settings" :class "btn shrink-0" :aria-label "Settings"
-              (~icon :name :settings) (span :class "hidden sm:inline" "Settings"))
-           (form :method "post" :action (logout) :n-scope t :n-on-submit.prevent "koya.mayLeave() && $submit(e)" :n-on-fetchredirect "koya.leave()"
+           (a :href "/settings" :class "btn shrink-0" :aria-label (say "Settings")
+              (~icon :name :settings) (span :class "hidden sm:inline" (say "Settings")))
+           (form :method "post" :action (logout) :n-scope t
+                 :data-question (say "This page has changes that are not saved. Leave it anyway?")
+                 :n-on-submit.prevent "koya.mayLeave({ question }) && $submit(e)" :n-on-fetchredirect "koya.leave()"
                  :class "shrink-0"
-             (button :type "submit" :class "btn" :aria-label "Log out" :n-bind-disabled "$fetching"
-                     (~icon :name :logout) (span :class "hidden sm:inline" "Log out"))))))
+             (button :type "submit" :class "btn" :aria-label (say "Log out") :n-bind-disabled "$fetching"
+                     (~icon :name :logout) (span :class "hidden sm:inline" (say "Log out")))))))
      (div :class "mx-auto flex w-full max-w-[78rem] flex-1"
        (when space (hsx (~space-nav :space space :here here)))
        (main :class (clsx "min-w-0 flex-1 px-4 py-8" (and space "lg:border-l lg:border-line"))
          (multiple-value-bind (message kind) (take-toast)
            (hsx (~toast :message message :kind kind)))
          (template :id "toast-failed"
-           (~toast-message :message "The server could not be reached." :kind :error))
+           (~toast-message :message (say "The server could not be reached.") :kind :error))
          (template :id "toast-done"
            (~toast-message :message "" :kind :ok))
          children)))))
 
-(defcomp ~missing (&key what space)
+(defcomp ~missing (&key message space)
   (set-response-status 404)
-  (hsx (~layout :space space (h1 :class "text-xl font-bold" (format nil "~a not found" what)))))
+  (hsx (~layout :space space (h1 :class "text-xl font-bold" message))))
 
 (defcomp ~missing-model (&key space)
   (if (find-space space)
-      (hsx (~missing :what "Model" :space space))
-      (hsx (~missing :what "Space"))))
+      (hsx (~missing :message (say "Model not found") :space space))
+      (hsx (~missing :message (say "Space not found")))))

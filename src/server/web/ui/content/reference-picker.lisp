@@ -9,6 +9,7 @@
   (:import-from #:koya-server/domain/content #:content-id #:content-label)
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~search-form)
   (:import-from #:koya-server/web/ui/picker #:~picker-dialog)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:reference-picker
            #:reference-picker-search
            #:reference-picker-more
@@ -42,7 +43,7 @@
          (hsx (~pick-item :model model :content content)))
        (when more
          (hsx (li :id more :class "py-2 text-center text-xs text-muted" :data-action more :n-on-init "koya.reveal(e)" :n-on-revealed "$get(action)"
-                "Loading…"))))))
+                (say "Loading…")))))))
 
 (defcomp ~pick-list (&key space model search)
   (multiple-value-bind (items more) (picker-items space model search 1)
@@ -51,7 +52,7 @@
        (if items
            (hsx (ul :class "space-y-1"
                   (~pick-items :model model :items items :more more)))
-           (hsx (~empty-state "No contents.")))))))
+           (hsx (~empty-state (say "No contents."))))))))
 
 (defcomp ~picker-body (&key space model search)
   (let ((model-name (model-name model)))
@@ -59,8 +60,8 @@
      (div :id "reference-picker-body" :class "space-y-4"
        (~search-form :class "flex gap-2"
              :url (reference-picker-search :space space :model model-name)
-         (input :type "search" :name "q" :value (or search "") :placeholder (format nil "Search ~a" model-name)
-                :class "input" :aria-label "Search"))
+         (input :type "search" :name "q" :value (or search "") :placeholder (say "Search ~a" model-name)
+                :class "input" :aria-label (say "Search")))
        (~pick-list :space space :model model :search search)))))
 
 (defun picker-target (params)
@@ -70,7 +71,7 @@
 
 (defun unknown ()
   (set-response-status 404)
-  (hsx (div :id "reference-picker-body" :class "text-sm text-danger" "Unknown model.")))
+  (hsx (div :id "reference-picker-body" :class "text-sm text-danger" (say "Unknown model."))))
 
 (defaction reference-picker :get (params)
   (let ((model (picker-target params)))
@@ -97,5 +98,5 @@
         (unknown))))
 
 (defcomp ~reference-picker-dialog (&key space)
-  (hsx (~picker-dialog :id "reference-picker" :class "max-w-xl" :title "Contents"
-                       :url (reference-picker :space space) :add-label "Add")))
+  (hsx (~picker-dialog :id "reference-picker" :class "max-w-xl" :title (say "Contents")
+                       :url (reference-picker :space space) :add-label (say "Add"))))
