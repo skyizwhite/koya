@@ -113,6 +113,9 @@
     ("The file of media ~a is larger than an upload may be" . "メディア~aのファイルが、アップロードできる大きさを超えています")
     ("The file of media ~a is not the ~a it says it is" . "メディア~aのファイルは、記載された形式~aではありません")
     ("The file of media ~a is already in the media library" . "メディア~aのファイルはすでにライブラリーにあります")
+    ("The file of ~a (~a) is missing from the media library" . "~a（~a）のファイルがライブラリーにありません")
+    ("An inquiry model holds visitors' personal data; turn on two-factor login before deploying one"
+     . "問い合わせモデルには訪問者の個人情報が入ります。デプロイする前に、二要素ログインを有効にしてください")
     ("Each of ~a must be an object" . "~aはそれぞれオブジェクトでなければなりません")
     ("~s is not a key hash" . "~sはキーのハッシュではありません")
     ("A key in the archive is already a key of another space" . "アーカイブのキーが、すでにほかのスペースのキーになっています")

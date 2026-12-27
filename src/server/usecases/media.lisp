@@ -135,8 +135,8 @@
 
 (defun check-media-file (media)
   (unless (media-file-exists-p (media-space media) (media-id media) (media-mime media))
-    (fail 'conflict (format nil "The file of ~a (~a) is missing from the media library"
-                            (media-filename media) (media-id media)))))
+    (fail 'conflict (text "The file of ~a (~a) is missing from the media library"
+                          (media-filename media) (media-id media)))))
 
 (defun call-with-written-media (space function)
   (let ((written '())

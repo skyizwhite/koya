@@ -7,7 +7,7 @@
                 #:model-statuses #:status-name #:schema-models #:model-name)
   (:import-from #:koya-core/validate #:validate-content #:validate-fields #:blank-value-p)
   (:import-from #:koya-core/data #:array-p)
-  (:import-from #:koya-core/text #:render)
+  (:import-from #:koya-core/text #:text #:render)
   (:import-from #:access #:access)
   (:import-from #:koya-server/usecases/ports/contents #:space-contents #:model-contents #:update-content)
   (:import-from #:koya-server/usecases/ports/store #:with-transaction)
@@ -286,7 +286,8 @@
 
 (defun check-two-factor (schema)
   (when (and (inquiry-model-in-p schema) (not (totp-enabled-p)))
-    (fail 'conflict "An inquiry model holds visitors' personal data; turn on two-factor login before deploying one"
+    (fail 'conflict
+          (text "An inquiry model holds visitors' personal data; turn on two-factor login before deploying one")
           :code "two_factor_required")))
 
 (defun spaces-with-inquiries ()

@@ -38,5 +38,7 @@ dictionaries, or be its own key.
 - A new language is a dictionary and an entry in the list of languages.
 - The answers of the APIs, the commands' output and the logs are the same in
   every language, and so is what is stored, such as the lines of a schema deploy.
+  The changes between two schemas are written in the same notation wherever they
+  are shown, the differences that keep a space from syncing included.
 - What the rich text editor itself writes, such as the names of its headings, is
   its own and stays in English.
