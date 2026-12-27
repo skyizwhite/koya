@@ -289,6 +289,11 @@ body:has(.side-nav:popover-open) {
   html {
     @apply scroll-pt-header;
   }
+  /* A field reached by the keyboard is not left behind an editor's bar, which
+     is up to 12rem high with its buttons on two rows. */
+  html:has(.sticky-bar) {
+    scroll-padding-top: calc(var(--spacing-header) + 12rem);
+  }
   .side-nav-open {
     display: none;
   }
