@@ -16,5 +16,5 @@
        (li (~side-nav-item :href "/settings/info" :label (say "Info") :current (eq here :info) (~icon :name :info)))
        (li :class "invisible mt-4 border-t border-line pt-4"
            :data-previous (say "Back")
-           :n-on-init "koya.back($el.firstElementChild, ['/settings', '/login'], { previous }); $el.classList.remove('invisible')"
+           :n-on-init "koya.back($el.firstElementChild, '/settings', '/login', { previous }); $el.classList.remove('invisible')"
          (~side-nav-item :href "/" :label (say "Back to spaces") (~icon :name :back)))))))

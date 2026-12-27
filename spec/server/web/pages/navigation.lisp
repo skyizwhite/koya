@@ -79,7 +79,7 @@
         (let ((body (page path)))
           (ok (equal (links (navigation body)) (append paths '("/")))
               "each page of them leads to the others, and last out of them, to the spaces")
-          (ok (cl-ppcre:scan "<li class=\"invisible [^>]*n-on-init=\"koya.back\\(\\$el.firstElementChild, \\['/settings', '/login'\\], { previous }\\); \\$el.classList.remove\\('invisible'\\)\""
+          (ok (cl-ppcre:scan "<li class=\"invisible [^>]*n-on-init=\"koya.back\\(\\$el.firstElementChild, '/settings', '/login', { previous }\\); \\$el.classList.remove\\('invisible'\\)\""
                              (cl-ppcre:regex-replace-all "&#x27;|&#39;" (navigation body) "'"))
               "or in the browser to the page they were opened from, and is not seen until it is known which")
           (ok (equal (current body) (list path)) "and marks itself")

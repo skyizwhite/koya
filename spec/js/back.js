@@ -6,7 +6,7 @@ describe("koya.back", () => {
     Object.defineProperty(document, "referrer", { configurable: true, value: referrer });
     unmount();
     mount(`<a href="/" title="Back to spaces" data-previous="Back"
-              n-on-init="koya.back($el, ['/settings', '/login'], { previous })"><svg></svg><span>Back to spaces</span></a>`);
+              n-on-init="koya.back($el, '/settings', '/login', { previous })"><svg></svg><span>Back to spaces</span></a>`);
     return $("a").getAttribute("href");
   };
 
@@ -41,11 +41,13 @@ describe("koya.back", () => {
     expect(arriveFrom(page("/s/settings/keys"))).to.equal("/s/settings/keys");
   });
 
-  it("is left as it was drawn when there is no such page", () => {
-    expect(arriveFrom("")).to.equal("/");
-    expect(arriveFrom(page("/login?next=%2Fsettings"))).to.equal("/");
-    expect(arriveFrom("https://elsewhere.test/s/website")).to.equal("/");
-    expect($("a").textContent).to.equal("Back to spaces");
-    expect($("a").title).to.equal("Back to spaces");
+  it("is left as it was drawn when there is no such page, whatever an earlier visit was opened from", () => {
+    for (const referrer of ["", page("/login?next=%2Fsettings"), "https://elsewhere.test/s/website"]) {
+      arriveFrom(page("/s/website/media"));
+      expect(arriveFrom(referrer)).to.equal("/");
+      expect($("a").textContent).to.equal("Back to spaces");
+      expect($("a").title).to.equal("Back to spaces");
+      expect(arriveFrom(page("/settings"))).to.equal("/");
+    }
   });
 });
