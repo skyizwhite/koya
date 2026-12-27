@@ -8,6 +8,7 @@
   (:import-from #:koya-server/domain/lib/html #:html-text)
   (:import-from #:koya-server/web/lib/display #:short-time)
   (:import-from #:koya-server/web/lib/forms #:number->string)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:value-text))
 (in-package #:koya-server/web/lib/value-text)
 
@@ -18,9 +19,9 @@
                    (let ((text (html-text value))) (and (plusp (length text)) text))
                    (princ-to-string value)))
     (:datetime (short-time value))
-    (:boolean (if value "Yes" "No"))
+    (:boolean (if value (say "Yes") (say "No")))
     (:number (if (realp value) (number->string value) (princ-to-string value)))
-    (t (if (eq value t) "Yes" (princ-to-string value)))))
+    (t (if (eq value t) (say "Yes") (princ-to-string value)))))
 
 (defun fields-text (fields value separator label)
   (let ((texts (loop :for inner :in fields

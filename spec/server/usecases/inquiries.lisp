@@ -13,6 +13,7 @@
   (:import-from #:koya-core/schema
                 #:make-field #:make-model #:make-schema #:make-webhook #:schema-models #:schema-webhooks)
   (:import-from #:koya-core/validate #:validation-error #:validation-error-details)
+  (:import-from #:koya-core/text #:render)
   (:import-from #:koya-core/json #:jget #:jkeys #:json-null)
   (:import-from #:koya-spec/server/domain/id #:with-drawn-ids))
 (in-package #:koya-spec/server/usecases/inquiries)
@@ -168,7 +169,7 @@
 (deftest inquiries-are-removed-and-changed-in-bulk
   (let ((a (inquiry-id (submit "website" (contact) '(:email "a@example.com"))))
         (b (inquiry-id (submit "website" (contact) '(:email "b@example.com")))))
-    (ok (equal (multiple-value-list (change-each "website" (contact) (list a "nowhere") "status" :status "Done"))
+    (ok (equal (render (multiple-value-list (change-each "website" (contact) (list a "nowhere") "status" :status "Done")))
                '(1 1 "Inquiry nowhere does not exist"))
         "each is changed on its own, and what could not be is counted")
     (ok (string= (inquiry-status (stored a)) "Done"))

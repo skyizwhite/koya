@@ -6,13 +6,14 @@
   (:import-from #:koya-server/web/ui/layout #:~missing)
   (:import-from #:koya-server/usecases/schema #:ordered-models)
   (:import-from #:koya-server/usecases/spaces #:find-space)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:@get))
 (in-package #:koya-server/web/pages/s/<space>/index)
 
 (defun @get (params)
   (let ((space (path-param params :space)))
     (if (null (find-space space))
-        (hsx (~missing :what "Space"))
+        (hsx (~missing :message (say "Space not found")))
         (let ((model (first (ordered-models space))))
           (redirect-to (if model
                            (model-url space (model-name model))

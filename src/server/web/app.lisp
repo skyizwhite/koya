@@ -33,6 +33,7 @@
                 #:delivery-auth-middleware #:admin-auth-middleware #:actions-auth-middleware
                 #:pages-auth-middleware)
   (:import-from #:koya-server/web/lib/presenters)
+  (:import-from #:koya-server/web/lib/i18n #:language-middleware)
   (:import-from #:koya-server/web/lib/document
                 #:~document #:page-title)
   (:export #:app
@@ -86,7 +87,7 @@
 
 (defun admin-ui-middleware (session auth)
   (lambda (app)
-    (lack:builder (admin-ui-headers-middleware) (trim-trailing-slash-middleware) session
+    (lack:builder (language-middleware) (admin-ui-headers-middleware) (trim-trailing-slash-middleware) session
                   (session-cookie-renewal-middleware) auth (guest-body-middleware) app)))
 
 (defun pages-app (session)

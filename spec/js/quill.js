@@ -24,7 +24,7 @@ describe("koya.quill", () => {
         <div id="media-picker-body"></div>
       </dialog>`);
     $("#body").value = html;
-    koya.quill($("#holder"), { input: "body", label: "label" });
+    koya.quill($("#holder"), { input: "body", label: "label", placeholder: "Write here" });
     return Quill.find($("#holder"));
   };
 
@@ -36,6 +36,11 @@ describe("koya.quill", () => {
     clipboardData.setData(type, content);
     quill.root.dispatchEvent(new ClipboardEvent("paste", { clipboardData, bubbles: true, cancelable: true }));
   };
+
+  it("shows the placeholder it is given", () => {
+    draw("");
+    expect($(".ql-editor").dataset.placeholder).to.equal("Write here");
+  });
 
   it("saves what is typed, and says so to the form", () => {
     const quill = draw("<p>One</p><p>Two</p>");

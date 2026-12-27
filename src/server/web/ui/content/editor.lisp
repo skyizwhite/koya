@@ -44,6 +44,7 @@
   (:import-from #:koya-server/web/ui/content/reference-picker #:~reference-picker-dialog)
   (:import-from #:koya-server/domain/revision #:revision-data #:revision-created-at)
   (:import-from #:koya-server/usecases/webhooks #:space-webhooks)
+  (:import-from #:koya-server/web/lib/i18n #:say #:say-text)
   (:export #:new-p #:show-editor #:edit-content #:repeater-row))
 (in-package #:koya-server/web/ui/content/editor)
 
@@ -72,7 +73,7 @@
 
 (defun field-error (errors name)
   (let ((e (find name errors :key (lambda (e) (getf e :field)) :test #'string=)))
-    (and e (getf e :message))))
+    (and e (say-text (getf e :message)))))
 
 (defun inner-path (field inner)
   (format nil "~a.~a" (field-name field) (field-name inner)))
@@ -94,11 +95,11 @@
            (span :class "cursor-move select-none text-muted" :aria-hidden "true" :n-on-pointerdown "koya.grab($refs.rows, $el)" "⠿")
            (span :class "font-medium" (custom-field-name kind)))
          (div :class "flex items-center gap-1"
-           (button :type "button" :class "btn btn-icon py-1" :aria-label "Move row up"
+           (button :type "button" :class "btn btn-icon py-1" :aria-label (say "Move row up")
                    :n-on-click "koya.moveRow($refs.rows, $el, -1)" (~icon :name :up))
-           (button :type "button" :class "btn btn-icon py-1" :aria-label "Move row down"
+           (button :type "button" :class "btn btn-icon py-1" :aria-label (say "Move row down")
                    :n-on-click "koya.moveRow($refs.rows, $el, 1)" (~icon :name :down))
-           (button :type "button" :class "btn btn-icon py-1" :aria-label "Remove row"
+           (button :type "button" :class "btn btn-icon py-1" :aria-label (say "Remove row")
                    :n-on-click "koya.removeRow($refs.rows, $el)" (~icon :name :close))))
        (input :type "hidden" :name name :value key)
        (input :type "hidden" :name (format nil "~a.~a.fieldId" name key) :value (custom-field-name kind))
@@ -167,7 +168,7 @@
     (if kind
         (hsx (div :id (format nil "~a-rows" (field-param-name field)) :n-swap "append"
                (~repeater-row :choices (make-choices space) :field field :kind kind :key (new-row-key) :fresh t)))
-        (action-refusal "No such row." 404))))
+        (action-refusal (say "No such row.") 404))))
 
 (defcomp ~external-link (&key href children)
   (hsx (a :href href :target "_blank" :rel "noopener" :class "btn" (~icon :name :external) children)))
@@ -194,21 +195,21 @@
   (hsx
    (div :id "editor-meta" :class "editor-fold mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted"
         :n-bind-class.open "unfolded"
-     (span "created at " (short-time (content-created-at content)))
-     (span "updated at " (short-time (content-updated-at content))))))
+     (span (say "created at ~a" (short-time (content-created-at content))))
+     (span (say "updated at ~a" (short-time (content-updated-at content)))))))
 
 (defcomp ~restoring (&key space model content revision notes)
   (hsx
    (div :class "mb-6 rounded-md border border-accent/40 bg-accent/5 px-4 py-3 text-sm"
      (div :class "flex flex-wrap items-center justify-between gap-2"
-       (p (strong "Restoring the version of " (short-time (revision-created-at revision)) ".")
-          " Nothing is stored until you save a draft or publish.")
+       (p (strong (say "Restoring the version of ~a." (short-time (revision-created-at revision))))
+          " " (say "Nothing is stored until you save a draft or publish."))
        (a :href (editor-url space model (content-id content)) :class "btn"
-          (~icon :name :close) "Cancel"))
+          (~icon :name :close) (say "Cancel")))
      (when notes
        (hsx (ul :class "mt-2 list-disc pl-5 text-warn"
               (loop :for note :in notes :collect
-                (hsx (li (strong (getf note :field)) " " (getf note :note))))))))))
+                (hsx (li (strong (getf note :field)) " " (say-text (getf note :note)))))))))))
 
 (defun duplicate-url (space model id)
   (render-uri (make-uri :path (content-url space model "new") :query `(("from" . ,id)))))
@@ -217,10 +218,10 @@
   (hsx
    (div :class "mb-6 rounded-md border border-accent/40 bg-accent/5 px-4 py-3 text-sm"
      (div :class "flex flex-wrap items-center justify-between gap-2"
-       (p (strong "A copy of " (content-label original model) ".")
-          " Nothing is stored until you save a draft or publish.")
+       (p (strong (say "A copy of ~a." (content-label original model)))
+          " " (say "Nothing is stored until you save a draft or publish."))
        (a :href (editor-url space model (content-id original)) :class "btn"
-          (~icon :name :close) "Cancel")))))
+          (~icon :name :close) (say "Cancel"))))))
 
 (defcomp ~editor (&key space model content data errors restoring original)
   (let* ((space-name space)
@@ -245,7 +246,7 @@
                (unless object-p
                  (hsx (span :class "font-mono text-sm font-normal text-muted" id))))
              (when content (hsx (~status-badge :status (content-status content)))))
-           (button :type "button" :class "btn btn-icon editor-fold-toggle" :aria-label "Actions"
+           (button :type "button" :class "btn btn-icon editor-fold-toggle" :aria-label (say "Actions")
                    :aria-controls (if content "editor-meta editor-actions" "editor-actions") :aria-expanded "false"
                    :n-on-click "unfolded = !unfolded" :n-bind-ariaexpanded "String(unfolded)"
              (span :n-bind-hidden "unfolded" (~icon :name :more))
@@ -254,27 +255,27 @@
          (div :id "editor-actions" :class "editor-fold mt-3 flex items-start justify-between gap-2 sm:flex-wrap sm:items-center"
               :n-bind-class.open "unfolded"
            (div :class "flex flex-1 flex-col gap-2 sm:flex-initial sm:flex-row sm:flex-wrap sm:items-center"
-             (when preview-url (hsx (~external-link :href preview-url "Preview draft")))
-             (when public-url (hsx (~external-link :href public-url "Published page")))
+             (when preview-url (hsx (~external-link :href preview-url (say "Preview draft"))))
+             (when public-url (hsx (~external-link :href public-url (say "Published page"))))
              (when (and content (model-history-p model))
                (hsx (~history-button :space space-name :model model-name :id id)))
              (when (and object-p (some (lambda (h) (webhook-sends-contents-p h model-name)) (space-webhooks space)))
                (hsx (a :href (webhook-log-url space-name :model model-name) :class "btn"
-                       (~icon :name :webhook) "Webhooks"))))
+                       (~icon :name :webhook) (say "Webhooks")))))
            (div :class "flex flex-1 flex-col gap-2 sm:flex-initial sm:flex-row sm:flex-wrap sm:items-center"
              (when (and published draft)
                (hsx (~action-button :space space-name :model model-name :id id :op "discard"
-                                    :icon :discard :class "btn btn-danger" :title "Discard draft"
-                                    :confirm "Discard the draft and go back to the published version?"
-                                    "Discard draft")))
+                                    :icon :discard :class "btn btn-danger" :title (say "Discard draft")
+                                    :confirm (say "Discard the draft and go back to the published version?")
+                                    (say "Discard draft"))))
              (when (and content (not object-p))
                (hsx (a :href (duplicate-url space-name model-name id) :class "btn"
-                       (~icon :name :duplicate) "Duplicate")))
-             (~action-button :space space-name :model model-name :id id :op "save" :icon :save "Save draft")
+                       (~icon :name :duplicate) (say "Duplicate"))))
+             (~action-button :space space-name :model model-name :id id :op "save" :icon :save (say "Save draft"))
              (~action-button :space space-name :model model-name :id id :op "publish" :icon :publish
-                             :class "btn btn-primary" :title "Publish content"
-                             :confirm "Publish this content? The site shows it as the form has it now."
-                             "Publish"))))
+                             :class "btn btn-primary" :title (say "Publish content")
+                             :confirm (say "Publish this content? The site shows it as the form has it now.")
+                             (say "Publish")))))
        (~errors :id "editor-errors" :errors errors)
        (when restoring (hsx (~restoring :space space-name :model model :content content
                                         :revision (getf restoring :revision) :notes (getf restoring :notes))))
@@ -291,26 +292,26 @@
        (when (and content (or published (not object-p)))
          (hsx (div :class "mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm"
                 (div
-                  (p :class "font-medium text-danger" "Danger zone")
+                  (p :class "font-medium text-danger" (say "Danger zone"))
                   (p :class "text-muted"
                     (if object-p
-                        "Unpublishing takes the content off the site."
-                        "Unpublishing takes the content off the site; deleting removes it for good.")))
+                        (say "Unpublishing takes the content off the site.")
+                        (say "Unpublishing takes the content off the site; deleting removes it for good."))))
                 (div :class "flex flex-wrap items-center gap-2"
                   (when published
                     (hsx (~action-button :space space-name :model model-name :id id :op "unpublish"
-                                         :icon :unpublish :title "Unpublish content"
-                                         :confirm "Unpublish this content? It comes off the site and stays here as a draft."
-                                         "Unpublish")))
+                                         :icon :unpublish :title (say "Unpublish content")
+                                         :confirm (say "Unpublish this content? It comes off the site and stays here as a draft.")
+                                         (say "Unpublish"))))
                   (unless object-p
                     (hsx (~action-button :space space-name :model model-name :id id :op "delete"
-                                         :icon :delete :class "btn btn-danger" :title "Delete content"
-                                         :confirm "Delete this content? This cannot be undone."
-                                         "Delete")))))))
+                                         :icon :delete :class "btn btn-danger" :title (say "Delete content")
+                                         :confirm (say "Delete this content? This cannot be undone.")
+                                         (say "Delete"))))))))
        (let ((references (and content (content-references space-name model-name id))))
          (when references
            (hsx (div :class "mt-6 border-t border-line pt-6"
-                  (~referrers :space space-name :heading "Referenced by" :references references)))))))))
+                  (~referrers :space space-name :heading (say "Referenced by ~a content~:p" (length references)) :references references)))))))))
 
 (defcomp ~editor-page (&key space model content data errors restoring original)
   (let ((model-name (model-name model)))
@@ -350,14 +351,14 @@
           (unknown
            (hsx (~editor-page :space space :model model :content content :data current
                               :errors (list (list :field "revision"
-                                                  :message "does not exist for this content; this is its current data")))))
+                                                  :message (say "does not exist for this content; this is its current data"))))))
           (original
            (hsx (~editor-page :space space :model model :data (duplicated-data model (content-data original :draft t))
                               :original original)))
           (missing
            (hsx (~editor-page :space space :model model :data current
                               :errors (list (list :field "from"
-                                                  :message "does not exist in this model; this is an empty content")))))
+                                                  :message (say "does not exist in this model; this is an empty content"))))))
           (t
            (hsx (~editor-page :space space :model model :content content :data current))))))))
 
@@ -379,12 +380,12 @@
          (content (cond (object-p (find-object-content space (model-name model)))
                         ((and model id (not (new-p id))) (target-content params model)))))
     (cond
-      ((null model) (action-refusal (if (and space (find-space space)) "Model not found." "Space not found.") 404))
+      ((null model) (action-refusal (if (and space (find-space space)) (say "Model not found.") (say "Space not found.")) 404))
       ((not (member op '("save" "publish" "unpublish" "discard" "delete") :test #'string=))
-       (action-refusal "Unknown action." 404))
+       (action-refusal (say "Unknown action.") 404))
       ((and (null content)
             (not (and (or object-p (equal id "new")) (member op '("save" "publish") :test #'string=))))
-       (action-refusal "Content not found." 404))
+       (action-refusal (say "Content not found.") 404))
       ((and (member op '("save" "publish" "discard") :test #'string=) (not (param-sent-p params "updated-at")))
        (form-missing))
       (t
@@ -394,30 +395,31 @@
              (cond
                ((string= op "delete")
                 (destroy space model (content-id content))
-                (move-on (model-url space model-name) "Content deleted."))
+                (move-on (model-url space model-name) (say "Content deleted.")))
                ((string= op "unpublish")
-                (done space model (unpublish space model (content-id content)) "Unpublished."))
+                (done space model (unpublish space model (content-id content)) (say "Unpublished.")))
                ((string= op "discard")
                 (done space model (discard space model (content-id content) :since (param params "updated-at"))
-                      "Draft discarded."))
+                      (say "Draft discarded.")))
                ((and object-p (string= op "publish"))
-                (done space model (publish-object space model :data data :since (param params "updated-at")) "Published."))
+                (done space model (publish-object space model :data data :since (param params "updated-at"))
+                      (say "Published.")))
                ((and object-p (null content))
-                (done space model (update-object space model data) "Draft saved."))
+                (done space model (update-object space model data) (say "Draft saved.")))
                ((null content)
                 (let ((made (create space model data :publish (string= op "publish"))))
                   (move-on (content-url space model-name (content-id made))
-                      (if (string= op "publish") "Published." "Draft saved."))))
+                      (if (string= op "publish") (say "Published.") (say "Draft saved.")))))
                ((string= op "publish")
                 (done space model (publish space model (content-id content) :data data :since (param params "updated-at"))
-                      "Published."))
+                      (say "Published.")))
                (t
                 (multiple-value-bind (saved outcome) (update-draft space model (content-id content) data :replace t
                                                                    :since (param params "updated-at"))
                   (done space model saved (case outcome
-                                            (:unchanged "Nothing to save.")
-                                            (:published "Back to the published version: the draft is gone.")
-                                            (t "Draft saved."))))))
+                                            (:unchanged (say "Nothing to save."))
+                                            (:published (say "Back to the published version: the draft is gone."))
+                                            (t (say "Draft saved.")))))))
            (validation-error (e)
              (set-response-status 422)
              (let ((errors (validation-error-details e)))
@@ -426,5 +428,6 @@
                           (hsx (~editor-field-errors :field field :errors errors :params params)))))))
            (koya-error (e)
              (if (equal (koya-error-code e) "changed_elsewhere")
-                 (changed-elsewhere "content" (editor-url space model (content-id content)))
+                 (changed-elsewhere "This content was changed elsewhere after you opened it. ~a to see the change; what you typed stays here until you do."
+                                    (editor-url space model (content-id content)))
                  (action-refused e)))))))))

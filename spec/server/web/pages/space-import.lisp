@@ -359,7 +359,7 @@
       (remove-space-media "archive"))
     (testing "the import dialog is on the spaces page"
       (let ((page (nth-value 1 (request :get "/"))))
-        (ok (search "n-scope=\"koya.importer({ begin, next, finish, pieceBytes })\"" page) "the form holds how far the import is")
+        (ok (search "n-scope=\"koya.importer({ begin, next, finish, pieceBytes, uploading, making, refusal })\"" page) "the form holds how far the import is")
         (ok (search (format nil "data-begin=\"~a\"" (start-import)) page))
         (ok (search (format nil "data-next=\"~a\"" (send-import-piece)) page))
         (ok (search (format nil "data-finish=\"~a\"" (end-import)) page))

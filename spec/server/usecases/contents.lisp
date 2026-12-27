@@ -33,6 +33,7 @@
   (:import-from #:koya-server/domain/query
                 #:parse-query #:make-query #:query-limit #:query-offset #:query-orders
                 #:query-filters #:query-fields #:query-include #:query-search #:query-error)
+  (:import-from #:koya-core/text #:render)
   (:import-from #:koya-core/validate #:validation-error #:validation-error-details)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema #:model-name #:make-custom-field)
   (:import-from #:access #:access #:accesses)
@@ -78,7 +79,7 @@
     (ok (equal (reads-of (lambda () (apply-to-each "website" (blog) (list draft "gone") "delete")))
                '("FIND-CONTENT" "FIND-CONTENT"))
         "and so does deleting")
-    (ok (equal (multiple-value-list (apply-to-each "website" (blog) (list live "gone") "unpublish"))
+    (ok (equal (render (multiple-value-list (apply-to-each "website" (blog) (list live "gone") "unpublish")))
                '(1 0 1 "Content gone does not exist"))
         "a content that is gone fails, and the rest go on")
     (ok (equal (multiple-value-list (apply-to-each "website" (blog) (list live also) "unpublish")) '(1 1 0 nil))
@@ -347,7 +348,7 @@
           (validation-error (e)
             (ok (equal (mapcar (lambda (error) (getf error :field)) (validation-error-details e)) '("title" "tags"))
                 "beside the other errors of the content")
-            (ok (equal (getf (second (validation-error-details e)) :message)
+            (ok (equal (render (getf (second (validation-error-details e)) :message))
                        (format nil "must refer to published contents of tag, not ~a, nosuchcontent" drafted))
                 "saying which it refers to are not published"))
           (:no-error (&rest values) (declare (ignore values)) (ok nil "is refused"))))

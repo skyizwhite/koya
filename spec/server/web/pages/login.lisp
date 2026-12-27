@@ -2,7 +2,7 @@
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/web/pages/support
                 #:post-login #:moved-to #:*secret* #:*cookie* #:*set-cookie* #:request
-                #:request-url #:location #:call-action #:setup-pages #:teardown-pages #:log-in #:submitting)
+                #:request-url #:location #:call-action #:setup-pages #:teardown-pages #:log-in #:submitting #:escaped)
   (:import-from #:koya-server/web/ui/layout #:logout)
   (:import-from #:koya-server/web/pages/s/<space>/keys #:create-key)
   (:import-from #:koya-server/infra/db/connection #:fetch-one #:col)
@@ -108,7 +108,7 @@
     (log-in)
     (ok (search "n-on-fetchredirect=\"koya.leave()\"" (nth-value 1 (request :get "/settings")))
         "and leaves without asking, as the page asked before logging out")
-    (ok (search (submitting (logout) "koya.mayLeave() && $submit(e)")
+    (ok (search (escaped "n-on-submit.prevent=\"koya.mayLeave({ question }) && $submit(e)\"")
                 (nth-value 1 (request :get "/settings")))
         "unsaved edits are asked about before the session is ended, not after")))
 

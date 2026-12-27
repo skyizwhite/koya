@@ -4,7 +4,8 @@
   (:import-from #:koya-core/json
                 #:json-array)
   (:import-from #:koya-server/domain/errors
-                #:koya-error-message)
+                #:koya-error-text)
+  (:import-from #:koya-server/web/lib/i18n #:say #:say-inline #:say-text)
   (:import-from #:koya-server/web/lib/http
                 #:error-status #:set-response-status)
   (:import-from #:koya-server/web/lib/toast
@@ -35,14 +36,13 @@
   (hsx (~toast :message message :kind :error)))
 
 (defun form-missing ()
-  (action-refusal "The form did not arrive whole, so nothing was changed."))
+  (action-refusal (say "The form did not arrive whole, so nothing was changed.")))
 
 (defun action-refused (condition)
-  (action-refusal (koya-error-message condition) (error-status condition)))
+  (action-refusal (say-text (koya-error-text condition)) (error-status condition)))
 
-(defun changed-elsewhere (what url)
+(defun changed-elsewhere (words url)
   (set-response-status 409)
   (hsx (~toast :kind :error :clickable t
-               :message (hsx (<> (format nil "This ~a was changed elsewhere after you opened it. " what)
-                                 (a :href url :class "font-semibold underline" "Open it again")
-                                 " to see the change; what you typed stays here until you do.")))))
+               :message (hsx (<> (say-inline words
+                                             (hsx (a :href url :class "font-semibold underline" (say "Open it again")))))))))

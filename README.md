@@ -15,7 +15,8 @@ A small, self-hosted headless CMS optimized for personal use.
   anything destructive.
 - **A simple admin UI that does the job.** Content with drafts and previews,
   version history for the models that keep one, a media library, what the
-  latest webhook calls answered, and a log of recent schema deploys.
+  latest webhook calls answered, and a log of recent schema deploys, in English
+  or Japanese.
 - **Your contact form's inquiries, in the same place.** A site's server sends
   what its form receives, and you read it, give it a status and keep notes on it
   in the admin UI.

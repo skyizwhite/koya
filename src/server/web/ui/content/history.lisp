@@ -20,19 +20,19 @@
   (:import-from #:koya-server/web/lib/urls #:editor-url)
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~confirm-dialog)
   (:import-from #:koya-server/web/ui/icon #:~icon)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:browse-history #:delete-history #:~history-button #:~history-dialog))
 (in-package #:koya-server/web/ui/content/history)
 
 (defun restore-url (space model id revision-id)
   (render-uri (make-uri :path (editor-url space model id) :query `(("revision" . ,revision-id)))))
 
-(defparameter +events+
-  '(("draft" . "Draft saved")
-    ("publish" . "Published")
-    ("unpublish" . "Unpublished")
-    ("discard" . "Draft discarded")))
-
-(defun event-label (event) (or (cdr (assoc event +events+ :test #'string=)) event))
+(defun event-label (event)
+  (cond ((string= event "draft") (say "Draft saved"))
+        ((string= event "publish") (say "Published"))
+        ((string= event "unpublish") (say "Unpublished"))
+        ((string= event "discard") (say "Draft discarded"))
+        (t event)))
 
 (defun event-class (event)
   (cond ((string= event "publish") "bg-ok/10 text-ok")
@@ -51,7 +51,7 @@
           (asset-url "style/dist.css") html))
 
 (defcomp ~richtext (&key html)
-  (hsx (iframe :sandbox "allow-same-origin" :srcdoc (richtext-document html) :title "rich text"
+  (hsx (iframe :sandbox "allow-same-origin" :srcdoc (richtext-document html) :title (say "rich text")
                :n-on-init "koya.fitContent($el)" :class "block h-16 w-full")))
 
 (defcomp ~value (&key label field value found class)
@@ -70,7 +70,7 @@
   (let ((keys (changed-keys model before after)))
     (hsx
      (<> (if (null keys)
-             (hsx (p :class "text-sm text-muted" "No field changed."))
+             (hsx (p :class "text-sm text-muted" (say "No field changed.")))
              (hsx (div :class "space-y-3"
                     (loop :for key :in keys :collect
                       (let ((field (model-field model key)))
@@ -98,11 +98,11 @@
            (span :class "whitespace-nowrap text-muted" (short-time (revision-created-at revision)))
            (unless (blank-value-p (caller-name (revision-by revision)))
              (hsx (span :class "text-muted" (format nil "· ~a" (caller-name (revision-by revision)))))))
-         (a :href (restore-url space model id (revision-id revision)) :class "btn shrink-0" :aria-label "Restore"
-            (~icon :name :history) (span :class "hidden sm:inline" "Restore")))
+         (a :href (restore-url space model id (revision-id revision)) :class "btn shrink-0" :aria-label (say "Restore")
+            (~icon :name :history) (span :class "hidden sm:inline" (say "Restore"))))
        (div :class "border-t border-line px-4 py-3"
          (when (null previous)
-           (hsx (p :class "mb-2 text-sm text-muted" "The oldest version in this view.")))
+           (hsx (p :class "mb-2 text-sm text-muted" (say "The oldest version in this view."))))
          (~changes :label label :model model
                    :compared (and previous t)
                    :before (and previous (revision-data previous))
@@ -120,14 +120,14 @@
 (defcomp ~clear-button (&key space model id)
   (hsx
    (<> (button :type "button" :class "btn btn-danger ml-auto mb-1" :commandfor "confirm-clear-history" :command "show-modal"
-               :aria-label "Clear history"
-         (~icon :name :delete) (span :class "hidden sm:inline" "Clear history"))
-       (~confirm-dialog :id "confirm-clear-history" :title "Clear history"
-                        :message "Clear this content's history? Every saved version is deleted for good; the content stays as it is."
+               :aria-label (say "Clear history")
+         (~icon :name :delete) (span :class "hidden sm:inline" (say "Clear history")))
+       (~confirm-dialog :id "confirm-clear-history" :title (say "Clear history")
+                        :message (say "Clear this content's history? Every saved version is deleted for good; the content stays as it is.")
          (button :type "button" :class "btn btn-danger"
                  :data-action (delete-history :space space :model model :id id)
                  :n-on-click "$post(action).then(koya.closing($el))" :n-bind-disabled "$fetching"
-           (~icon :name :delete) "Clear history")))))
+           (~icon :name :delete) (say "Clear history"))))))
 
 (defcomp ~revisions (&key space model content published-only page)
   (let* ((model-name (model-name model))
@@ -145,15 +145,15 @@
        (nav :class "mb-4 flex items-center gap-1 border-b border-line"
          (~tab :browse (browse-history :space space :model model-name :id id :view "" :page 1)
                :active (not published-only)
-               (format nil "All changes (~a)" total))
+               (say "All changes (~a)" total))
          (span :class "text-sm text-muted" :aria-hidden "true" "/")
          (~tab :browse (browse-history :space space :model model-name :id id :view "published" :page 1)
                :active published-only
-               (format nil "Published (~a)" (count-revisions space id :published-only t)))
+               (say "Published (~a)" (count-revisions space id :published-only t)))
          (when (plusp total)
            (hsx (~clear-button :space space :model model-name :id id))))
        (if (null items)
-           (hsx (~empty-state (if published-only "This content has never been published." "No history yet.")))
+           (hsx (~empty-state (if published-only (say "This content has never been published.") (say "No history yet."))))
            (hsx (ul :class "divide-y divide-line overflow-hidden rounded-md border border-line bg-panel"
                   (loop :for (revision previous) :on rows
                         :for n :below (length items)
@@ -166,23 +166,23 @@
   (hsx (button :type "button" :class "btn" :commandfor "content-history" :command "show-modal"
                :data-action (browse-history :space space :model model :id id :view "" :page 1)
                :n-on-click "$dispatch('openhistory', action)"
-         (~icon :name :history) "History")))
+         (~icon :name :history) (say "History"))))
 
 (defcomp ~history-dialog ()
   (hsx
    (dialog :id "content-history" :closedby "any" :class "koya-dialog koya-dialog-wide max-w-4xl"
            :n-scope t :n-on-openhistory.window "$get(e.detail)"
      (div :class "sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-base px-4 py-3"
-       (h2 :class "font-semibold" "History")
-       (button :type "button" :commandfor "content-history" :command "close" :class "btn btn-icon" :aria-label "Close"
+       (h2 :class "font-semibold" (say "History"))
+       (button :type "button" :commandfor "content-history" :command "close" :class "btn btn-icon" :aria-label (say "Close")
          (~icon :name :close)))
      (div :class "p-4 sm:max-h-[70vh] sm:overflow-y-auto"
-       (p :class "mb-4 text-sm text-muted" "Every saved version of this content, newest first.")
-       (div :id "revisions" :class "text-sm text-muted" "Loading…")))))
+       (p :class "mb-4 text-sm text-muted" (say "Every saved version of this content, newest first."))
+       (div :id "revisions" :class "text-sm text-muted" (say "Loading…"))))))
 
 (defun content-gone ()
   (set-response-status 404)
-  (hsx (div :id "revisions" :class "text-sm text-danger" "Content not found.")))
+  (hsx (div :id "revisions" :class "text-sm text-danger" (say "Content not found."))))
 
 (defaction browse-history :get (params)
   (let* ((space (param params "space"))

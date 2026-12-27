@@ -6,14 +6,16 @@
   (:import-from #:koya-server/web/pages/settings
                 #:set-timezone #:begin-two-factor #:cancel-two-factor
                 #:confirm-two-factor #:remove-two-factor #:log-out-other-sessions
-                #:check-release)
+                #:check-release #:set-language)
+  (:import-from #:koya-server/web/pages/index #:add-space)
+  (:import-from #:koya-server/usecases/keys #:create-management-key)
   (:import-from #:koya-spec/server/fake-releases #:call-with-releases #:call-with-latest #:until)
   (:import-from #:koya-server/usecases/ports/contents #:list-contents)
   (:import-from #:koya-server/domain/content #:content-draft #:content-id)
   (:import-from #:koya-server/usecases/lib/totp #:totp #:unix-now)
   (:import-from #:koya-server/usecases/lib/timezone #:find-timezone)
   (:import-from #:koya-server/infra/timezones #:load-timezones)
-  (:import-from #:koya-server/usecases/settings #:totp-enabled-p #:display-timezone-name #:enable-totp #:disable-totp)
+  (:import-from #:koya-server/usecases/settings #:totp-enabled-p #:display-timezone-name #:display-language #:enable-totp #:disable-totp)
   (:import-from #:koya-server/usecases/ports/settings #:delete-setting)
   (:import-from #:koya-server/domain/query #:parse-query)
   (:import-from #:cl-ppcre #:scan-to-strings)
@@ -169,6 +171,43 @@
               (edit (format nil "/s/website/m/blog/~a" id) :form '(("action" . "delete")) :headers origin)))
           (ok (= 200 (call-action :post (set-timezone) :form '(("timezone" . "UTC")))))
           (ok (string= (display-timezone-name) "UTC") "back to UTC for the other tests")))))
+
+(deftest language-setting
+  (setf *cookie* nil)
+  (post-login :form `(("secret" . ,*secret*)))
+  (let ((body (nth-value 1 (request :get "/settings"))))
+    (ok (search "<html lang=\"en\"" body) "English until the owner picks another")
+    (ok (search (submitting (set-language) "$submit(e)") body) "the language is posted with its form")
+    (ok (search "<option value=\"ja\">日本語</option>" body) "each language is offered in its own words"))
+  (multiple-value-bind (status body) (call-action :post (set-language) :form '(("language" . "tlh")))
+    (ok (= status 422))
+    (ok (search "<p id=\"language-error\"" body) "one there is not is refused on the card")
+    (ok (equal (display-language) "en") "and nothing is stored"))
+  (unwind-protect
+       (progn
+         (multiple-value-bind (status body headers) (call-action :post (set-language) :form '(("language" . "ja")))
+           (declare (ignore body))
+           (ok (= status 200))
+           (ok (equal (moved-to headers) "/settings") "the whole page is drawn again"))
+         (let ((body (nth-value 1 (request :get "/settings"))))
+           (ok (search "<html lang=\"ja\"" body))
+           (ok (search "<title>設定 · koya</title>" body))
+           (ok (search "管理画面を日本語で表示します。" body) "the toast is in the language picked"))
+         (let ((*cookie* nil))
+           (ok (search "ログイン" (nth-value 1 (request :get "/login"))) "the login page is in it too"))
+         (multiple-value-bind (status body) (edit "/s/website/m/blog/new" :form '(("action" . "publish") ("f-title" . "")))
+           (ok (= status 422))
+           (ok (search "<strong>title</strong> 必須です" body) "what is refused is said in it, and a field keeps its name"))
+         (ok (search "スペースwebsiteはすでにあります"
+                     (nth-value 1 (call-action :post (add-space) :form '(("name" . "website")))))
+             "with its values")
+         (let ((key (create-management-key "website")))
+           (ok (search "\"is required\""
+                       (nth-value 1 (request :post "/admin/api/v1/website/lists/blog" :json "{\"data\":{}}"
+                                                   :headers (list (cons "authorization" (format nil "Bearer ~a" key))))))
+               "an API answers in English")))
+    (call-action :post (set-language) :form '(("language" . "en"))))
+  (ok (search "<html lang=\"en\"" (nth-value 1 (request :get "/settings"))) "and back"))
 
 (deftest settings-are-worked-on-in-place
   (setf *cookie* nil)

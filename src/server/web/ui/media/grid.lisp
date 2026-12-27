@@ -4,6 +4,7 @@
                 #:media-id #:media-filename #:media-width #:media-height #:media-alt)
   (:import-from #:koya-server/web/lib/presenters #:media-url)
   (:import-from #:koya-server/web/ui/elements #:~empty-state)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:~media-grid
            #:~pick-cards
            #:~thumb
@@ -44,10 +45,10 @@
        (when more
          (hsx (li :id more :class "col-span-full py-2 text-center text-xs text-muted"
                   :data-action more :n-on-init "koya.reveal(e)" :n-on-revealed "$get(action)"
-                "Loading…"))))))
+                (say "Loading…")))))))
 
 (defcomp ~media-grid (&key items more)
   (if (null items)
-      (hsx (~empty-state "No media yet. Upload an image above."))
+      (hsx (~empty-state (say "No media yet. Upload an image above.")))
       (hsx (ul :class "grid grid-cols-3 gap-3 sm:grid-cols-4"
              (~pick-cards :items items :more more)))))

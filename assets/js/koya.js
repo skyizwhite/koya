@@ -9,6 +9,8 @@
 
   const unreachable = () => document.getElementById("toast-failed")?.content.textContent.trim() ?? "";
 
+  koya.fill = (text, values) => text.replace(/\{(\w+)\}/g, (whole, name) => (name in values ? values[name] : whole));
+
   const succeeded = (answer) => answer.status >= 200 && answer.status < 300;
 
   const reasonOf = (answer) => (answer.text === undefined ? unreachable() : textOf(answer.text));
@@ -65,7 +67,7 @@
     observer.observe(el);
   };
 
-  koya.uploader = ({ action, limit: limitBytes, limitMessage, redraw, search }) => {
+  koya.uploader = ({ action, limit: limitBytes, limitMessage, redraw, search, ...texts }) => {
     const limit = Number(limitBytes);
     const refusedFile = (status) => status === 413 || status === 422;
     return {
@@ -88,14 +90,14 @@
         let stopped = null;
         let drawn = false;
         for (const [i, file] of files.entries()) {
-          this.status = `Uploading ${file.name} (${i + 1} of ${files.length})`;
+          this.status = koya.fill(texts.uploading, { name: file.name, at: i + 1, total: files.length });
           if (file.size > limit) refused.push(`${file.name}: ${limitMessage}`);
           else {
             const answer = await this.$post(action, { file });
             if (succeeded(answer)) done++;
             else if (refusedFile(answer.status)) refused.push(`${file.name}: ${reasonOf(answer)}`);
             else {
-              stopped = `The rest were not sent: ${reasonOf(answer) || `the upload was refused (${answer.status})`}`;
+              stopped = koya.fill(texts.stopped, { reason: reasonOf(answer) || koya.fill(texts.refusal, { status: answer.status }) });
               drawn = answer.swapped;
               break;
             }
@@ -103,7 +105,7 @@
           this.sent = i + 1;
         }
         this.busy = false;
-        const message = `Uploaded ${done} of ${files.length} file${files.length === 1 ? "" : "s"}.`;
+        const message = koya.fill(files.length === 1 ? texts.doneOfOne : texts.doneOfMany, { done, total: files.length });
         if (refused.length || stopped) {
           const reasons = [...refused, ...(stopped ? [stopped] : [])];
           this.status = message;
@@ -111,7 +113,7 @@
           if (!this.$refs.dialog.open && !drawn) drawToast("toast-failed", `${message} ${reasons.join(" ")}`);
         } else {
           this.$refs.dialog.close();
-          drawToast("toast-done", `Uploaded ${done} file${done === 1 ? "" : "s"}.`);
+          drawToast("toast-done", koya.fill(done === 1 ? texts.doneOne : texts.doneMany, { done }));
         }
         const form = search && document.getElementById(search);
         this.$get(redraw, form || undefined);
@@ -145,11 +147,11 @@
         .replace(ownMedia, '$1="/media/')
         .trim();
 
-    koya.quill = (holder, { input: inputId, label }) => {
+    koya.quill = (holder, { input: inputId, label, placeholder }) => {
       const input = document.getElementById(inputId);
       const quill = new Quill(holder, {
         theme: "snow",
-        placeholder: "Write here",
+        placeholder,
         modules: {
           clipboard: { matchers: [[Node.TEXT_NODE, showIdeographicSpaces]] },
           toolbar: {
@@ -420,7 +422,7 @@
     },
   });
 
-  koya.mediaField = ({ id, url, alt, name }) => ({
+  koya.mediaField = ({ id, url, alt, name, none }) => ({
     media: { id, url, alt, name },
     choose() {
       openPicker("media-picker", { onpick: (item) => this.set(item) });
@@ -431,7 +433,7 @@
     set(item) {
       this.media = item
         ? { id: item.id, url: item.url, alt: item.alt, name: item.name }
-        : { id: "", url: "", alt: "", name: "No image" };
+        : { id: "", url: "", alt: "", name: none };
       changed(this.$refs.input);
     },
   });
@@ -477,9 +479,7 @@
     if (!leaving && anyUnsaved()) event.preventDefault();
   });
 
-  koya.mayLeave = () =>
-    !anyUnsaved() ||
-    window.confirm("This page has changes that are not saved. Leave it anyway?");
+  koya.mayLeave = ({ question }) => !anyUnsaved() || window.confirm(question);
 
   koya.closeDialogs = () => {
     for (const dialog of document.querySelectorAll("dialog[open]")) dialog.close();
@@ -537,7 +537,7 @@
     if (frame.contentDocument && frame.contentDocument.readyState === "complete") track();
   };
 
-  koya.importer = ({ begin, next, finish, pieceBytes: piece }) => {
+  koya.importer = ({ begin, next, finish, pieceBytes: piece, uploading, making, refusal }) => {
     const pieceBytes = Number(piece);
     const megabytes = (n) => `${(n / 1048576).toFixed(1)} MB`;
     return {
@@ -556,16 +556,16 @@
         let answer = await this.$post(begin);
         const id = this.$refs.id.value;
         for (let offset = 0; succeeded(answer) && offset < file.size; offset += pieceBytes) {
-          this.status = `Uploading ${megabytes(offset)} of ${megabytes(file.size)}`;
+          this.status = koya.fill(uploading, { sent: megabytes(offset), total: megabytes(file.size) });
           answer = await this.$post(next, { id, offset, piece: file.slice(offset, offset + pieceBytes) });
           if (succeeded(answer)) this.sent = Math.min(offset + pieceBytes, file.size);
         }
         if (succeeded(answer)) {
           this.$refs.bar.removeAttribute("value");
-          this.status = "Making the space. The server answers nothing else until it is done.";
+          this.status = making;
           answer = await this.$post(finish, { id });
         }
-        this.error = reasonOf(answer) || `The import was refused (${answer.status}).`;
+        this.error = reasonOf(answer) || koya.fill(refusal, { status: answer.status });
         this.busy = false;
       },
     };

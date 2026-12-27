@@ -23,7 +23,7 @@
   (:default-initargs :code "bad_query"))
 
 (defun bad-query (fmt &rest args)
-  (error 'query-error :message (apply #'format nil fmt args)))
+  (error 'query-error :text (apply #'format nil fmt args)))
 
 (defparameter +default-limit+ 10)
 (defparameter +max-limit+ 100)

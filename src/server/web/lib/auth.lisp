@@ -16,6 +16,7 @@
   (:import-from #:babel #:character-decoding-error)
   (:import-from #:hsx #:hsx #:render-to-string)
   (:import-from #:koya-server/web/lib/toast #:~toast)
+  (:import-from #:koya-server/web/lib/i18n #:say #:say-inline)
   (:export #:calling-space
            #:admin-auth-middleware
            #:actions-auth-middleware
@@ -147,10 +148,10 @@
 (defun session-ended (login)
   (render-to-string
    (hsx (~toast :kind :error :clickable t :on-init "koya.closeDialogs()"
-                :message (hsx (<> "The session has ended. "
-                                  (a :href login :target "_blank" :rel "noopener" :class "font-semibold underline"
-                                     "Log in in a new tab")
-                                  ", then try again here."))))))
+                :message (hsx (<> (say-inline "The session has ended. ~a, then try again here."
+                                             (hsx (a :href login :target "_blank" :rel "noopener"
+                                                     :class "font-semibold underline"
+                                                    (say "Log in in a new tab"))))))))))
 
 (defun action-session-middleware ()
   (lambda (app)
@@ -171,7 +172,7 @@
 (defun actions-auth-middleware ()
   (mw-every (page-requests-only-middleware)
             (mw-except #'public-request-p (action-session-middleware))
-            (same-origin-writes-middleware (lambda () (html-forbidden "Cross-origin request rejected.")))
+            (same-origin-writes-middleware (lambda () (html-forbidden (say "Cross-origin request rejected."))))
             (action-actor-middleware)))
 
 (defun api-key-kind (path)

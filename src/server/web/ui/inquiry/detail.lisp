@@ -20,12 +20,13 @@
                 #:changed-elsewhere)
   (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options #:target-inquiry-model)
   (:import-from #:ningle-actions #:defaction)
+  (:import-from #:koya-server/web/lib/i18n #:say #:say-text)
   (:export #:show-inquiry
            #:edit-inquiry))
 (in-package #:koya-server/web/ui/inquiry/detail)
 
 (defun field-error (errors field)
-  (getf (find (field-name field) errors :key (lambda (e) (getf e :field)) :test #'equal) :message))
+  (say-text (getf (find (field-name field) errors :key (lambda (e) (getf e :field)) :test #'equal) :message)))
 
 (defcomp ~sent-field (&key field data)
   (let ((text (inquiry-value-text field data)))
@@ -49,16 +50,16 @@
            (div :class "flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1"
              (h1 :class "flex min-w-0 flex-wrap items-baseline gap-x-3 text-2xl font-bold" model-name
                (span :class "font-mono text-sm font-normal text-muted" id))
-             (span :class "text-sm text-muted" "received at " (short-time (inquiry-created-at inquiry))))
+             (span :class "text-sm text-muted" (say "received at ~a" (short-time (inquiry-created-at inquiry)))))
            (when (internal-fields model)
              (hsx (button :type "submit" :form "inquiry-form" :class "btn btn-primary shrink-0" :n-bind-disabled "$fetching"
-                    (~icon :name :save) "Save")))))
+                    (~icon :name :save) (say "Save"))))))
        (~errors :id "inquiry-errors" :errors nil)
        (form :id "inquiry-form" :method "post" :class "space-y-6"
              :action (edit-inquiry :space space :model model-name :id id :op "save")
              :n-on-submit.prevent "$submit(e)"
          (div
-           (label :for "inquiry-status" :class "label" "Status")
+           (label :for "inquiry-status" :class "label" (say "Status"))
            (select :id "inquiry-status" :class "mt-1.5 text-sm" :autocomplete "off"
                    :data-action (edit-inquiry :space space :model model-name :id id :op "status")
                    :n-on-change "$post(action, { to: $el.value, 'updated-at': $refs.updated.value }).then(koya.settling($el))"
@@ -74,16 +75,16 @@
          (~updated-at :inquiry inquiry))
        (div :class "mt-12 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-6 text-sm"
          (div
-           (p :class "font-medium text-danger" "Danger zone")
-           (p :class "text-muted" "Deleting removes the inquiry for good."))
+           (p :class "font-medium text-danger" (say "Danger zone"))
+           (p :class "text-muted" (say "Deleting removes the inquiry for good.")))
          (button :type "button" :class "btn btn-danger" :commandfor "confirm-delete" :command "show-modal"
-           (~icon :name :delete) "Delete")
-         (~confirm-dialog :id "confirm-delete" :title "Delete inquiry"
-                          :message "Delete this inquiry? This cannot be undone."
+           (~icon :name :delete) (say "Delete"))
+         (~confirm-dialog :id "confirm-delete" :title (say "Delete inquiry")
+                          :message (say "Delete this inquiry? This cannot be undone.")
            (button :type "button" :class "btn btn-danger"
                    :data-action (edit-inquiry :space space :model model-name :id id :op "delete")
                    :n-on-click "$post(action)" :n-bind-disabled "$fetching"
-             (~icon :name :delete) "Delete")))))))
+             (~icon :name :delete) (say "Delete"))))))))
 
 (defun show-inquiry (space model inquiry)
   (let ((model-name (model-name model)))
@@ -104,14 +105,14 @@
 (defun save-status (space model id params)
   (let ((saved (change-inquiry space model id :status (param params "to") :since (param params "updated-at"))))
     (hsx (<> (~updated-at :inquiry saved)
-             (~toast :message "Status changed.")))))
+             (~toast :message (say "Status changed."))))))
 
 (defun save-fields (space model id params)
   (multiple-value-bind (saved outcome)
       (change-inquiry space model id :notes (form->fields (internal-fields model) params nil)
                                      :since (param params "updated-at"))
     (hsx (<> (~inquiry :space space :model model :inquiry saved)
-             (~toast :message (if (eq outcome :unchanged) "Nothing to save." "Saved."))))))
+             (~toast :message (if (eq outcome :unchanged) (say "Nothing to save.") (say "Saved.")))))))
 
 (defaction edit-inquiry :post (params)
   (let* ((space (param params "space"))
@@ -119,9 +120,9 @@
          (model (target-inquiry-model params))
          (inquiry (target-inquiry params model)))
     (cond
-      ((null model) (action-refusal "Unknown model." 404))
-      ((not (member op '("save" "status" "delete") :test #'equal)) (action-refusal "Unknown action." 404))
-      ((null inquiry) (action-refusal "Inquiry not found." 404))
+      ((null model) (action-refusal (say "Unknown model.") 404))
+      ((not (member op '("save" "status" "delete") :test #'equal)) (action-refusal (say "Unknown action.") 404))
+      ((null inquiry) (action-refusal (say "Inquiry not found.") 404))
       ((notevery (lambda (name) (param-sent-p params name))
                  (cond ((equal op "save") '("updated-at"))
                        ((equal op "status") '("updated-at" "to"))))
@@ -132,12 +133,13 @@
          (handler-case
              (cond ((equal op "delete")
                     (remove-inquiry space model id)
-                    (set-toast "Inquiry deleted.")
+                    (set-toast (say "Inquiry deleted."))
                     (send-to (model-url space model-name)))
                    ((equal op "status") (save-status space model id params))
                    (t (save-fields space model id params)))
            (validation-error (e) (refused-fields model (validation-error-details e)))
            (koya-error (e)
              (if (equal (koya-error-code e) "changed_elsewhere")
-                 (changed-elsewhere "inquiry" (content-url space model-name id))
+                 (changed-elsewhere "This inquiry was changed elsewhere after you opened it. ~a to see the change; what you typed stays here until you do."
+                                    (content-url space model-name id))
                  (action-refused e)))))))))

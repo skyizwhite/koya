@@ -6,7 +6,8 @@
   (:import-from #:koya-core/data #:blank-p #:data-equal)
   (:import-from #:koya-server/domain/content #:comparable-data)
   (:import-from #:koya-server/domain/query #:selected-filters)
-  (:import-from #:koya-server/domain/errors #:fail #:not-found #:conflict #:invalid-input)
+  (:import-from #:koya-core/text #:text)
+  (:import-from #:koya-server/domain/errors #:fail #:failure-text #:not-found #:conflict #:invalid-input)
   (:import-from #:koya-core/validate #:validate-fields #:validation-error)
   (:import-from #:koya-core/time #:now-iso)
   (:import-from #:koya-server/domain/id #:new-id)
@@ -37,7 +38,7 @@
     (mapcar (lambda (error)
               (if (member (getf error :field) internal :test #'equal)
                   (list :field (getf error :field) :code "unknown_field"
-                        :message "is filled in later in the admin UI, and a form does not send it")
+                        :message (text "is filled in later in the admin UI, and a form does not send it"))
                   error))
             (validate-fields (remove-if #'field-internal-p (model-fields model)) data nil))))
 
@@ -77,11 +78,11 @@
 
 (defun resolve-inquiry (space model id)
   (or (find-inquiry space (model-name model) id)
-      (fail 'not-found (format nil "Inquiry ~a does not exist" id))))
+      (fail 'not-found (text "Inquiry ~a does not exist" id))))
 
 (defun check-status (model status)
   (unless (member status (mapcar #'status-name (model-statuses model)) :test #'equal)
-    (fail 'invalid-input (format nil "~a has no status ~s" (model-name model) status))))
+    (fail 'invalid-input (text "~a has no status ~s" (model-name model) status))))
 
 (defun with-notes (model data notes)
   (let ((internal (mapcar #'field-key (internal-fields model))))
@@ -94,7 +95,7 @@
     (let* ((model (nth-value 1 (resolve-inquiry-model space (model-name model))))
            (inquiry (resolve-inquiry space model id)))
       (when (and since (string/= since (inquiry-updated-at inquiry)))
-        (fail 'conflict "This inquiry was changed elsewhere after it was opened" :code "changed_elsewhere"))
+        (fail 'conflict (text "This inquiry was changed elsewhere after it was opened") :code "changed_elsewhere"))
       (when status-p (check-status model status))
       (when notes-p
         (let ((errors (validate-fields (internal-fields model) notes nil)))
@@ -113,7 +114,7 @@
 
 (defun remove-inquiry (space model id)
   (or (delete-inquiry space (model-name model) id)
-      (fail 'not-found (format nil "Inquiry ~a does not exist" id))))
+      (fail 'not-found (text "Inquiry ~a does not exist" id))))
 
 (defun change-each (space model ids op &key status)
   (when (equal op "status") (check-status model status))
@@ -124,4 +125,4 @@
                      (remove-inquiry space model id)
                      (change-inquiry space model id :status status))
                  (incf done))
-        (error (e) (incf failed) (unless message (setf message (princ-to-string e))))))))
+        (error (e) (incf failed) (unless message (setf message (failure-text e))))))))

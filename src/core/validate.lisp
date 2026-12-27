@@ -18,6 +18,7 @@
                 #:row-fields
                 #:key-name)
   (:import-from #:koya-core/data #:array-p)
+  (:import-from #:koya-core/text #:text #:render)
   (:import-from #:cl-ppcre
                 #:scan)
   (:import-from #:koya-core/time
@@ -37,7 +38,7 @@
   ((details :initarg :details :reader validation-error-details))
   (:report (lambda (c s)
              (format s "Validation failed:~{~% ~a~}"
-                     (mapcar (lambda (e) (format nil "~a: ~a" (getf e :field) (getf e :message)))
+                     (mapcar (lambda (e) (format nil "~a: ~a" (getf e :field) (render (getf e :message))))
                              (validation-error-details c))))))
 
 (defun blank-value-p (value)
@@ -52,7 +53,7 @@
       (and (or (field-many-p field) (eq (field-type field) :repeater)) (array-p value) (zerop (length value)))))
 
 (defun err (field code fmt &rest args)
-  (list :field (field-name field) :code code :message (apply #'format nil fmt args)))
+  (list :field (field-name field) :code code :message (apply #'text fmt args)))
 
 (defun date-string-p (value)
   (and (stringp value)
@@ -143,12 +144,12 @@
 (defun check-row (field index row)
   (let ((path (format nil "~a[~a]" (field-name field) index)))
     (if (not (listp row))
-        (list (list :field path :code "type" :message "must be an object"))
+        (list (list :field path :code "type" :message (text "must be an object")))
         (let ((kind (row-kind field row)))
           (if (null kind)
               (list (list :field path :code "custom_field"
-                          :message (format nil "must name its custom field in fieldId, one of ~{~a~^, ~}"
-                                           (mapcar #'custom-field-name (field-row-kinds field)))))
+                          :message (text "must name its custom field in fieldId, one of ~{~a~^, ~}"
+                                         (mapcar #'custom-field-name (field-row-kinds field)))))
               (inside path (validate-fields (custom-field-fields kind) (row-fields row) nil)))))))
 
 (defun check-value (field value)
@@ -182,7 +183,7 @@
         (known (mapcar #'field-key fields)))
     (loop :for key :in data :by #'cddr
           :unless (member key known :test #'eq)
-            :do (push (list :field (key-name key) :code "unknown_field" :message "is not a field of this model") errors))
+            :do (push (list :field (key-name key) :code "unknown_field" :message (text "is not a field of this model")) errors))
     (dolist (field fields)
       (multiple-value-bind (value found) (field-value data field)
         (cond ((and (not found) partial) nil)

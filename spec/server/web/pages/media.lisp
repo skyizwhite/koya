@@ -31,7 +31,7 @@
   (multiple-value-bind (status body) (request :get "/s/website/media")
     (ok (= status 200))
     (ok (search "No media yet" body))
-    (ok (search (format nil "n-scope=\"koya.uploader({ action, limit, limitMessage, redraw, search })\" n-on-change=\"upload(e.target)\" data-action=\"~a\""
+    (ok (search (format nil "n-scope=\"koya.uploader({ action, limit, limitMessage, redraw, search, uploading, doneOne, doneMany, doneOfOne, doneOfMany, stopped, refusal })\" n-on-change=\"upload(e.target)\" data-action=\"~a\""
                         (escaped (upload-media :space "website")))
                 body)
         "the files chosen go one to a request as they are chosen")
@@ -42,7 +42,7 @@
                 body)
         "and the library is drawn again, for what the search box says, once they are sent")
     (ok (search "<form id=\"media-search-form\"" body))
-    (ok (< (search "koya.uploader({ action, limit, limitMessage, redraw, search })" body) (search "id=\"library\"" body))
+    (ok (< (search "koya.uploader({" body) (search "id=\"library\"" body))
         "the form is outside the library, so drawing the library again leaves how the sending went")
     (ok (search "<input type=\"file\" name=\"file\" accept=\"image/png,image/jpeg,image/gif,image/webp\" multiple class=\"hidden\" n-bind-disabled=\"busy\">" body)
         "several are chosen at once, and none while some are being sent")
@@ -122,11 +122,11 @@
   (testing "editor offers the picker for a :media field"
     (multiple-value-bind (status body) (request :get "/s/website/m/blog/new")
       (ok (= status 200))
-      (ok (search "n-scope=\"koya.mediaField({ id, url, alt, name })\" data-id=\"\" data-url=\"\" data-alt=\"\" data-name=\"No image\"" body)
+      (ok (search "n-scope=\"koya.mediaField({ id, url, alt, name, none })\" data-id=\"\" data-url=\"\" data-alt=\"\" data-name=\"No image\" data-none=\"No image\"" body)
           "the field holds the file it shows")
       (ok (search "n-on-click=\"choose()\"" body))
       (ok (search "</svg>Select</button>" body) "its button says what it does, with no ellipsis")
-      (ok (search "${chosen.length} selected" body) "the picker counts what is selected")
+      (ok (search "data-selected=\"{count} selected\" n-bind-textcontent=\"koya.fill(selected, { count: chosen.length })\"" body) "the picker counts what is selected")
       (ok (search "<dialog id=\"media-picker\" closedby=\"any\"" body)
           "the picker closes on Escape or a click outside it, as every dialog does")
       (ok (search (format nil "n-scope=\"koya.picker($el, { action })\" data-action=\"~a\"" (escaped (media-picker :space "website"))) body)
@@ -146,7 +146,7 @@
       (ok (search "n-on-click=\"pick({ id, url, alt, name })\" n-bind-class.ring-2=\"has(id)\" n-bind-disabled=\"taken(id)\" n-bind-ariapressed=\"many ? String(has(id)) : null\"" body)
           "a card hands its file over, and one the field holds is not offered again")
       (ok (search (searching (media-picker-search :space "website")) body) "the box searches as the typing stops")
-      (ok (search (format nil "n-scope=\"koya.uploader({ action, limit, limitMessage, redraw, search })\" n-on-change=\"upload(e.target)\" data-action=\"~a\""
+      (ok (search (format nil "n-scope=\"koya.uploader({ action, limit, limitMessage, redraw, search, uploading, doneOne, doneMany, doneOfOne, doneOfMany, stopped, refusal })\" n-on-change=\"upload(e.target)\" data-action=\"~a\""
                           (escaped (upload-media :space "website")))
                   body)
           "it sends what is chosen to the library's upload")

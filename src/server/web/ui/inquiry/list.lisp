@@ -17,13 +17,14 @@
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout)
   (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~confirm-dialog #:~search-form
-                #:~table-box)
+                #:~table-box #:~selected-count)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal #:action-refused)
   (:import-from #:koya-server/web/ui/inquiry/values #:inquiry-value-text #:~status-options #:target-inquiry-model)
   (:import-from #:koya-server/web/ui/list-fields #:list-fields)
   (:import-from #:koya-server/web/ui/select-filters #:read-selected #:selected-query #:~select-filters)
   (:import-from #:ningle-actions #:defaction)
+  (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:show-inquiries
            #:browse-inquiries
            #:change-inquiries
@@ -77,7 +78,7 @@
        (hsx (button :type "button" :class "btn"
                     :data-action (browse-url space model state :search-text "" :status "" :selected nil :page 1 :clear t)
                     :n-on-click "$get(action)"
-              "Clear"))))))
+              (say "Clear")))))))
 
 (defcomp ~filters (&key space model state)
   (let ((model-name (model-name model)))
@@ -85,13 +86,13 @@
      (~search-form :id "filters" :action (model-url space model-name)
                    :url (browse-inquiries :space space :model model-name)
                    :class "mb-6 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line bg-panel px-4 py-3"
-       (input :type "search" :name "q" :value (or (getf state :search-text) "") :placeholder "Search fields and ids"
-              :aria-label "Search" :class "input w-64 max-w-full")
+       (input :type "search" :name "q" :value (or (getf state :search-text) "") :placeholder (say "Search fields and ids")
+              :aria-label (say "Search") :class "input w-64 max-w-full")
        (span :class "flex items-center gap-2"
-         (label :for "status" :class "text-sm text-muted" "Status")
+         (label :for "status" :class "text-sm text-muted" (say "Status"))
          (select :id "status" :name "status" :class "text-sm"
            (option :value "" :selected (blank-p (getf state :status))
-             (if (some #'status-archived-p (model-statuses model)) "All but archived" "All"))
+             (if (some #'status-archived-p (model-statuses model)) (say "All but archived") (say "All")))
            (~status-options :model model :selected (getf state :status))))
        (~select-filters :model model :selected (getf state :selected))
        (~filters-clear :space space :model model-name :state state)))))
@@ -99,34 +100,34 @@
 (defcomp ~inquiry-count (&key space model state total)
   (hsx (span :id "inquiry-count" :class "ml-3 text-base font-normal text-muted"
          (if (filtered-p state)
-             (format nil "~a of ~a" total (count-inquiries space (model-name model)))
-             (format nil "~a inquir~:@p" total)))))
+             (say "~a of ~a" total (count-inquiries space (model-name model)))
+             (say "~a inquir~:@p" total)))))
 
 (defcomp ~bulk-bar (&key space model state)
   (let ((model-name (model-name model)))
     (hsx
      (div :hidden t :n-bind-hidden "!count()"
           :class "sticky bottom-4 z-20 mt-3 flex flex-col gap-2 rounded-md border border-line bg-panel px-4 py-2 text-sm shadow-lg sm:flex-row sm:items-center sm:gap-4"
-       (span :class "text-muted" :n-bind-textcontent "`${count()} selected`" "0 selected")
+       (~selected-count)
        (div :class "flex flex-1 items-center justify-between gap-2"
          (div :class "flex items-center gap-2"
-           (select :n-ref "moveto" :aria-label "Status to move them to" :class "text-sm"
+           (select :n-ref "moveto" :aria-label (say "Status to move them to") :class "text-sm"
              (~status-options :model model))
            (button :type "button" :class "btn"
                    :data-action (action-url #'change-inquiries space model-name state :op "status")
                    :n-on-click "$post(action, { id: chosen, to: $refs.moveto.value })"
                    :n-bind-disabled "$fetching"
-             "Change status"))
+             (say "Change status")))
          (button :type "button" :class "btn btn-danger" :commandfor "confirm-bulk-delete" :command "show-modal"
-                 :aria-label "Delete"
-           (~icon :name :delete) (span :class "hidden sm:inline" "Delete"))
-         (~confirm-dialog :id "confirm-bulk-delete" :title "Delete inquiries"
-                          :message "Delete the selected inquiries? This cannot be undone."
+                 :aria-label (say "Delete")
+           (~icon :name :delete) (span :class "hidden sm:inline" (say "Delete")))
+         (~confirm-dialog :id "confirm-bulk-delete" :title (say "Delete inquiries")
+                          :message (say "Delete the selected inquiries? This cannot be undone.")
            (button :type "button" :class "btn btn-danger"
                    :data-action (action-url #'change-inquiries space model-name state :op "delete")
                    :n-on-click "$post(action, { id: chosen }).then(koya.closing($el))"
                    :n-bind-disabled "$fetching"
-             (~icon :name :delete) "Delete")))))))
+             (~icon :name :delete) (say "Delete"))))))))
 
 (defcomp ~inquiry-row (&key space model state inquiry)
   (let ((model-name (model-name model))
@@ -136,10 +137,10 @@
        (td :class "relative z-10 py-2 pl-4 pr-2"
          (input :type "checkbox" :name "id" :value (inquiry-id inquiry)
                 :n-bind-checked "picked($el.value)" :n-on-change "pick($el.value, $el.checked)"
-                :aria-label (format nil "Select ~a" label)))
+                :aria-label (say "Select ~a" label)))
        (td :class "py-2 pr-4 whitespace-nowrap text-muted" (short-time (inquiry-created-at inquiry)))
        (td :class "relative z-10 py-2 pr-4"
-         (select :class "text-sm" :aria-label (format nil "Status of ~a" label) :autocomplete "off"
+         (select :class "text-sm" :aria-label (say "Status of ~a" label) :autocomplete "off"
                  :data-action (action-url #'set-status space model-name state)
                  :data-id (inquiry-id inquiry)
                  :n-on-change "$post(action, { id, to: $el.value }).then(koya.settling($el))"
@@ -151,7 +152,7 @@
        (td :class "py-2 pl-4 pr-4 text-right text-muted group-hover:text-accent"
          (a :href (content-url space model-name (inquiry-id inquiry))
             :class "after:absolute after:inset-0"
-            :aria-label (format nil "Open ~a" label)
+            :aria-label (say "Open ~a" label)
            "›"))))))
 
 (defcomp ~inquiry-list (&key space model state inquiries pages)
@@ -159,10 +160,10 @@
     (hsx
      (div :id "inquiries"
        (if (null inquiries)
-           (hsx (~empty-state (cond ((not (blank-p (getf state :search-text))) "Nothing matches this search.")
-                                    ((getf state :selected) "Nothing matches these filters.")
-                                    ((getf state :status) "No inquiries with this status.")
-                                    (t "No inquiries yet."))))
+           (hsx (~empty-state (cond ((not (blank-p (getf state :search-text))) (say "Nothing matches this search."))
+                                    ((getf state :selected) (say "Nothing matches these filters."))
+                                    ((getf state :status) (say "No inquiries with this status."))
+                                    (t (say "No inquiries yet.")))))
            (hsx (form :method "post" :n-scope "koya.bulk({ ids })"
                           :data-ids (to-json (map 'vector #'inquiry-id inquiries))
                       (~table-box :id "inquiries-table"
@@ -172,9 +173,9 @@
                                      (input :type "checkbox"
                                             :n-bind-checked "all()" :n-bind-indeterminate "partly()"
                                             :n-on-change "pickAll($el.checked)"
-                                            :aria-label "Select every inquiry on this page"))
-                                   (th :class "py-2 pr-4 font-medium whitespace-nowrap" "received at")
-                                   (th :class "py-2 pr-4 font-medium" "status")
+                                            :aria-label (say "Select every inquiry on this page")))
+                                   (th :class "py-2 pr-4 font-medium whitespace-nowrap" (say "received at"))
+                                   (th :class "py-2 pr-4 font-medium" (say "status"))
                                    (loop :for field :in (list-fields model) :collect
                                      (hsx (th :class "py-2 pr-4 font-medium" (span :class "block w-48 truncate" (field-name field)))))
                                    (th)))
@@ -217,25 +218,25 @@
          (,model (target-inquiry-model ,params)))
      (if ,model
          (progn ,@body)
-         (action-refusal "Unknown model." 404))))
+         (action-refusal (say "Unknown model.") 404))))
 
 (defaction browse-inquiries :get (params)
   (with-inquiry-model (space model) params
     (answer-list space model (read-state params model) :clear (equal (param params "clear") "1"))))
 
 (defun bulk-message (op done failed message)
-  (format nil "~a ~a inquir~:@p.~@[ ~a.~]"
-          (if (equal op "delete") "Deleted" "Moved") done
-          (when (plusp failed) (format nil "~a could not be: ~a" failed message))))
+  (format nil "~a~@[ ~a~]"
+          (if (equal op "delete") (say "Deleted ~a inquir~:@p." done) (say "Moved ~a inquir~:@p." done))
+          (when (plusp failed) (say "~a could not be~@[: ~a~]." failed message))))
 
 (defaction change-inquiries :post (params)
   (with-inquiry-model (space model) params
     (let ((op (param params "op"))
           (ids (form-list params "id")))
       (cond ((not (member op '("delete" "status") :test #'equal))
-             (action-refusal "Unknown action." 404))
+             (action-refusal (say "Unknown action.") 404))
             ((null ids)
-             (answer-list space model (read-state params model) :message "Nothing was selected." :kind :error))
+             (answer-list space model (read-state params model) :message (say "Nothing was selected.") :kind :error))
             (t
              (handler-case
                  (multiple-value-bind (done failed message)
@@ -249,5 +250,5 @@
   (with-inquiry-model (space model) params
     (handler-case
         (progn (change-inquiry space model (or (param params "id") "") :status (param params "to"))
-               (answer-list space model (read-state params model) :message "Status changed."))
+               (answer-list space model (read-state params model) :message (say "Status changed.")))
       (koya-error (e) (action-refused e)))))

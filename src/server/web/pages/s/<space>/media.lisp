@@ -13,13 +13,15 @@
                 #:find-media #:update-media #:media-reference-counts #:media-references)
   (:import-from #:koya-server/web/lib/http
                 #:path-param #:param #:param-sent-p #:form-list #:replace-url)
-  (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-message)
+  (:import-from #:koya-server/domain/errors #:koya-error #:koya-error-text)
+  (:import-from #:koya-server/web/lib/i18n #:say #:say-text)
   (:import-from #:koya-server/web/lib/paging #:page-number #:last-page #:page-offset)
   (:import-from #:koya-server/web/lib/display #:short-time)
   (:import-from #:koya-server/web/lib/urls #:media-page-url)
   (:import-from #:koya-server/web/lib/document #:set-title)
   (:import-from #:koya-server/web/ui/layout #:~layout #:~missing)
-  (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~referrers #:~search-form)
+  (:import-from #:koya-server/web/ui/elements #:~empty-state #:~pager #:~referrers #:~search-form
+                #:~selected-count)
   (:import-from #:koya-server/web/ui/icon #:~icon)
   (:import-from #:koya-server/web/ui/toast #:~toast #:action-refusal #:form-missing)
   (:import-from #:koya-server/web/ui/media/grid #:~thumb #:dimensions #:human-size)
@@ -39,9 +41,9 @@
 
 (defun delete-confirmation (media references)
   (if (plusp (or references 0))
-      (format nil "~a is used by ~a content~:p and cannot be deleted until they stop using it. Remove it from them first."
-              (media-filename media) references)
-      (format nil "Delete ~a?" (media-filename media))))
+      (say "~a is used by ~a content~:p and cannot be deleted until they stop using it. Remove it from them first."
+           (media-filename media) references)
+      (say "Delete ~a?" (media-filename media))))
 
 (defcomp ~media-card (&key space media references search page)
   (let ((id (media-id media))
@@ -51,11 +53,11 @@
        (input :type "checkbox" :name "id" :value id :form +bulk-form+
               :n-bind-checked "picked($el.value)" :n-on-change "pick($el.value, $el.checked)"
               :class "absolute left-1 top-1 z-10 h-4 w-4 cursor-pointer"
-              :aria-label (format nil "Select ~a" (media-filename media)))
+              :aria-label (say "Select ~a" (media-filename media)))
        (button :type "button" :class "block w-full cursor-zoom-in"
                :data-action (preview-media :space space :id id :q (or search "") :page page) :n-on-click "$get(action)"
                :title (media-filename media)
-               :aria-label (format nil "Preview ~a" (media-filename media))
+               :aria-label (say "Preview ~a" (media-filename media))
          (~thumb :media media))
        (form :class "absolute right-1 top-1"
              :method "post" :action (delete-media :space space :q (or search "") :page page)
@@ -65,7 +67,7 @@
          (button :type "submit" :class "btn btn-danger btn-icon"
                  :disabled in-use :n-bind-disabled (unless in-use "$fetching")
                  :title (and in-use (delete-confirmation media references))
-                 :aria-label (format nil "Delete ~a" (media-filename media))
+                 :aria-label (say "Delete ~a" (media-filename media))
            (~icon :name :delete)))))))
 
 (defcomp ~library (&key space search page)
@@ -78,21 +80,21 @@
     (hsx
      (div :id "library" :n-scope "koya.bulk({ ids })" :data-ids (to-json (map 'vector #'media-id items))
        (if (null items)
-           (hsx (~empty-state (if (blank-p q) "No media yet. Upload an image above." "No file matches.")))
+           (hsx (~empty-state (if (blank-p q) (say "No media yet. Upload an image above.") (say "No file matches."))))
            (hsx
             (<>
               (div :class "mb-4 flex flex-wrap items-center gap-3"
                 (label :class "flex items-center gap-2 text-sm text-muted"
                   (input :type "checkbox" :form +bulk-form+
                          :n-bind-checked "all()" :n-bind-indeterminate "partly()" :n-on-change "pickAll($el.checked)")
-                  "Select all on this page")
+                  (say "Select all on this page"))
                 (form :id +bulk-form+
                       :method "post" :action (delete-selected-media :space space :q q :page page)
-                      :data-confirm-text "Delete the selected files? This cannot be undone."
+                      :data-confirm-text (say "Delete the selected files? This cannot be undone.")
                       :n-scope t :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
                   (div :hidden t :n-bind-hidden "!count()" :class "flex flex-wrap items-center gap-2 text-sm"
-                    (span :class "mr-1 text-muted" :n-bind-textcontent "`${count()} selected`" "0 selected")
-                    (button :type "submit" :class "btn btn-danger" :n-bind-disabled "$fetching" (~icon :name :delete) "Delete"))))
+                    (~selected-count :class "mr-1")
+                    (button :type "submit" :class "btn btn-danger" :n-bind-disabled "$fetching" (~icon :name :delete) (say "Delete")))))
               (ul :class "grid grid-cols-3 gap-3 sm:grid-cols-4 xl:grid-cols-6"
                 (loop :for media :in items :collect
                   (hsx (~media-card :space space :media media :search search :page page
@@ -102,16 +104,16 @@
 
 (defcomp ~media-count (&key space search)
   (hsx (span :id "media-count" :class "ml-3 text-base font-normal text-muted"
-         (format nil "~a file~:p" (count-media space :search search)))))
+         (say "~a file~:p" (count-media space :search search)))))
 
 (defcomp ~library-header (&key space search)
   (hsx
    (div :class "mb-6 flex flex-wrap items-center justify-between gap-4"
-     (h1 :class "text-2xl font-bold" "Media" (~media-count :space space :search search))
+     (h1 :class "text-2xl font-bold" (say "Media") (~media-count :space space :search search))
      (~search-form :id "media-search-form" :action (media-page-url space) :class "flex gap-2"
            :url (browse-media :space space)
-       (input :type "search" :name "q" :value (or search "") :placeholder "Search file names"
-              :aria-label "Search" :class "input")))))
+       (input :type "search" :name "q" :value (or search "") :placeholder (say "Search file names")
+              :aria-label (say "Search") :class "input")))))
 
 (defcomp ~alt-saved (&key message)
   (hsx (span :id "alt-saved" :class "shrink-0 text-sm text-ok" message)))
@@ -137,36 +139,36 @@
                       :data-confirm-text (delete-confirmation media count)
                       :n-scope t :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
                   (input :type "hidden" :name "id" :value (media-id media))
-                  (button :type "submit" :class "btn btn-danger btn-icon" :aria-label "Delete"
+                  (button :type "submit" :class "btn btn-danger btn-icon" :aria-label (say "Delete")
                           :disabled in-use :n-bind-disabled (unless in-use "$fetching") :title (and in-use (delete-confirmation media count))
                     (~icon :name :delete)))
                 (button :type "button" :commandfor "media-preview" :command "close"
-                        :class "btn btn-icon" :aria-label "Close" (~icon :name :close))))
+                        :class "btn btn-icon" :aria-label (say "Close") (~icon :name :close))))
             (div :class "flex max-h-[65vh] items-center justify-center bg-fg/5 p-4"
               (img :src (media-url media :absolute nil) :alt (media-alt media)
                    :class "max-h-[60vh] max-w-full object-contain"))
             (form :method "post" :action (save-alt :space space :id (media-id media))
                   :n-scope t :n-on-submit.prevent "$submit(e)"
                   :class "flex items-center gap-2 border-t border-line px-4 py-3"
-              (input :type "text" :name "alt" :value (media-alt media) :placeholder "alt text"
-                     :class "input" :aria-label "alt text")
-              (button :type "submit" :class "btn btn-icon" :aria-label "Save alt text" :n-bind-disabled "$fetching" (~icon :name :check))
+              (input :type "text" :name "alt" :value (media-alt media) :placeholder (say "alt text")
+                     :class "input" :aria-label (say "alt text"))
+              (button :type "submit" :class "btn btn-icon" :aria-label (say "Save alt text") :n-bind-disabled "$fetching" (~icon :name :check))
               (~alt-saved))
             (when references
               (hsx (div :class "border-t border-line px-4 py-3"
-                     (~referrers :space space :heading "Used by" :references references)))))))))))
+                     (~referrers :space space :heading (say "Used by ~a content~:p" count) :references references)))))))))))
 
 (defun delete-one (media)
-  (handler-case (progn (remove-media media) (values "Media deleted." :ok))
-    (koya-error (e) (values (koya-error-message e) :error))))
+  (handler-case (progn (remove-media media) (values (say "Media deleted.") :ok))
+    (koya-error (e) (values (say-text (koya-error-text e)) :error))))
 
 (defun delete-many (space ids)
   (if (null ids)
-      (values "Nothing was selected." :error)
+      (values (say "Nothing was selected.") :error)
       (multiple-value-bind (done failed message) (remove-each space ids)
         (if (zerop failed)
-            (values (format nil "Deleted ~a file~:p." done) :ok)
-            (values (format nil "Deleted ~a of ~a; ~a could not be~@[: ~a~]" done (+ done failed) failed message)
+            (values (say "Deleted ~a file~:p." done) :ok)
+            (values (say "Deleted ~a of ~a; ~a could not be~@[: ~a~]" done (+ done failed) failed message)
                     :error)))))
 
 (defun action-space (params)
@@ -188,8 +190,8 @@
 (defaction delete-media :post (params)
   (let* ((space (action-space params))
          (media (and space (find-media space (or (param params "id") "")))))
-    (cond ((null space) (action-refusal "Space not found." 404))
-          ((null media) (action-refusal "Media not found." 404))
+    (cond ((null space) (action-refusal (say "Space not found.") 404))
+          ((null media) (action-refusal (say "Media not found.") 404))
           (t (multiple-value-bind (message kind) (delete-one media)
                (answer params space :message message :kind kind :close-preview t))))))
 
@@ -198,36 +200,36 @@
     (if space
         (multiple-value-bind (message kind) (delete-many space (form-list params "id"))
           (answer params space :message message :kind kind))
-        (action-refusal "Space not found." 404))))
+        (action-refusal (say "Space not found.") 404))))
 
 (defaction browse-media :get (params)
   (let ((space (action-space params)))
-    (if space (answer params space) (action-refusal "Space not found." 404))))
+    (if space (answer params space) (action-refusal (say "Space not found.") 404))))
 
 (defaction preview-media :get (params)
   (let* ((space (action-space params))
          (media (and space (find-media space (or (param params "id") "")))))
-    (cond ((null space) (action-refusal "Space not found." 404))
-          ((null media) (action-refusal "Media not found." 404))
+    (cond ((null space) (action-refusal (say "Space not found.") 404))
+          ((null media) (action-refusal (say "Media not found.") 404))
           (t (hsx (~media-preview-dialog :space space :media media :search (param params "q") :page (page-number params)
                                          :references (media-references space (media-id media))))))))
 
 (defaction save-alt :post (params)
   (let* ((space (action-space params))
          (media (and space (find-media space (or (param params "id") "")))))
-    (cond ((null space) (action-refusal "Space not found." 404))
-          ((null media) (action-refusal "Media not found." 404))
+    (cond ((null space) (action-refusal (say "Space not found.") 404))
+          ((null media) (action-refusal (say "Media not found.") 404))
           ((not (param-sent-p params "alt")) (form-missing))
           (t (update-media space (media-id media) :alt (or (param params "alt") ""))
-             (hsx (~alt-saved :message "Saved."))))))
+             (hsx (~alt-saved :message (say "Saved.")))))))
 
 (defun @get (params)
   (let ((space (let ((name (path-param params :space))) (and (find-space name) name))))
-    (cond ((null space) (hsx (~missing :what "Space")))
-          (t (set-title (format nil "Media · ~a · koya" space))
+    (cond ((null space) (hsx (~missing :message (say "Space not found"))))
+          (t (set-title (format nil "~a · ~a · koya" (say "Media") space))
              (hsx (~layout :space space :here :media
                     (~library-header :space space :search (param params "q"))
                     (~upload-form :space space :class "mb-8" :redraw (browse-media :space space)
-                                  :search "media-search-form" :hint "PNG, JPEG, GIF or WebP, several at once.")
+                                  :search "media-search-form" :hint (say "PNG, JPEG, GIF or WebP, several at once."))
                     (~library :space space :search (param params "q") :page (page-number params))
                     (~media-preview-dialog)))))))

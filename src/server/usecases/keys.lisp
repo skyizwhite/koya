@@ -4,6 +4,7 @@
                 #:make-ulid)
   (:import-from #:koya-server/domain/key
                 #:make-key #:new-delivery-key #:new-management-key #:new-inquiry-key #:hash-key #:new-webhook-secret)
+  (:import-from #:koya-core/text #:text)
   (:import-from #:koya-server/domain/errors #:fail #:not-found)
   (:import-from #:koya-server/usecases/ports/keys
                 #:insert-delivery-key #:list-delivery-keys #:delete-delivery-key
@@ -63,7 +64,7 @@
     secret))
 
 (defun no-such-key (id)
-  (fail 'not-found (format nil "Key ~a does not exist" id)))
+  (fail 'not-found (text "Key ~a does not exist" id)))
 
 (defun remove-delivery-key (space id)
   (or (delete-delivery-key space id) (no-such-key id)))

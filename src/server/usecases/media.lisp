@@ -1,7 +1,8 @@
 (defpackage #:koya-server/usecases/media
   (:use #:cl)
+  (:import-from #:koya-core/text #:text)
   (:import-from #:koya-server/domain/errors
-                #:fail #:koya-error #:koya-error-message #:conflict #:rejected #:too-large)
+                #:fail #:failure-text #:conflict #:rejected #:too-large)
   (:import-from #:koya-server/domain/lib/image #:sniff-image #:strip-metadata #:+image-types+)
   (:import-from #:koya-server/domain/media
                 #:make-media #:media-id #:media-space #:media-filename #:media-mime #:safe-filename
@@ -49,14 +50,14 @@
 
 (defun upload-limit-message ()
   (let ((mb (floor +max-upload-bytes+ (* 1024 1024))))
-    (format nil "Images are limited to ~a MB each, and ~a MB per upload" mb mb)))
+    (text "Images are limited to ~a MB each, and ~a MB per upload" mb mb)))
 
 (defun checked-image (bytes)
-  (when (zerop (length bytes)) (fail 'rejected "The uploaded file is empty" :code "empty_file"))
+  (when (zerop (length bytes)) (fail 'rejected (text "The uploaded file is empty") :code "empty_file"))
   (when (> (length bytes) +max-upload-bytes+)
     (fail 'too-large (upload-limit-message)))
   (multiple-value-bind (mime width height) (sniff-image bytes)
-    (unless mime (fail 'rejected "Only PNG, JPEG, GIF and WebP images are accepted" :code "unsupported_type"))
+    (unless mime (fail 'rejected (text "Only PNG, JPEG, GIF and WebP images are accepted") :code "unsupported_type"))
     (list (strip-metadata bytes mime) mime width height)))
 
 (defun store-image (space image &key filename alt)
@@ -94,8 +95,8 @@
 
 (defun remove-unused (media references)
   (when (plusp references)
-    (fail 'conflict (format nil "~a is used by ~a content~:p; remove it from them first"
-                            (media-filename media) references)
+    (fail 'conflict (text "~a is used by ~a content~:p; remove it from them first"
+                          (media-filename media) references)
           :code "in_use"))
   (delete-media (media-space media) (media-id media))
   (delete-media-file (media-space media) (media-id media) (media-mime media)))
@@ -115,16 +116,13 @@
                 (let ((media (gethash id found)))
                   (cond ((null media)
                          (incf failed)
-                         (unless message (setf message "one was gone already")))
+                         (unless message (setf message (text "one was gone already"))))
                         (t (remhash id found)
                            (with-transaction (remove-unused media (gethash id counts)))
                            (incf done))))
-              (koya-error (e)
-                (incf failed)
-                (unless message (setf message (koya-error-message e))))
               (error (e)
                 (incf failed)
-                (unless message (setf message (princ-to-string e))))))))
+                (unless message (setf message (failure-text e))))))))
     (error (e) (values 0 (length ids) (princ-to-string e)))))
 
 (defun remove-space-media (space)

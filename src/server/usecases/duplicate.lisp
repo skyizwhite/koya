@@ -1,5 +1,6 @@
 (defpackage #:koya-server/usecases/duplicate
   (:use #:cl)
+  (:import-from #:koya-core/text #:text)
   (:import-from #:koya-server/domain/errors #:fail #:conflict)
   (:import-from #:koya-server/domain/key #:new-webhook-secret)
   (:import-from #:koya-server/domain/deploy #:duplicated-from)
@@ -39,7 +40,7 @@
 
 (defun check-free (name)
   (when (find-space name)
-    (fail 'conflict (format nil "Space ~a already exists" name))))
+    (fail 'conflict (text "Space ~a already exists" name))))
 
 (defun copied-media (media space)
   (check-media-file media)
@@ -71,7 +72,7 @@
 (defun check-media-unchanged (source moves)
   (unless (equal (sort (mapcar #'media-id (space-media source)) #'string<)
                  (sort (mapcar (lambda (move) (media-id (car move))) moves) #'string<))
-    (fail 'conflict (format nil "The media of ~a changed while they were copied; try again" source))))
+    (fail 'conflict (text "The media of ~a changed while they were copied; try again" source))))
 
 (defun copy-contents (source space schema moves)
   (check-media-unchanged source moves)
@@ -126,10 +127,10 @@
 
 (defun syncable-origin (space)
   (let ((sync (or (space-sync space)
-                  (fail 'conflict (format nil "Space ~a has no origin to sync from" space)))))
+                  (fail 'conflict (text "Space ~a has no origin to sync from" space)))))
     (when (getf sync :changes)
-      (fail 'conflict (format nil "The models of ~a and ~a differ; deploy the same models to both to sync"
-                              space (getf sync :origin))))
+      (fail 'conflict (text "The models of ~a and ~a differ; deploy the same models to both to sync"
+                            space (getf sync :origin))))
     (getf sync :origin)))
 
 (defun clear-contents (space)

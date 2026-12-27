@@ -108,7 +108,7 @@ describe("koya.picker", () => {
   describe("koya.mediaField", () => {
     const draw = () =>
       mount(`
-        <div id="field" n-scope="koya.mediaField({ id, url, alt, name })" data-id="old" data-url="/media/old.png" data-alt="Old" data-name="old.png">
+        <div id="field" n-scope="koya.mediaField({ id, url, alt, name, none })" data-id="old" data-url="/media/old.png" data-alt="Old" data-name="old.png" data-none="No image">
           <input type="hidden" n-ref="input" n-bind-value="media.id">
           <img n-bind-src="media.url" n-bind-alt="media.alt">
           <span n-bind-textcontent="media.name"></span>

@@ -232,7 +232,7 @@
         (ok (search (format nil "<div id=\"~a-label\" class=\"label\">" name) body))
         (ok (search (format nil "role=\"group\" aria-labelledby=\"~a-label\"" name) body))))
     (ok (search "<div id=\"f-body-label\" class=\"label\">" body))
-    (ok (search "data-input=\"f-body\" data-label=\"f-body-label\" n-on-init=\"koya.quill($el, { input, label })\"" body)
+    (ok (search "data-input=\"f-body\" data-label=\"f-body-label\" data-placeholder=\"Write here\" n-on-init=\"koya.quill($el, { input, label, placeholder })\"" body)
         "rich text gets a Quill holder, which labels the editor it makes, where the text is written")
     (ok (search "<label for=\"f-title\" class=\"label\">" body) "a field of one control keeps its label")))
 

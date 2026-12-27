@@ -9,8 +9,8 @@ describe("koya.editor", () => {
   beforeEach(() => {
     asked = 0;
     agrees = false;
-    window.confirm = () => {
-      asked++;
+    window.confirm = (question) => {
+      if (question === "Leave?") asked++;
       return agrees;
     };
   });
@@ -40,7 +40,7 @@ describe("koya.editor", () => {
   it("lets a page left as it was drawn go without asking", () => {
     draw();
     expect($("button").disabled).to.equal(true);
-    expect(koya.mayLeave()).to.equal(true);
+    expect(koya.mayLeave({ question: "Leave?" })).to.equal(true);
     expect(asked).to.equal(0);
     expect(browserAsks()).to.equal(false);
   });
@@ -49,11 +49,11 @@ describe("koya.editor", () => {
     draw();
     type("Typed");
     expect($("button").disabled).to.equal(false);
-    expect(koya.mayLeave()).to.equal(false);
+    expect(koya.mayLeave({ question: "Leave?" })).to.equal(false);
     expect(asked).to.equal(1);
     expect(browserAsks()).to.equal(true);
     agrees = true;
-    expect(koya.mayLeave()).to.equal(true, "and goes when told to");
+    expect(koya.mayLeave({ question: "Leave?" })).to.equal(true, "and goes when told to");
   });
 
   it("has nothing to save once what was typed is taken back", () => {
@@ -61,7 +61,7 @@ describe("koya.editor", () => {
     type("Typed");
     type("Drawn");
     expect($("button").disabled).to.equal(true);
-    expect(koya.mayLeave()).to.equal(true);
+    expect(koya.mayLeave({ question: "Leave?" })).to.equal(true);
     expect(browserAsks()).to.equal(false);
   });
 
@@ -75,7 +75,7 @@ describe("koya.editor", () => {
     draw();
     type("Typed");
     unmount();
-    expect(koya.mayLeave()).to.equal(true);
+    expect(koya.mayLeave({ question: "Leave?" })).to.equal(true);
     expect(browserAsks()).to.equal(false);
   });
 

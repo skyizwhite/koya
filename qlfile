@@ -4,6 +4,7 @@ ql babel
 ql bordeaux-threads
 ql cl-dbi
 ql cl-dotenv
+ql cl-locale
 ql cl-ppcre
 ql clack
 ql dexador
