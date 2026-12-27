@@ -25,16 +25,16 @@
 (defun key-kind (kind)
   (cond ((equal kind "delivery")
          (list :title (say "Delivery keys") :lead (say "Read-only access to this space's published content.")
-               :placeholder (say "e.g. production site")
+               :variable "KOYA_DELIVERY_KEY" :placeholder (say "e.g. production site")
                :list #'list-delivery-keys :create #'create-delivery-key :delete #'remove-delivery-key))
         ((equal kind "management")
          (list :title (say "Management keys") :lead (say "Read and write content, and deploy schema changes.")
-               :placeholder (say "e.g. deploys from CI")
+               :variable "KOYA_MANAGEMENT_KEY" :placeholder (say "e.g. deploys from CI")
                :list #'list-management-keys :create #'create-management-key :delete #'remove-management-key))
         ((equal kind "inquiry")
          (list :title (say "Inquiry keys")
                :lead (say "Send inquiries from the site's server. Nothing else, not even reading them.")
-               :placeholder (say "e.g. contact form")
+               :variable "KOYA_INQUIRY_KEY" :placeholder (say "e.g. contact form")
                :list #'list-inquiry-keys :create #'create-inquiry-key :delete #'remove-inquiry-key))))
 
 (defun section-id (kind) (format nil "~a-keys" kind))
@@ -74,7 +74,10 @@
     (hsx
      (section :id (section-id kind)
        (h2 :class "mb-1 text-lg font-bold" (getf k :title))
-       (p :class "mb-4 text-sm text-muted" (getf k :lead))
+       (p :class "mb-4 text-sm text-muted"
+         (getf k :lead)
+         (span :class "block"
+           (say-inline "Set it as ~a in your site's environment." (hsx (code (getf k :variable))))))
        (when new-key (hsx (~new-key :key new-key)))
        (~key-table :space space :kind kind :keys (funcall (getf k :list) space))
        (form :method "post" :action (create-key :space space :kind kind) :n-scope t :n-on-submit.prevent "$submit(e)"

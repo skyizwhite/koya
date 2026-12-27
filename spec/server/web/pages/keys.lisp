@@ -19,6 +19,9 @@
     (ok (search "Delivery keys" body))
     (ok (search "Management keys" body))
     (ok (search "Inquiry keys" body) "every kind of key lives on one page")
+    (dolist (name '("KOYA_DELIVERY_KEY" "KOYA_MANAGEMENT_KEY" "KOYA_INQUIRY_KEY"))
+      (ok (search (format nil "<code>~a</code>" name) body)
+          (format nil "~a is named as where its key goes" name)))
     (ok (search "Webhook secret" body)))
   (testing "a management key is made here and shown once"
     (multiple-value-bind (status body)

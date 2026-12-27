@@ -324,6 +324,7 @@
     ("Send inquiries from the site's server. Nothing else, not even reading them."
      . "サイトのサーバーから問い合わせを送れます。ほかには何もできず、問い合わせを読むこともできません。")
     ("e.g. contact form" . "例：お問い合わせフォーム")
+    ("Set it as ~a in your site's environment." . "サイトの環境変数 ~a に設定します。")
     ("New auth key created. Copy it now; it will not be shown again."
      . "新しい認証キーを作成しました。いまコピーしてください。二度と表示されません。")
     ("No auth keys yet." . "認証キーはまだありません。")
