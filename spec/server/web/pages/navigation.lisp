@@ -46,8 +46,8 @@
 (deftest a-page-of-a-space-leads-to-its-other-pages
   (ok (equal (links (navigation (page "/s/website/m/blog")))
              '("/s/website/m/blog" "/s/website/m/about" "/s/website/m/contact"
-               "/s/website/media" "/s/website/webhooks" "/s/website/keys" "/s/website/deploys"))
-      "its models in the schema's order, then what else it has")
+               "/s/website/media" "/s/website/webhooks" "/s/website/keys" "/s/website/deploys" "/"))
+      "its models in the schema's order, then what else it has, and last out of it, to the spaces")
   (testing "from a button that names the space, where there is no room for it beside the page"
     (ok (cl-ppcre:scan "<button type=\"button\"[^>]* commandfor=\"side-nav\" command=\"toggle-popover\".*?>website</span></button>"
                        (page "/s/website/m/blog")))

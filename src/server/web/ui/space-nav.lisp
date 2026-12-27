@@ -5,7 +5,7 @@
   (:import-from #:koya-server/web/lib/urls
                 #:model-url #:media-page-url #:keys-url #:deploys-url #:webhook-log-url)
   (:import-from #:koya-server/web/ui/icon #:~icon #:~model-icon)
-  (:import-from #:koya-server/web/ui/side-nav #:~side-nav #:~side-nav-item)
+  (:import-from #:koya-server/web/ui/side-nav #:~side-nav #:~side-nav-item #:~side-nav-back)
   (:import-from #:koya-server/web/ui/model-list #:~model-list #:~model-row)
   (:import-from #:koya-server/web/lib/i18n #:say)
   (:export #:~space-nav))
@@ -36,4 +36,5 @@
            (li (~side-nav-item :href (keys-url space) :label (say "Auth Keys") :current (current :keys)
                  (~icon :name :key)))
            (li (~side-nav-item :href (deploys-url space) :label (say "Schema Deploys") :current (current :deploys)
-                 (~icon :name :history)))))))))
+                 (~icon :name :history)))
+           (~side-nav-back)))))))
