@@ -71,7 +71,7 @@ volumes:
 ```
 
 To have the login also ask for a one-time code from an authenticator app, set up
-two-factor login on the admin UI's **Settings** page.
+two-factor login in the admin UI, under **Settings → Security**.
 
 The server's settings, its logs, how to back it up and how to upgrade it are in
 [docs/operations.md](docs/operations.md).
@@ -263,7 +263,7 @@ takes in [schema.md](docs/schema.md#inquiry-model).
 
 - **The server** is under the [GNU Affero General Public License v3.0 or
   later](LICENSE): running a modified server for others means offering them its
-  source, which the admin UI's settings page links to.
+  source, which the admin UI links to under **Settings → Info**.
 - **The SDKs** are under the MIT License, so a site that uses them is not bound
   by the AGPL: [koya-ts-sdk](https://github.com/skyizwhite/koya-ts-sdk), and the
   SDK files of this repository listed in

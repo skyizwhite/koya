@@ -204,6 +204,8 @@
     ("Wrong secret" . "シークレットが違います")
 
     ("Settings" . "設定")
+    ("General" . "一般")
+    ("Security" . "セキュリティ")
     ("Language" . "言語")
     ("The language the admin UI is shown in." . "管理画面の表示言語です。")
     ("The admin UI is now shown in ~a." . "管理画面を~aで表示します。")

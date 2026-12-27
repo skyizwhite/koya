@@ -104,5 +104,5 @@
 
 (defcomp ~sticky-header (&key children)
   (hsx
-   (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 border-b border-line px-4 py-3 before:absolute before:inset-0 before:-z-10 before:bg-base/95 before:backdrop-blur"
+   (div :class "sticky top-0 z-10 -mx-4 -mt-3 mb-8 border-b border-line px-4 py-3 before:absolute before:inset-0 before:-z-10 before:bg-base/95 before:backdrop-blur lg:top-header lg:-mt-8 lg:pt-8"
      children)))

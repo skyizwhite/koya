@@ -11,8 +11,12 @@
                 #:find-space)
   (:import-from #:koya-server/web/ui/icon
                 #:~icon)
+  (:import-from #:koya-server/web/ui/side-nav
+                #:~side-nav-button)
   (:import-from #:koya-server/web/ui/space-nav
-                #:~space-nav #:~space-nav-button)
+                #:~space-nav)
+  (:import-from #:koya-server/web/ui/settings-nav
+                #:~settings-nav)
   (:import-from #:koya-server/web/ui/toast
                 #:~toast #:~toast-message #:take-toast)
   (:import-from #:koya-server/web/lib/i18n #:say)
@@ -27,16 +31,17 @@
   (session-logout)
   (send-to "/login"))
 
-(defcomp ~layout (&key space here children)
+(defcomp ~layout (&key space settings here children)
   (hsx
    (<>
-     (header :class "border-b border-line bg-panel"
+     (header :class "border-b border-line bg-panel lg:sticky lg:top-0 lg:z-30 lg:h-header"
        (div :class "mx-auto flex max-w-[78rem] items-center justify-between gap-4 px-4 py-3"
          (a :href "/" :class "inline-flex shrink-0 items-center gap-2 text-sm font-bold tracking-tight text-fg"
             (img :src (asset-url "icon.svg") :alt "" :width "20" :height "20" :class "h-5 w-5 rounded")
             "koya")
          (div :class "flex min-w-0 items-center gap-2"
-           (when space (hsx (~space-nav-button :space space)))
+           (cond (space (hsx (~side-nav-button :title space)))
+                 (settings (hsx (~side-nav-button :title (say "Settings")))))
            (a :href "/settings" :class "btn shrink-0" :aria-label (say "Settings")
               (~icon :name :settings) (span :class "hidden sm:inline" (say "Settings")))
            (form :method "post" :action (logout) :n-scope t
@@ -46,8 +51,9 @@
              (button :type "submit" :class "btn" :aria-label (say "Log out") :n-bind-disabled "$fetching"
                      (~icon :name :logout) (span :class "hidden sm:inline" (say "Log out")))))))
      (div :class "mx-auto flex w-full max-w-[78rem] flex-1"
-       (when space (hsx (~space-nav :space space :here here)))
-       (main :class (clsx "min-w-0 flex-1 px-4 py-8" (and space "lg:border-l lg:border-line"))
+       (cond (space (hsx (~space-nav :space space :here here)))
+             (settings (hsx (~settings-nav :here here))))
+       (main :class (clsx "min-w-0 flex-1 px-4 py-8" (and (or space settings) "lg:border-l lg:border-line"))
          (multiple-value-bind (message kind) (take-toast)
            (hsx (~toast :message message :kind kind)))
          (template :id "toast-failed"
