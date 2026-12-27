@@ -320,8 +320,8 @@ inquiry model's inquiries are kept as they were sent and not checked so, but
 its `:internal` fields are; a status taken away while an inquiry is at it is
 refused the same way. Turning a field `:internal`, or back, removes its values
 and is destructive. A schema with an inquiry model is refused, by `plan` and
-`deploy` alike, with `two_factor_required` while two-factor login is off on the
-admin UI's Settings page.
+`deploy` alike, with `two_factor_required` while two-factor login is off in the
+admin UI.
 
 Every deploy that changed something is recorded — what it changed, and the label
 of the management key that sent it — and is read afterwards on the space's Schema Deploys page in the admin UI.

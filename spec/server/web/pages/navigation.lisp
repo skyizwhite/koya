@@ -27,7 +27,7 @@
   (nth-value 1 (request :get path)))
 
 (defun navigation (body)
-  (let ((start (search "<nav id=\"space-nav\"" body)))
+  (let ((start (search "<nav id=\"side-nav\"" body)))
     (and start (subseq body start (search "</nav>" body :start2 start)))))
 
 (defun links (html)
@@ -49,13 +49,11 @@
                "/s/website/media" "/s/website/webhooks" "/s/website/keys" "/s/website/deploys"))
       "its models in the schema's order, then what else it has")
   (testing "from a button that names the space, where there is no room for it beside the page"
-    (ok (cl-ppcre:scan "<button type=\"button\"[^>]* commandfor=\"space-nav\" command=\"toggle-popover\".*?>website</span></button>"
+    (ok (cl-ppcre:scan "<button type=\"button\"[^>]* commandfor=\"side-nav\" command=\"toggle-popover\".*?>website</span></button>"
                        (page "/s/website/m/blog")))
     (ok (search "n-on-pagehide.window=\"$el.hidePopover()\"" (navigation (page "/s/website/m/blog")))
         "and closed as the page is left, so that the browser's Back does not come back to it open"))
-  (testing "but not from a page that is of no space"
-    (dolist (path '("/" "/settings"))
-      (ng (search "space-nav" (page path)) path))))
+  (ng (search "side-nav" (page "/")) "but not from the page that lists the spaces"))
 
 (deftest the-navigation-marks-where-the-page-is
   (testing "as the page itself"
@@ -73,6 +71,17 @@
         (ok (navigation body))
         (ng (current body)))))
   (ng (navigation (page "/s/ghost/m/blog")) "a space that does not exist has no navigation"))
+
+(deftest the-settings-have-a-navigation-of-their-own
+  (let ((paths '("/settings" "/settings/security" "/settings/info")))
+    (dolist (path paths)
+      (testing path
+        (let ((body (page path)))
+          (ok (equal (links (navigation body)) paths) "each page of them leads to the others")
+          (ok (equal (current body) (list path)) "and marks itself")
+          (ok (cl-ppcre:scan "<button type=\"button\"[^>]* commandfor=\"side-nav\" command=\"toggle-popover\".*?>Settings</span></button>"
+                             body)
+              "from a button where there is no room for it"))))))
 
 (defun drawn-models (html)
   (let ((names '()))

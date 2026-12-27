@@ -3,10 +3,11 @@
   (:import-from #:koya-spec/server/web/pages/support
                 #:acting #:bound #:submitting #:post-login #:edit #:moved-to #:*secret* #:*cookie* #:blog-model #:request
                 #:call-action #:setup-pages #:teardown-pages #:log-in)
-  (:import-from #:koya-server/web/pages/settings
-                #:set-timezone #:begin-two-factor #:cancel-two-factor
-                #:confirm-two-factor #:remove-two-factor #:log-out-other-sessions
-                #:check-release #:set-language)
+  (:import-from #:koya-server/web/pages/settings/index #:set-timezone #:set-language)
+  (:import-from #:koya-server/web/pages/settings/security
+                #:begin-two-factor #:cancel-two-factor #:confirm-two-factor #:remove-two-factor
+                #:log-out-other-sessions)
+  (:import-from #:koya-server/web/pages/settings/info #:check-release)
   (:import-from #:koya-server/web/pages/index #:add-space)
   (:import-from #:koya-server/usecases/keys #:create-management-key)
   (:import-from #:koya-spec/server/fake-releases #:call-with-releases #:call-with-latest #:until)
@@ -47,7 +48,7 @@
   (setf *cookie* nil)
   (post-login :form `(("secret" . ,*secret*)))
   (ok (not (totp-enabled-p)) "starts disabled")
-  (multiple-value-bind (status body) (request :get "/settings")
+  (multiple-value-bind (status body) (request :get "/settings/security")
     (ok (= status 200))
     (ok (search "Disabled" body))
     (ok (search "Set up two-factor login" body))
@@ -55,7 +56,7 @@
         "set up by a form that posts"))
   (ok (= 200 (call-action :post (begin-two-factor))))
   (let ((secret nil))
-    (multiple-value-bind (status body) (request :get "/settings")
+    (multiple-value-bind (status body) (request :get "/settings/security")
       (ok (= status 200))
       (ok (search "data-text=\"otpauth://totp/koya:owner?secret=" body) "QR code carries the otpauth URI")
       (ok (search (submitting (confirm-two-factor) "$submit(e)") body)
@@ -70,7 +71,7 @@
       (ok (= status 200))
       (ok (search "Two-factor login is on" body) "toast"))
     (ok (totp-enabled-p))
-    (multiple-value-bind (status body) (request :get "/settings")
+    (multiple-value-bind (status body) (request :get "/settings/security")
       (ok (= status 200))
       (ok (search "Disable two-factor login" body))
       (ok (search (submitting (remove-two-factor) "$submit(e)") body)
@@ -191,7 +192,7 @@
            (ok (equal (moved-to headers) "/settings") "the whole page is drawn again"))
          (let ((body (nth-value 1 (request :get "/settings"))))
            (ok (search "<html lang=\"ja\"" body))
-           (ok (search "<title>設定 · koya</title>" body))
+           (ok (search "<title>一般 · 設定 · koya</title>" body))
            (ok (search "管理画面を日本語で表示します。" body) "the toast is in the language picked"))
          (let ((*cookie* nil))
            (ok (search "ログイン" (nth-value 1 (request :get "/login"))) "the login page is in it too"))
@@ -281,7 +282,7 @@
 (deftest other-sessions-are-ended-from-the-settings-page
   (log-in)
   (let ((other (another-session)))
-    (let ((body (nth-value 1 (request :get "/settings"))))
+    (let ((body (nth-value 1 (request :get "/settings/security"))))
       (ok (search "Log out other sessions" body))
       (ok (search (submitting (log-out-other-sessions) "$submit(e)") body)))
     (multiple-value-bind (status body) (call-action :post (log-out-other-sessions))
@@ -317,16 +318,15 @@
        (call-action :post (begin-two-factor))
        (setf go t)
        (ok (until (lambda () (search "could not be checked" (nth-value 1 (call-action :get (check-release)))))))
-       (ok (search "data-text=\"otpauth://" (nth-value 1 (request :get "/settings"))) "the secret is still there to confirm")
+       (ok (search "data-text=\"otpauth://" (nth-value 1 (request :get "/settings/security"))) "the secret is still there to confirm")
        (call-action :post (cancel-two-factor))))))
 
 (deftest the-info-section-says-what-koya-is-running
   (log-in)
   (let* ((asked nil)
          (body (call-with-releases (lambda (repository) (declare (ignore repository)) (setf asked t) nil)
-                                   (lambda () (nth-value 1 (request :get "/settings")))))
+                                   (lambda () (nth-value 1 (request :get "/settings/info")))))
          (info (subseq body (search "<section id=\"info\"" body))))
-    (ok (search "<section id=\"time-zone\"" info) "it comes before the settings")
     (ok (search (format nil "koya ~a" (running-version)) info))
     (ok (search "href=\"https://github.com/skyizwhite/koya\"" info) "where its source is")
     (ok (search "GNU AGPL v3.0" info) "and its licence")

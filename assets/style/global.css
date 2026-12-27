@@ -15,6 +15,8 @@
   --color-ok: #2f7a4d;
   --color-warn: #b8860b;
   --color-danger: #a83232;
+  /* The page's header, which stays at the top where the navigation is a column. */
+  --spacing-header: 3.6875rem;
 }
 
 body {
@@ -246,55 +248,63 @@ dialog.koya-dialog[open] {
   @apply flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm hover:bg-base;
 }
 
-/* A space's navigation: a column beside the page where there is room for it, and
-   elsewhere a popover that slides in from the right. One left open as the screen
-   widens stays a popover until it is closed. */
-.space-nav {
+/* The navigation of a space or of the settings: a column beside the page where
+   there is room for it, and elsewhere a popover that slides in from the right.
+   One left open as the screen widens stays a popover until it is closed. */
+.side-nav {
   @apply overflow-y-auto overscroll-contain text-sm text-fg;
 }
-.space-nav:popover-open {
+.side-nav:popover-open {
   @apply fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-72 max-w-[85vw] border-0 border-l border-line bg-panel p-4;
   box-shadow: 0 0 0 200vmax rgb(31 29 26 / 0.4);
   transition: transform 150ms ease-out;
 }
 @starting-style {
-  .space-nav:popover-open {
+  .side-nav:popover-open {
     transform: translateX(100%);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .space-nav:popover-open {
+  .side-nav:popover-open {
     transition: none;
   }
 }
 /* The page behind it does not scroll, and a click there only closes it. */
-html:has(.space-nav:popover-open) {
+html:has(.side-nav:popover-open) {
   overflow: hidden;
 }
-body:has(.space-nav:popover-open) {
+body:has(.side-nav:popover-open) {
   pointer-events: none;
 }
-.space-nav:popover-open {
+.side-nav:popover-open {
   pointer-events: auto;
 }
-.space-nav-open {
+.side-nav-open {
   @apply min-w-0;
 }
-.space-nav:not(:popover-open) .space-nav-close {
+.side-nav:not(:popover-open) .side-nav-close {
   display: none;
 }
 @media (width >= 64rem) {
-  .space-nav-open {
+  html {
+    @apply scroll-pt-header;
+  }
+  /* A field reached by the keyboard is not left behind an editor's bar, which
+     is up to 12rem high with its buttons on two rows. */
+  html:has(.sticky-bar) {
+    scroll-padding-top: calc(var(--spacing-header) + 12rem);
+  }
+  .side-nav-open {
     display: none;
   }
-  .space-nav:not(:popover-open) {
-    @apply sticky top-0 m-0 block max-h-dvh w-56 shrink-0 self-start border-0 bg-transparent py-8 pr-3 pl-4;
+  .side-nav:not(:popover-open) {
+    @apply sticky top-header m-0 block max-h-[calc(100dvh-var(--spacing-header))] w-56 shrink-0 self-start border-0 bg-transparent py-8 pr-3 pl-4;
   }
 }
-.space-nav-item {
+.side-nav-item {
   @apply flex items-center gap-2 rounded-md px-3 py-1.5 text-muted select-none hover:bg-line/50 hover:text-fg;
 }
-.space-nav-item[aria-current] {
+.side-nav-item[aria-current] {
   @apply bg-accent/10 font-medium text-accent;
 }
 

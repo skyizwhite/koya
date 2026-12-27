@@ -204,6 +204,8 @@
     ("Wrong secret" . "シークレットが違います")
 
     ("Settings" . "設定")
+    ("General" . "一般")
+    ("Security" . "セキュリティ")
     ("Language" . "言語")
     ("The language the admin UI is shown in." . "管理画面の表示言語です。")
     ("The admin UI is now shown in ~a." . "管理画面を~aで表示します。")
@@ -217,8 +219,8 @@
     ("~s is not a time zone this server knows. Use an IANA name such as Asia/Tokyo, or UTC."
      . "~sは、このサーバーで使えるタイムゾーンではありません。Asia/TokyoなどのIANA名か、UTCを指定してください。")
     ("Two-factor login" . "二要素ログイン")
-    ("Ask for a one-time code from an authenticator app in addition to the owner secret when logging in."
-     . "ログインのとき、オーナーのシークレットに加えて、認証アプリのワンタイムコードを求めます。")
+    ("Ask for a one-time code from an authenticator app in addition to the owner secret when logging in. Turning it on or off ends every session but this one."
+     . "ログインのとき、オーナーのシークレットに加えて、認証アプリのワンタイムコードを求めます。有効と無効を切り替えると、このセッション以外はすべて終了します。")
     ("Enabled" . "有効")
     ("Disabled" . "無効")
     ("Secret" . "シークレット")
@@ -238,8 +240,8 @@
      . "問い合わせモデルには二要素ログインが必要です。先に、問い合わせモデルのないスキーマを~{~a~^、~}にデプロイしてください。")
     ("That code did not match; two-factor login is still on." . "コードが一致しません。二要素ログインは有効のままです。")
     ("Sessions" . "セッション")
-    ("End every session but this one, such as a browser you are no longer at. Turning two-factor login on or off does the same, and a new owner secret ends them all."
-     . "もう使っていないブラウザーなど、このセッション以外をすべて終了します。二要素ログインの有効と無効を切り替えたときも同じです。オーナーのシークレットを変えると、すべてのセッションが終了します。")
+    ("End every session but this one, such as a browser you are no longer at."
+     . "もう使っていないブラウザーなど、このセッション以外をすべて終了します。")
     ("Log out other sessions" . "ほかのセッションをログアウト")
     ("Every other session has ended." . "ほかのセッションをすべて終了しました。")
     ("Info" . "情報")

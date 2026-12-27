@@ -9,7 +9,7 @@
                 #:count-matches #:moved-to)
   (:import-from #:koya-server/web/ui/media/upload #:upload-media)
   (:import-from #:koya-server/web/pages/s/<space>/media #:preview-media #:delete-media)
-  (:import-from #:koya-server/web/pages/settings #:begin-two-factor #:confirm-two-factor #:remove-two-factor)
+  (:import-from #:koya-server/web/pages/settings/security #:begin-two-factor #:confirm-two-factor #:remove-two-factor)
   (:import-from #:koya-server/usecases/settings #:totp-enabled-p)
   (:import-from #:koya-server/usecases/ports/settings #:delete-setting)
   (:import-from #:koya-server/usecases/lib/totp #:totp)
@@ -93,7 +93,7 @@
               "and says that it needs JavaScript, for nothing on it works without"))))))
 
 (defparameter +pages+
-  (list "/" "/settings" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
+  (list "/" "/settings" "/settings/security" "/settings/info" "/s/website/m/blog" "/s/website/m/blog/new" "/s/website/m/about"
         "/s/website/keys" "/s/website/media" "/s/website/webhooks" "/s/website/deploys" "/login"
         (media-picker :space "website")
         (reference-picker :space "website" :model "blog")))
@@ -170,10 +170,10 @@
 
 (defun two-factor-pages ()
   (call-action :post (begin-two-factor))
-  (let* ((setting-up (page-body "/settings"))
+  (let* ((setting-up (page-body "/settings/security"))
          (secret (two-factor-secret setting-up)))
     (call-action :post (confirm-two-factor) :form `(("code" . ,(totp secret))))
-    (let ((on (page-body "/settings")))
+    (let ((on (page-body "/settings/security")))
       (delete-setting "totp_last_step")
       (call-action :post (remove-two-factor) :form `(("code" . ,(totp secret))))
       (list (cons "two-factor set up" setting-up) (cons "two-factor on" on)))))
@@ -460,10 +460,10 @@
   (ok (= (request :get "/s/website/keys") 200) "and what was served still is"))
 
 (deftest (a-route-file-without-its-handler-leaves-the-routes-as-they-were :marks (:slow))
-  (let ((handler (fdefinition 'koya-server/web/pages/settings:@get)))
-    (fmakunbound 'koya-server/web/pages/settings:@get)
+  (let ((handler (fdefinition 'koya-server/web/pages/settings/index:@get)))
+    (fmakunbound 'koya-server/web/pages/settings/index:@get)
     (unwind-protect (ok (signals (install-routes)) "installing the routes fails")
-      (setf (fdefinition 'koya-server/web/pages/settings:@get) handler)))
+      (setf (fdefinition 'koya-server/web/pages/settings/index:@get) handler)))
   (ok (= (request :get "/s/website/keys") 200) "and what was served still is"))
 
 (deftest an-error-is-told-only-in-dev-mode

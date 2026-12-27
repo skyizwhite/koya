@@ -20,7 +20,7 @@ volume on `/data` is made with that owner; a directory of yours mounted on
 
 | Variable | Required | Meaning |
 |---|---|---|
-| `KOYA_SECRET` | yes | the admin UI's login password, at least 32 characters. With a shorter one, or none, the server runs but logging in is off |
+| `KOYA_SECRET` | yes | the admin UI's login password, at least 32 characters. With a shorter one, or none, the server runs but logging in is off. Changing it logs out every browser |
 | `KOYA_BASE_URL` | yes | the server's public http or https URL, e.g. `https://cms.example.com`: media URLs, the same-origin check, the Secure cookie flag and HSTS (sent only for an https URL) use it |
 | `KOYA_PORT` | no | listen port, default `3100` |
 | `KOYA_WORKERS` | no | how many requests are answered at once, a whole number of 1 or more, default `4`. More than the host's CPU cores gains nothing |
@@ -82,7 +82,7 @@ export on its way out or an import on its way in, and a backup leaves it out.
 ## Losing the authenticator
 
 Without the authenticator app behind two-factor login, nobody can log in, and
-the settings page cannot turn it off. Stop the server, turn two-factor login off
+the admin UI cannot turn it off. Stop the server, turn two-factor login off
 on its volume with the image it runs, and start it again:
 
 ```sh
@@ -91,8 +91,8 @@ docker run --rm -v koya-data:/data ghcr.io/skyizwhite/koya:1 disable-two-factor
 docker start koya
 ```
 
-Then log in with `KOYA_SECRET` alone, and set two-factor login up again on the
-**Settings** page: until then the secret is all that protects the admin UI.
+Then log in with `KOYA_SECRET` alone, and set two-factor login up again under
+**Settings → Security**: until then the secret is all that protects the admin UI.
 
 `koya disable-two-factor` refuses while a server has the database open or when
 a newer koya has migrated it. It logs out every browser, and where two-factor
@@ -103,15 +103,15 @@ on again.
 
 ## The admin UI's language
 
-The admin UI is in English until another language is picked on its **Settings**
-page. There are English and Japanese. The login page follows it, and the APIs,
+The admin UI is in English until another language is picked under **Settings →
+General**. There are English and Japanese. The login page follows it, and the APIs,
 the commands and the logs stay in English.
 
 ## Upgrading
 
 The server logs its version when it starts, and `koya --version` prints it,
-as `docker exec koya koya --version` does for a running one. The admin UI's
-settings page shows it too, and says whether a newer release is out. To find
+as `docker exec koya koya --version` does for a running one. The admin UI
+shows it too, under **Settings → Info**, and says whether a newer release is out. To find
 out, the server asks `github.com` when that page is opened, at most once a
 minute, and never otherwise; where it cannot reach GitHub, the page says so and
 nothing else changes.
