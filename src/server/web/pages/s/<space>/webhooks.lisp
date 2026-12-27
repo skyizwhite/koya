@@ -163,11 +163,16 @@
                        (webhook-sends-contents-p webhook (model-name model))))
                  (schema-models schema)))
 
+(defun only-deploys-sent-p (webhook model)
+  (and (not (inquiry-model-p model))
+       (notany (lambda (event) (webhook-takes-p webhook event))
+               (set-difference +webhook-events+ '("deploy" "submit") :test #'string=))))
+
 (defun fields-sent (webhook model)
   (let ((named (webhook-fields-of webhook (model-name model))))
-    (if (eq named :all)
-        (mapcar #'field-name (remove-if #'field-internal-p (model-fields model)))
-        named)))
+    (cond ((only-deploys-sent-p webhook model) '())
+          ((eq named :all) (mapcar #'field-name (remove-if #'field-internal-p (model-fields model))))
+          (t named))))
 
 (defcomp ~webhook-dialog (&key id webhook models)
   (hsx

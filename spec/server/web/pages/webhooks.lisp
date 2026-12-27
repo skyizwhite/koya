@@ -33,7 +33,8 @@
                                                          :only '(blog contact) :on '(:publish :submit)
                                                          :fields '((blog :title :slug) (contact)))
                                            (make-webhook "inbox" "https://site.test/inbox" :only '(blog about contact) :on :submit)
-                                           (make-webhook "idle" "https://site.test/idle" :only 'contact))
+                                           (make-webhook "idle" "https://site.test/idle" :only 'contact)
+                                           (make-webhook "rebuild" "https://site.test/rebuild" :on '(:deploy :submit)))
                            :models (list (blog-model)
                                          (make-model "about" :object (list (make-field :body :richtext)))
                                          (make-model "contact" :inquiry (list (make-field :name :text) (make-field :note :text :internal t)) :statuses '("New")))))
@@ -50,7 +51,9 @@
                    (format nil "inbox URL https:&#x2F;&#x2F;site.test&#x2F;inbox Events submit ~
                                 Models contact name"))
           "a model it names but is sent no event of is left out, and so is an internal field")
-      (ok (search "Models -" (settings body 4)) "and one for a webhook sent nothing of any model it names"))))
+      (ok (search "Models -" (settings body 4)) "and one for a webhook sent nothing of any model it names")
+      (ok (search "Models blog - about - contact name" (settings body 5))
+          "and one for a model of which it is sent only deploys, which carry no content"))))
 
 (deftest webhook-log-page
   (let ((hooked (make-schema :webhooks (list (make-webhook "revalidate" "https://site.test/api/revalidate")
