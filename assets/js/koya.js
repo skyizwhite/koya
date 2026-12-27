@@ -50,6 +50,19 @@
     },
   });
 
+  koya.back = (link, area, login, { previous }) => {
+    const from = URL.parse(document.referrer);
+    const ours = from?.host === location.host;
+    const inside = ours && (from.pathname === area || from.pathname.startsWith(`${area}/`));
+    if (!ours || from.pathname === login) sessionStorage.removeItem("koya-back");
+    else if (!inside) sessionStorage.setItem("koya-back", from.pathname + from.search);
+    const back = sessionStorage.getItem("koya-back");
+    if (!back) return;
+    link.href = back;
+    link.title = previous;
+    link.querySelector("span").textContent = previous;
+  };
+
   const scrolled = new Map();
 
   koya.keepScroll = (el) => {
