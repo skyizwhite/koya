@@ -7,7 +7,7 @@ info:
     Two JSON APIs on one server.
 
     * The **delivery API** (`/api/v1`) reads published content with a per-space
-      **delivery key** as a Bearer token, created on the space's *Keys* page.
+      **delivery key** as a Bearer token, created on the space's *Auth Keys* page.
       It answers browsers
       on any origin: a preflight `OPTIONS` gets `204` with
       `Access-Control-Allow-Origin: *`, `Access-Control-Allow-Methods: GET`,
@@ -15,13 +15,13 @@ info:
       `Access-Control-Max-Age: 86400`, and every answer carries
       `Access-Control-Allow-Origin: *`. The admin API answers no cross-origin
       request.
-    * An **inquiry key** (`koya_inq_…`, made on the space's *Keys* page)
+    * An **inquiry key** (`koya_inq_…`, made on the space's *Auth Keys* page)
       sends an inquiry to an `inquiry` model, `POST /api/v1/{space}/inquiries/{model}`,
       and does nothing else; no other key sends one. It is meant for the site's
       server: the preflight allows only `GET`, so a page on another origin
       cannot send one.
     * The **admin API** (`/admin/api/v1`) manages the schema, contents, keys and media
-      with a **management key** (made on the space's *Keys* page) as a Bearer
+      with a **management key** (made on the space's *Auth Keys* page) as a Bearer
       token. A key belongs to one space: every route but `/admin/api/v1/me` names a
       space, and a key sent to another space's route is refused with 403. The
       owner secret and the admin UI's session only log into the admin UI.
@@ -1024,11 +1024,11 @@ components:
     inquiryKey:
       type: http
       scheme: bearer
-      description: An inquiry key (`koya_inq_…`) from the space's Keys page in the admin UI. It sends inquiries to that one space and reaches nothing else; another space's route is 403.
+      description: An inquiry key (`koya_inq_…`) from the space's Auth Keys page in the admin UI. It sends inquiries to that one space and reaches nothing else; another space's route is 403.
     managementKey:
       type: http
       scheme: bearer
-      description: A management key (`koya_mgmt_…`) from the space's Keys page in the admin UI. It reaches that one space; another space's route is 403. Nothing else reaches the admin API, neither the owner secret nor the admin UI's session.
+      description: A management key (`koya_mgmt_…`) from the space's Auth Keys page in the admin UI. It reaches that one space; another space's route is 403. Nothing else reaches the admin API, neither the owner secret nor the admin UI's session.
 
   parameters:
     space:

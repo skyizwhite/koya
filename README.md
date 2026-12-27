@@ -79,7 +79,7 @@ The server's settings, its logs, how to back it up and how to upgrade it are in
 ### 2. Make a space and its keys
 
 Open <http://localhost:3100>, log in with `KOYA_SECRET`, and make a **space** —
-one per site, e.g. `website`. On its **Keys** page, make
+one per site, e.g. `website`. On its **Auth Keys** page, make
 
 - a **delivery key** (`koya_…`), which reads published content,
 - a **management key** (`koya_mgmt_…`), which deploys the schema and manages

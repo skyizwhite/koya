@@ -71,7 +71,7 @@ call time:
 | `koya-sdk:*space*` | `KOYA_SPACE` | the default for every `:space` argument |
 
 **The space is made in the admin UI first**, and both keys are then made on its
-*Keys* page; the SDK has no call to send an inquiry, so it takes no inquiry
+*Auth Keys* page; the SDK has no call to send an inquiry, so it takes no inquiry
 key. A management key belongs to that one space and reaches nothing else,
 so a site's `.env` cannot touch another site's content; the owner secret
 (`KOYA_SECRET`) only logs into the admin UI and is not accepted here. Note that

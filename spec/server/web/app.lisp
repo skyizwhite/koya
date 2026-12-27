@@ -198,7 +198,7 @@
                                                                                                      :q "" :page 1)))))
                                (two-factor-pages))))
            (ng (totp-enabled-p) "two-factor login is off again")
-           (ok (search "Delete key" (cdr (assoc "/s/website/keys" bodies :test #'equal))) "a key is there to delete")
+           (ok (search "Delete auth key" (cdr (assoc "/s/website/keys" bodies :test #'equal))) "a key is there to delete")
            (ok (search "sync-space-waits-fork" (cdr (assoc "/" bodies :test #'equal))) "the fork can sync")
            (ok (search "Disable two-factor login" (cdr (assoc "two-factor on" bodies :test #'equal))))
            (loop :for (name . body) :in bodies :do

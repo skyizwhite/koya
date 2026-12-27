@@ -92,7 +92,7 @@
    (section :id "language" :class "rounded-md border border-line bg-panel p-6"
      (h2 :class "mb-1 text-lg font-bold" (say "Language"))
      (p :class "mb-4 text-sm text-muted"
-       (say "The language of the admin UI, the login page included. What you and your sites write is shown as it is, and the APIs answer in English."))
+       (say "The language the admin UI is shown in."))
      (~card-error :id "language-error")
      (form :class "flex flex-wrap items-end gap-3"
            :method "post" :action (set-language) :n-scope t :n-on-submit.prevent "$submit(e)"

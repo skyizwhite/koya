@@ -76,7 +76,7 @@ model before it and that it removes or leaves an `inquiry` model:
 
 ## Checking a call
 
-Every call carries the space's webhook secret, from its **Keys** page, in
+Every call carries the space's webhook secret, from its **Auth Keys** page, in
 `X-KOYA-WEBHOOK-KEY`; check it before acting:
 
 ```ts

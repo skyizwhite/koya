@@ -43,7 +43,7 @@
            (li (~item :href (media-page-url space) :label (say "Media") :current (current :media) (~icon :name :media)))
            (li (~item :href (webhook-log-url space) :label (say "Webhooks") :current (current :webhooks)
                  (~icon :name :webhook)))
-           (li (~item :href (keys-url space) :label (say "Keys") :current (current :keys) (~icon :name :key)))
+           (li (~item :href (keys-url space) :label (say "Auth Keys") :current (current :keys) (~icon :name :key)))
            (li (~item :href (deploys-url space) :label (say "Schema Deploys") :current (current :deploys)
                  (~icon :name :history)))))))))
 

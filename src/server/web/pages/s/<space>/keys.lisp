@@ -41,12 +41,12 @@
 
 (defcomp ~new-key (&key key)
   (hsx (div :class "mb-4 rounded-md border border-ok/40 bg-ok/5 px-4 py-3 text-sm"
-         (p :class "font-medium text-ok" (say "New key created. Copy it now; it will not be shown again."))
+         (p :class "font-medium text-ok" (say "New auth key created. Copy it now; it will not be shown again."))
          (code :class "mt-2 block select-all break-all rounded bg-panel px-2 py-1 font-mono" key))))
 
 (defcomp ~key-table (&key space kind keys)
   (if (null keys)
-      (hsx (~empty-state (say "No keys yet.")))
+      (hsx (~empty-state (say "No auth keys yet.")))
       (hsx (~table-box :id (format nil "~a-table" (section-id kind))
              (table :class "w-full text-sm"
                (thead (tr :class "border-b border-line text-left text-muted"
@@ -63,10 +63,10 @@
                           (td :class "py-2 pr-4 whitespace-nowrap text-muted" (short-time (key-created-at key)))
                           (td :class "py-2 pl-4 pr-4 text-right"
                             (form :method "post" :action (delete-key :space space :kind kind)
-                                  :data-confirm-text (say "Delete this key? Whatever uses it stops working.")
+                                  :data-confirm-text (say "Delete this auth key? Whatever uses it stops working.")
                                   :n-scope t :n-on-submit.prevent "confirm(confirmText) && $submit(e)"
                               (input :type "hidden" :name "id" :value (key-id key))
-                              (button :type "submit" :class "btn btn-danger btn-icon" :aria-label (say "Delete key") :n-bind-disabled "$fetching"
+                              (button :type "submit" :class "btn btn-danger btn-icon" :aria-label (say "Delete auth key") :n-bind-disabled "$fetching"
                                 (~icon :name :delete)))))))))))))
 
 (defcomp ~key-section (&key space kind new-key)
@@ -83,7 +83,7 @@
            (label :for (format nil "~a-label" (section-id kind)) :class "label" (say "Label"))
            (input :type "text" :id (format nil "~a-label" (section-id kind)) :name "label" :class "input mt-1.5"
                   :placeholder (getf k :placeholder)))
-         (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :plus) (say "Create key")))))))
+         (button :type "submit" :class "btn btn-primary" :n-bind-disabled "$fetching" (~icon :name :plus) (say "Create auth key")))))))
 
 (defcomp ~webhook-secret (&key space)
   (hsx
@@ -103,7 +103,7 @@
 (defcomp ~keys-page (&key space)
   (hsx
    (~layout :space space :here :keys
-     (h1 :class "mb-8 text-2xl font-bold" (say "Keys"))
+     (h1 :class "mb-8 text-2xl font-bold" (say "Auth Keys"))
      (when (null (ordered-models space))
        (hsx (div :class "mb-8"
               (~empty-state
@@ -127,7 +127,7 @@
     (if (and space kind)
         (hsx (~key-section :space space :kind kind
                            :new-key (funcall (getf (key-kind kind) :create) space :label (or (param params "label") ""))))
-        (action-refusal (say "Unknown space or kind of key.") 404))))
+        (action-refusal (say "Unknown space or kind of auth key.") 404))))
 
 (defaction delete-key :post (params)
   (multiple-value-bind (space kind) (action-target params)
@@ -135,9 +135,9 @@
         (handler-case
             (progn (funcall (getf (key-kind kind) :delete) space (or (param params "id") ""))
                    (hsx (<> (~key-section :space space :kind kind)
-                            (~toast :message (say "Key deleted.")))))
+                            (~toast :message (say "Auth key deleted.")))))
           (koya-error (e) (action-refused e)))
-        (action-refusal (say "Unknown space or kind of key.") 404))))
+        (action-refusal (say "Unknown space or kind of auth key.") 404))))
 
 (defaction rotate-secret :post (params)
   (let ((space (action-target params)))
@@ -150,7 +150,7 @@
 (defun ensure-space (params)
   (find-space (path-param params :space)))
 
-(defun page-title (space) (format nil "~a · ~a · koya" (say "Keys") space))
+(defun page-title (space) (format nil "~a · ~a · koya" (say "Auth Keys") space))
 
 (defun @get (params)
   (let ((space (ensure-space params)))

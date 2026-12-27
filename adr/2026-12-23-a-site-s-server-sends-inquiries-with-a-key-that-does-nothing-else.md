@@ -15,7 +15,7 @@ stop it but koya.
 ## Decision
 
 - An inquiry is sent by the site's server, which holds an **inquiry key**, a
-  third kind of key, made per space on the Keys page. It sends inquiries to
+  third kind of key, made per space on the Auth Keys page. It sends inquiries to
   that space and reaches nothing else, and no other key sends one. The route
   sits in the delivery API, `POST /api/v1/{space}/inquiries/{model}`, and its
   preflight allows only `GET`, so a page on another origin cannot send one.
@@ -36,5 +36,5 @@ key that leaks from a build could fill the inbox.
 
 A site with a form needs code on its server to send it, which koya-ts-sdk is to
 provide. A leaked inquiry key can only add inquiries, and deleting it on the
-Keys page stops it. The delivery API now takes a write on one route, with a key
+Auth Keys page stops it. The delivery API now takes a write on one route, with a key
 of its own.
