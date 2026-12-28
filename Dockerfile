@@ -3,7 +3,7 @@
 # port 3100 exposed, a volume at /data, and KOYA_SECRET and KOYA_BASE_URL set.
 
 # --- build: dependencies, stylesheet, and the server saved as one executable ---
-FROM fukamachi/qlot:1.8.7@sha256:678d015e79aced22bc4cbaf2e98bff3e8bec17ded1a9152e7a2575c1d837895c AS build
+FROM fukamachi/qlot:1.8.8@sha256:ac3458baa0ece7b14d483a39d49923066db66a589e550c0fcc47d43fae0cb21f AS build
 
 ARG TARGETARCH
 ARG TW_VERSION=4.3.0
