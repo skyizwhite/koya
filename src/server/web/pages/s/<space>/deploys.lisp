@@ -54,7 +54,7 @@
          (p :class "mb-2 text-sm font-medium *:mr-1 *:inline-block"
            (span (say "~a change~:p" (deploy-change-count deploy)))
            (unless (blank-p (deployed-by deploy))
-             (hsx (span (say "by ~a" (deployed-by deploy))))))
+             (hsx (span (say "via ~a" (deployed-by deploy))))))
          (~diff :changes (deploy-changes deploy)))))))
 
 (defcomp ~deploys (&key space page)

@@ -573,16 +573,16 @@
       (ok (cl-ppcre:scan "^<div id=\"revisions\"[^>]*>Content not found.</div>$" body)
           "a content that is gone is said to be in the dialog, which would hide a toast"))))
 
-(deftest a-history-names-who-wrote-each-version
+(deftest a-history-says-where-each-version-was-written
   (exec "DELETE FROM contents")
   (let ((id (new-blog '(("action" . "save") ("f-title" . "Once"))))
         (model (nth-value 1 (resolve-model "website" "blog"))))
     (let ((*actor* "key:ci")) (update-draft "website" model id (list :title "Twice")))
     (let ((*actor* "key:")) (update-draft "website" model id (list :title "Thrice")))
     (let ((body (nth-value 1 (history "blog" id))))
-      (ok (search ">· owner</span>" body) "the owner is named as such")
-      (ok (search ">· key (ci)</span>" body) "a key by its label, as a key: only a management key writes")
-      (ok (search ">· key</span>" body) "and a key with no label as a key alone")
+      (ok (search ">· Admin UI</span>" body) "a version the owner saved is from the admin UI")
+      (ok (search ">· API (ci)</span>" body) "one a key wrote is from the API, with the key's label")
+      (ok (search ">· API</span>" body) "and from the API alone when the key has no label")
       (ng (search "management" body)))))
 
 (deftest a-history-is-cleared-in-place
