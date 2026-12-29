@@ -10,7 +10,7 @@
                 #:delivery-labels #:delivery-models #:+deliveries-kept+)
   (:import-from #:koya-server/usecases/ports/presenters #:webhook-payload)
   (:import-from #:bordeaux-threads-2 #:make-thread)
-  (:import-from #:koya-server/log #:log-error #:log-warn)
+  (:import-from #:koya-server/log #:log-error #:log-warn #:one-line)
   (:export #:space-webhooks
            #:notify-webhooks
            #:*webhook-async*
@@ -53,6 +53,9 @@
       (:forbidden (values nil (format nil "~a is a link-local, multicast or reserved address, which is never sent to" host)))
       (t (values reach nil (first addresses))))))
 
+(defun logged-label (hook)
+  (one-line (uiop:frob-substrings (webhook-label hook) (list (webhook-url hook)) "<url>")))
+
 (defun send-and-log (hook space model id event payload headers)
   (let ((start (get-internal-real-time))
         (status nil) (body nil) (failure nil) (location nil))
@@ -73,7 +76,7 @@
           (status (and (integerp status) status)))
       (unless ok
         (log-warn :koya.webhook "webhook ~a of ~a failed on ~a: ~:[no answer~;answered ~:*~a~]"
-                  (webhook-label hook) space event status))
+                  (logged-label hook) space event status))
       (handler-case
           (record-delivery space
                            :label (webhook-label hook)
@@ -87,7 +90,7 @@
                            :error failure
                            :duration-ms (elapsed-ms start))
         (error (e) (log-error :koya.webhook "the call of webhook ~a of ~a could not be recorded: ~a"
-                              (webhook-label hook) space e))))))
+                              (logged-label hook) space e))))))
 
 (defun notify-webhooks (space-name model id event &key old new changes (async *webhook-async*) secret covered-in)
   (let* ((event-name (string-downcase (symbol-name event)))

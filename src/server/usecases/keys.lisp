@@ -14,7 +14,7 @@
                 #:insert-inquiry-key #:list-inquiry-keys #:delete-inquiry-key #:space-by-inquiry-key-hash)
   (:import-from #:koya-server/usecases/ports/spaces
                 #:space-webhook-secret #:set-webhook-secret)
-  (:import-from #:koya-server/log #:log-info)
+  (:import-from #:koya-server/log #:log-info #:one-line)
   (:export #:create-delivery-key
            #:list-delivery-keys
            #:remove-delivery-key
@@ -34,7 +34,7 @@
 
 (defun log-key (kind space key event)
   (log-info :koya.keys "~a key ~s (~a) of space ~a ~a"
-            kind (substitute-if-not #\Space #'graphic-char-p (key-label key)) (key-id key) space event))
+            kind (one-line (key-label key)) (key-id key) space event))
 
 (defun create-key (kind space label new-key insert)
   (loop (let* ((key (funcall new-key))
