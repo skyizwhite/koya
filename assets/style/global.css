@@ -15,7 +15,6 @@
   --color-ok: #2f7a4d;
   --color-warn: #b8860b;
   --color-danger: #a83232;
-  /* The page's header, which stays at the top where the navigation is a column. */
   --spacing-header: 3.6875rem;
 }
 
@@ -23,8 +22,6 @@ body {
   font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
-/* Preflight leaves a button with the arrow the browser gives it; anything
-   clickable in the admin UI should say so under the pointer. */
 @layer base {
   button:not(:disabled),
   [role="button"]:not(:disabled) {
@@ -41,7 +38,6 @@ body {
 .btn-danger {
   @apply border-danger text-danger hover:bg-danger/10;
 }
-/* Where a label would not fit: the icon alone, in a square. Needs an aria-label. */
 .btn-icon {
   @apply px-2;
 }
@@ -51,14 +47,10 @@ body {
 .input[readonly] {
   @apply bg-base text-muted;
 }
-/* Checkboxes, radios, selects, files, dates and progress bars are the browser's own
-   controls, and only drawn in the admin UI's colours. What is drawn with a background
-   alone sets its own under forced colours, which would take it away. */
 :root {
   accent-color: var(--color-accent);
   --control-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%236b665e' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.2l4 4 4-4'/%3E%3C/svg%3E");
 }
-/* In components, so that a select's own utilities, such as its text size, win. */
 @layer components {
   select {
     @apply max-w-full min-w-0 appearance-none rounded-md border border-line bg-panel py-1.5 pr-8 pl-3 text-fg focus:border-accent focus:outline-none disabled:opacity-50;
@@ -67,7 +59,6 @@ body {
     background-position: right 0.5rem center;
     background-size: 1rem;
   }
-  /* A long option narrows its select rather than widening the page. */
   :has(> select) {
     @apply min-w-0;
   }
@@ -89,7 +80,6 @@ body {
 .input::-webkit-calendar-picker-indicator {
   --control-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 3.5h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1zM2.5 6.8h11M5.5 2v3M10.5 2v3'/%3E%3C/svg%3E");
 }
-/* Chrome draws an arrow of its own here, in the text's colour. */
 .input[list]::-webkit-calendar-picker-indicator {
   @apply text-transparent;
   --control-icon: var(--control-chevron);
@@ -106,7 +96,6 @@ progress::-webkit-progress-value {
 progress::-moz-progress-bar {
   @apply bg-accent;
 }
-/* One without a value, as while an import makes its space: a piece of the bar goes to and fro. */
 progress:indeterminate {
   background: linear-gradient(var(--color-accent), var(--color-accent)) 0 0 / 30% 100% no-repeat var(--color-line);
   animation: progress-working 1.5s ease-in-out infinite alternate;
@@ -126,9 +115,7 @@ progress:indeterminate::-moz-progress-bar {
     animation: none;
   }
 }
-/* In components, so that a row's own utilities, such as its hover, win. */
 @layer components {
-  /* A list of rows in one box; on a wide screen, two to a row (tiles-3: three), each in its own box. */
   .tiles {
     @apply overflow-hidden rounded-md border border-line bg-panel;
   }
@@ -147,7 +134,6 @@ progress:indeterminate::-moz-progress-bar {
     }
   }
 }
-/* On a phone the editor's bar folds its times and buttons under a toggle. */
 @media (width >= 40rem) {
   .editor-fold-toggle {
     display: none;
@@ -168,7 +154,6 @@ progress:indeterminate::-moz-progress-bar {
   @apply inline-block rounded-full px-2 py-0.5 text-xs font-medium;
 }
 
-/* Rows that open (the webhook log). Preflight leaves the marker; WebKit needs its own rule. */
 summary.row-toggle {
   @apply list-none;
 }
@@ -176,17 +161,11 @@ summary.row-toggle::-webkit-details-marker {
   display: none;
 }
 
-/* Dialogs (media picker, image preview) */
-/* Laid out the same open or closed, and hidden by visibility rather than display,
-   so that a closing dialog fades out where it was: Firefox takes away at once what
-   turns to display: none or leaves the top layer. The veil over the page is the
-   dialog's own shadow, since a ::backdrop goes with the top layer. */
 dialog.koya-dialog {
   @apply fixed inset-0 z-40 m-auto block h-fit w-full overflow-auto rounded-md border border-line bg-base p-0 text-fg;
   max-height: calc(100% - 2rem);
   box-shadow: 0 0 0 200vmax rgb(31 29 26 / 0.4);
 }
-/* A library-sized dialog takes the whole of a phone's screen rather than a sliver of it. */
 @media (width < 40rem) {
   dialog.koya-dialog-wide {
     @apply m-0 h-dvh max-h-none w-screen max-w-none overflow-y-auto rounded-none border-0;
@@ -195,14 +174,10 @@ dialog.koya-dialog {
 dialog.koya-dialog::backdrop {
   background: none;
 }
-/* The page behind a modal dialog does not scroll. */
 html:has(dialog:modal) {
   overflow: hidden;
 }
 
-/* A dialog fades and rises in as it opens, and fades and sinks out as it closes.
-   Opening shows it at once, so that it can take the focus; overlay keeps a closing
-   one on top where the browser knows it, and a closing one takes no more clicks. */
 dialog.koya-dialog {
   visibility: hidden;
   pointer-events: none;
@@ -236,8 +211,6 @@ dialog.koya-dialog[open] {
   }
 }
 
-/* A card's menu: a popover under the button that opens it, closed by a click
-   anywhere else or by the dialog an item opens. */
 .space-menu[popover] {
   @apply m-0 min-w-36 rounded-md border border-line bg-panel p-1 text-fg shadow;
   position-area: bottom span-left;
@@ -248,9 +221,6 @@ dialog.koya-dialog[open] {
   @apply flex w-full items-center gap-2 rounded px-3 py-1.5 text-left text-sm hover:bg-base;
 }
 
-/* The navigation of a space or of the settings: a column beside the page where
-   there is room for it, and elsewhere a popover that slides in from the right.
-   One left open as the screen widens stays a popover until it is closed. */
 .side-nav {
   @apply overflow-y-auto overscroll-contain text-sm text-fg;
 }
@@ -269,7 +239,6 @@ dialog.koya-dialog[open] {
     transition: none;
   }
 }
-/* The page behind it does not scroll, and a click there only closes it. */
 html:has(.side-nav:popover-open) {
   overflow: hidden;
 }
@@ -289,8 +258,6 @@ body:has(.side-nav:popover-open) {
   html {
     @apply scroll-pt-header;
   }
-  /* A field reached by the keyboard is not left behind an editor's bar, which
-     is up to 12rem high with its buttons on two rows. */
   html:has(.sticky-bar) {
     scroll-padding-top: calc(var(--spacing-header) + 12rem);
   }
@@ -308,7 +275,6 @@ body:has(.side-nav:popover-open) {
   @apply bg-accent/10 font-medium text-accent;
 }
 
-/* A model's grip (~model-row) is at the end of its row. A model alone has none. */
 .model-row {
   @apply relative;
 }
@@ -323,9 +289,6 @@ body:has(.side-nav:popover-open) {
   display: none;
 }
 
-/* A toast (~toast) comes up, stays a while and goes by itself, and waits while
-   the pointer is on it. It stays in the page, invisible, until the next one takes
-   its place. */
 .toast {
   animation: toast 5s ease forwards;
 }
@@ -350,7 +313,6 @@ body:has(.side-nav:popover-open) {
   .toast { animation-name: toast-still; }
 }
 
-/* Quill */
 .quill-editor {
   @apply rounded-b-md border border-line bg-panel;
   min-height: 20rem;
@@ -365,7 +327,6 @@ body:has(.side-nav:popover-open) {
 .ql-container.ql-snow {
   @apply border border-t-0 border-line;
 }
-/* iOS zooms into a field whose text is under 16px when it takes the focus. */
 @media (pointer: coarse) {
   .input,
   select,
