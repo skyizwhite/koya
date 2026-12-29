@@ -8,6 +8,7 @@
   (:import-from #:koya-server/usecases/ports/spaces #:delete-space)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/keys #:create-management-key)
+  (:import-from #:koya-server/usecases/settings #:set-display-language)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema)
   (:import-from #:koya-core/json #:to-json)
   (:import-from #:koya-core/schema-json #:schema->jobject)
@@ -76,7 +77,13 @@
                            :by "owner" :via "duplicate:website")
            (let ((body (nth-value 1 (request :get "/s/deployed/deploys"))))
              (ok (search ">via Admin UI (imported)</span>" body))
-             (ok (search ">via Admin UI (duplicated from website)</span>" body))))
+             (ok (search ">via Admin UI (duplicated from website)</span>" body)))
+           (unwind-protect
+                (progn
+                  (set-display-language "ja")
+                  (ok (search ">管理画面から（インポート）</span>" (nth-value 1 (request :get "/s/deployed/deploys")))
+                      "after the whole of where it was made, which Japanese ends with a particle"))
+             (set-display-language "en")))
          (multiple-value-bind (status) (request :get "/s/nope/deploys")
            (ok (= status 404))))
     (delete-space "deployed"))

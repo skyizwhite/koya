@@ -319,7 +319,7 @@
     ("~a (duplicated from ~a)" . "~a（~aから複製）")
     ("destructive" . "破壊的")
     ("~a change~:p" . "~a件の変更")
-    ("via ~a" . "経由：~a")
+    ("via ~a" . "~aから")
 
     ("Auth Keys" . "認証キー")
     ("Delivery keys" . "配信キー")
