@@ -38,6 +38,18 @@ It never writes a secret, a key, a session cookie, a one-time code, a webhook's
 URL, or the query string of a request's URL or Referer, where a preview's
 `draftKey` travels.
 
+A request is a line too, except for `GET /health`:
+
+```
+2026-11-21 09:00:00 [INFO ] <KOYA.ACCESS>: GET /api/v1/website/lists/blog 200 5120B 3.2ms "https://example.com/blog" "Mozilla/5.0"
+```
+
+It has the method, the path, the status, the size of the answer's body in
+bytes, the time the server took to make the answer, the Referer and the
+User-Agent, each of the last two `"-"` when the request has none. The client's
+address is not in it: behind a reverse proxy the server sees only the proxy's,
+and the proxy's own log has the client's.
+
 ## Health and stopping
 
 The image declares `GET /health` as its `HEALTHCHECK`, and the server stops

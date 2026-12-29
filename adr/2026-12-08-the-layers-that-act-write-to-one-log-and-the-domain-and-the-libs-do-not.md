@@ -33,7 +33,7 @@ from outside, and the libs are layers that the decision did not name.
 
 ## Consequences
 
-- An access line carries the log's time and level in front of Lack's own line.
+- An access line has the log's time and level, and no time of its own.
 - What clack, Woo and ningle print by themselves is outside the log.
 - The layers spec fails on a domain module or a lib that uses the log.
 - A time zone other than UTC is found only once infra has loaded the time zone

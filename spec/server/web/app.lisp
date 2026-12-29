@@ -376,8 +376,8 @@
     (ok (= 1 (count-matches "<KOYA.HTTP>" log)) "it is logged once, by koya")
     (ok (string= (get-output-stream-string errors) "") "and nothing else")
     (ok (string= (gethash "cache-control" headers) "no-store") "an error page is not cached")
-    (ok (search "[INFO ] <KOYA.ACCESS>: 127.0.0.1 - [" log) "the access log is a line of the log")
-    (ok (search "\"GET /probe-page-that-fails HTTP/1.1\" 500" log) "and holds the error")
+    (ok (search "[INFO ] <KOYA.ACCESS>: GET /probe-page-that-fails 500 " log)
+        "the access log is a line of the log, and holds the error")
     (ok (string= (get-output-stream-string out) "") "written by the log alone, so no two lines run into each other")))
 
 (deftest a-handled-error-is-no-error-in-the-log
@@ -388,11 +388,21 @@
       (ok (search "<KOYA.ACCESS>" log))
       (ng (search "<KOYA.HTTP>" log) "so it is no unhandled error"))))
 
+(deftest an-access-line-says-what-was-asked-and-how-it-was-answered
+  (setf (route *page-app* "/probe-page-of-a-known-size")
+        (lambda (params) (declare (ignore params)) (list 200 '(:content-type "text/plain") (list "日本語abc"))))
+  (flet ((line (&rest headers)
+           (logged (lambda () (request :get "/probe-page-of-a-known-size" :headers headers)))))
+    (ok (cl-ppcre:scan "^\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d:\\d\\d \\[INFO \\] <KOYA.ACCESS>: GET /probe-page-of-a-known-size 200 12B \\d+\\.\\dms \"https://site.test/blog\" \"Probe/1.0\"\\n$"
+                       (line '("referer" . "https://site.test/blog") '("user-agent" . "Probe/1.0")))
+        "the time once, the method, the path, the status, the answer's size in bytes, how long it took, the referer and the user agent")
+    (ok (search "ms \"-\" \"-\"" (line)) "a header the request leaves out is a dash")))
+
 (deftest the-access-log-leaves-out-every-query
   (let ((access (logged (lambda ()
                           (request :get "/s/website/keys" :query "draft-key=query-secret"
                                                           :headers '(("referer" . "https://site.test/blog/a?draft-key=referer-secret")))))))
-    (ok (search "\"GET /s/website/keys HTTP/1.1\" 200" access))
+    (ok (search "GET /s/website/keys 200 " access))
     (ok (search "\"https://site.test/blog/a\"" access) "the referer is kept up to its query")
     (ng (search "secret" access))))
 
