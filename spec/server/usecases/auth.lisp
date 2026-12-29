@@ -1,7 +1,7 @@
 (defpackage #:koya-spec/server/usecases/auth
   (:use #:cl #:rove)
   (:import-from #:koya-spec/server/overrides #:override #:restore-overrides)
-  (:import-from #:koya-server/usecases/auth #:check-login #:turn-off-two-factor)
+  (:import-from #:koya-server/usecases/auth #:check-login #:turn-off-two-factor #:end-other-sessions)
   (:import-from #:koya-server/usecases/settings #:enable-totp #:totp-enabled-p)
   (:import-from #:koya-server/infra/db/connection #:connect-db #:disconnect-db)
   (:import-from #:koya-server/infra/db/migrations #:migrate)
@@ -155,3 +155,25 @@
     (unwind-protect
          (ok (eq (turn-off-two-factor (code-at time) :time time) t) "once they are gone, it turns off")
       (enable-totp *totp-secret*))))
+
+(deftest a-change-to-how-the-owner-logs-in-is-logged-without-the-code-or-the-secret
+  (let ((time 2100001200))
+    (unwind-protect
+         (progn
+           (let ((log (logged (lambda () (turn-off-two-factor (wrong-code-at time) :time time)))))
+             (ok (search "[WARN ] <KOYA.AUTH>: turning two-factor login off was refused: wrong code" log))
+             (ng (search (wrong-code-at time) log)))
+           (dotimes (i 4) (turn-off-two-factor (wrong-code-at time) :time time))
+           (ok (search "[WARN ] <KOYA.AUTH>: turning two-factor login off was refused: too many wrong codes"
+                       (logged (lambda () (turn-off-two-factor (code-at time) :time time)))))
+           (ok (search "[INFO ] <KOYA.AUTH>: two-factor login is turned off"
+                       (logged (lambda () (turn-off-two-factor (code-at (+ time 30)) :time (+ time 30))))))
+           (ok (string= (logged (lambda () (turn-off-two-factor (code-at time) :time time))) "")
+               "turning it off when it is off changes nothing, and is not logged")
+           (let ((log (logged (lambda () (enable-totp *totp-secret*)))))
+             (ok (search "[INFO ] <KOYA.AUTH>: two-factor login is turned on" log))
+             (ng (search *totp-secret* log))))
+      (enable-totp *totp-secret*)))
+  (let ((log (logged (lambda () (end-other-sessions "probe-session")))))
+    (ok (search "[INFO ] <KOYA.AUTH>: every other session was ended" log))
+    (ng (search "probe-session" log))))

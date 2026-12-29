@@ -8,6 +8,7 @@
   (:import-from #:koya-server/usecases/ports/spaces
                 #:insert-space #:delete-space #:find-space #:list-spaces)
   (:import-from #:koya-server/usecases/media #:remove-space-media)
+  (:import-from #:koya-server/log #:log-info)
   (:export #:space-name
            #:create-space
            #:remove-space
@@ -27,10 +28,13 @@
     (with-transaction
       (when (find-space name)
         (fail 'conflict (text "Space ~a already exists" name)))
-      (insert-space name (new-webhook-secret)))))
+      (insert-space name (new-webhook-secret)))
+    (log-info :koya.spaces "space ~a created" name)
+    name))
 
 (defun remove-space (name)
   (delete-space name)
+  (log-info :koya.spaces "space ~a deleted" name)
   (remove-space-media name))
 
 (defun resolve-space (space-name)

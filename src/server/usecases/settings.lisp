@@ -5,6 +5,7 @@
   (:import-from #:koya-server/usecases/ports/settings #:get-setting #:set-setting #:delete-setting)
   (:import-from #:koya-server/usecases/lib/totp #:totp #:code-step #:time-step #:unix-now)
   (:import-from #:koya-server/usecases/ports/sessions #:delete-sessions)
+  (:import-from #:koya-server/log #:log-info)
   (:export #:display-timezone-name
            #:display-timezone
            #:set-display-timezone
@@ -58,6 +59,7 @@
 (defun enable-totp (secret &key keep-session)
   (set-setting "totp_secret" secret)
   (delete-sessions :except keep-session)
+  (log-info :koya.auth "two-factor login is turned on")
   secret)
 
 (defun disable-totp (&key keep-session)
