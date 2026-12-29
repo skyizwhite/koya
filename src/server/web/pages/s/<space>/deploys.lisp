@@ -21,11 +21,12 @@
 (in-package #:koya-server/web/pages/s/<space>/deploys)
 
 (defun deployed-by (deploy)
-  (let ((name (caller-name (deploy-by deploy)))
-        (source (deploy-duplicated-from deploy)))
-    (cond ((deploy-imported-p deploy) (say "~a (imported)" name))
-          (source (say "~a (duplicated from ~a)" name source))
-          (t name))))
+  (let* ((name (caller-name (deploy-by deploy)))
+         (via (if (blank-p name) "" (say "via ~a" name)))
+         (source (deploy-duplicated-from deploy)))
+    (cond ((deploy-imported-p deploy) (say "~a (imported)" via))
+          (source (say "~a (duplicated from ~a)" via source))
+          (t via))))
 
 (defun line-class (change)
   (let ((op (or (change-op change) "")))
@@ -54,7 +55,7 @@
          (p :class "mb-2 text-sm font-medium *:mr-1 *:inline-block"
            (span (say "~a change~:p" (deploy-change-count deploy)))
            (unless (blank-p (deployed-by deploy))
-             (hsx (span (say "by ~a" (deployed-by deploy))))))
+             (hsx (span (deployed-by deploy)))))
          (~diff :changes (deploy-changes deploy)))))))
 
 (defcomp ~deploys (&key space page)

@@ -8,6 +8,7 @@
   (:import-from #:koya-server/usecases/ports/spaces #:delete-space)
   (:import-from #:koya-server/usecases/spaces #:create-space)
   (:import-from #:koya-server/usecases/keys #:create-management-key)
+  (:import-from #:koya-server/usecases/settings #:set-display-language)
   (:import-from #:koya-core/schema #:make-field #:make-model #:make-schema)
   (:import-from #:koya-core/json #:to-json)
   (:import-from #:koya-core/schema-json #:schema->jobject)
@@ -52,21 +53,21 @@
              (ok (search "text-danger\">destructive</span>" (summary-of body ">2 changes</span></p>"))
                  "the row of a destructive deploy says so before it is opened")
              (ng (search "destructive" (summary-of body ">3 changes</span>")) "and a row that took nothing away does not"))
-           (testing "and an opened row says how much it changed and by whom"
+           (testing "and an opened row says how much it changed and from where"
              (ok (search ">2 changes</span></p>" body) "a deploy that named nobody says only how much")
-             (ok (search ">3 changes</span><span>by key (ci)</span></p>" body)
-                 "how much and by whom are apart, so a narrow row breaks between them, and a stored key:ci is read out in words")
+             (ok (search ">3 changes</span><span>via API (ci)</span></p>" body)
+                 "how much and from where are apart, so a narrow row breaks between them, and a stored key:ci is read out in words")
              (ng (search "management" (subseq body (search "id=\"deploys\"" body)))
                  "a key needs no more name than that: only a management key deploys")))
-         (testing "a deploy with no key behind it was the owner's"
+         (testing "a deploy with no key behind it was made in the admin UI"
            (replace-schema "deployed"
                         (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required t)
                                                                                   (make-field :body :richtext)))))
                         :by "owner")
            (multiple-value-bind (status body) (request :get "/s/deployed/deploys")
              (ok (= status 200))
-             (ok (search ">1 change</span><span>by owner</span></p>" body) "and is named as such")))
-         (testing "a deploy that came with an import or a copy says so beside who made it"
+             (ok (search ">1 change</span><span>via Admin UI</span></p>" body) "and is named as such")))
+         (testing "a deploy that came with an import or a copy says so beside where it was made"
            (replace-schema "deployed"
                            (make-schema :models (list (make-model "post" :list (list (make-field :title :text :required t)))))
                            :by "owner" :via "import")
@@ -75,8 +76,14 @@
                                                                                      (make-field :lede :text)))))
                            :by "owner" :via "duplicate:website")
            (let ((body (nth-value 1 (request :get "/s/deployed/deploys"))))
-             (ok (search ">by owner (imported)</span>" body))
-             (ok (search ">by owner (duplicated from website)</span>" body))))
+             (ok (search ">via Admin UI (imported)</span>" body))
+             (ok (search ">via Admin UI (duplicated from website)</span>" body)))
+           (unwind-protect
+                (progn
+                  (set-display-language "ja")
+                  (ok (search ">管理画面から（インポート）</span>" (nth-value 1 (request :get "/s/deployed/deploys")))
+                      "after the whole of where it was made, which Japanese ends with a particle"))
+             (set-display-language "en")))
          (multiple-value-bind (status) (request :get "/s/nope/deploys")
            (ok (= status 404))))
     (delete-space "deployed"))
