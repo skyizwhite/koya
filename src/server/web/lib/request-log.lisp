@@ -1,7 +1,7 @@
 (defpackage #:koya-server/web/lib/request-log
   (:use #:cl)
-  (:import-from #:lack-mw #:accesslog-middleware #:default-formatter)
-  (:import-from #:alexandria #:copy-hash-table)
+  (:import-from #:babel #:string-size-in-octets)
+  (:import-from #:lack/util #:content-length #:funcall-with-cb)
   (:import-from #:koya-server/log #:log-info #:log-error)
   (:export #:log-unhandled
            #:error-log-middleware
@@ -41,16 +41,31 @@
       (handler-bind ((error (lambda (condition) (log-unhandled condition env))))
         (funcall app env)))))
 
-(defun without-queries (env)
-  (let ((env (copy-list env))
-        (headers (copy-hash-table (getf env :headers))))
-    (setf (getf env :request-uri) (request-path env))
-    (when (gethash "referer" headers)
-      (setf (gethash "referer" headers) (without-query (gethash "referer" headers))))
-    (setf (getf env :headers) headers)
-    env))
+(defun part-size (part)
+  (if (stringp part) (string-size-in-octets part :encoding :utf-8) (length part)))
+
+(defun answer-size (response)
+  (destructuring-bind (status headers &optional body) response
+    (declare (ignore status))
+    (if (and (listp body) (null (getf headers :content-length)))
+        (reduce #'+ body :key #'part-size)
+        (content-length response))))
+
+(defun milliseconds-since (start)
+  (/ (- (get-internal-real-time) start) (/ internal-time-units-per-second 1000)))
+
+(defun access-line (env response start)
+  (let ((headers (getf env :headers)))
+    (format nil "~a ~a ~a ~aB ~,1fms \"~:[-~;~:*~a~]\" \"~:[-~;~:*~a~]\""
+            (getf env :request-method) (request-path env) (first response) (answer-size response)
+            (milliseconds-since start)
+            (without-query (gethash "referer" headers)) (gethash "user-agent" headers))))
 
 (defun access-log-middleware ()
-  (accesslog-middleware
-   :formatter (lambda (env response now) (default-formatter (without-queries env) response now))
-   :logger (lambda (line) (log-info :koya.access "~a" line))))
+  (lambda (app)
+    (lambda (env)
+      (let ((start (get-internal-real-time)))
+        (funcall-with-cb app env
+                         (lambda (response)
+                           (log-info :koya.access "~a" (access-line env response start))
+                           response))))))
