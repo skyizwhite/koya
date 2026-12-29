@@ -3,7 +3,8 @@
   (:import-from #:org.shirakumo.verbose)
   (:export #:log-info
            #:log-warn
-           #:log-error))
+           #:log-error
+           #:one-line))
 (in-package #:koya-server/log)
 
 (defun log-info (category control &rest args)
@@ -14,3 +15,6 @@
 
 (defun log-error (category control &rest args)
   (apply #'org.shirakumo.verbose:error category control args))
+
+(defun one-line (text)
+  (substitute-if-not #\Space #'graphic-char-p text))

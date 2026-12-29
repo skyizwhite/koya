@@ -38,6 +38,10 @@ It never writes a secret, a key, a session cookie, a one-time code, a webhook's
 URL, or the query string of a request's URL or Referer, where a preview's
 `draftKey` travels.
 
+A webhook is named by its label, in which its URL is shown as `<url>`. One
+deployed without a label has only that, so give each a label to tell them apart
+in the log.
+
 Besides errors, failures, its start and stop, and the migrations it applies, it
 logs what an owner may look for afterwards:
 
