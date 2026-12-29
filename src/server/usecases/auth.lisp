@@ -61,17 +61,27 @@
     (log-login outcome)
     outcome))
 
+(defun turn-off-outcome (code keep-session time)
+  (if (not (totp-enabled-p))
+      :off
+      (let ((guarded (spaces-with-inquiries)))
+        (cond (guarded (values :inquiries guarded))
+              ((codes-closed-p :turn-off time) :too-many-codes)
+              (t (let ((outcome (code-outcome :turn-off code time)))
+                   (when (eq outcome t)
+                     (disable-totp :keep-session keep-session))
+                   outcome))))))
+
+(defun log-turn-off (outcome)
+  (case outcome
+    ((t) (log-info :koya.auth "two-factor login is turned off"))
+    (:too-many-codes (log-warn :koya.auth "turning two-factor login off was refused: too many wrong codes"))
+    (:wrong-code (log-warn :koya.auth "turning two-factor login off was refused: wrong code"))))
+
 (defun turn-off-two-factor (code &key keep-session (time (unix-now)))
-  (with-transaction
-    (if (not (totp-enabled-p))
-        :off
-        (let ((guarded (spaces-with-inquiries)))
-          (cond (guarded (values :inquiries guarded))
-                ((codes-closed-p :turn-off time) :too-many-codes)
-                (t (let ((outcome (code-outcome :turn-off code time)))
-                     (when (eq outcome t)
-                       (disable-totp :keep-session keep-session))
-                     outcome)))))))
+  (multiple-value-bind (outcome spaces) (with-transaction (turn-off-outcome code keep-session time))
+    (log-turn-off outcome)
+    (values outcome spaces)))
 
 (defun disable-two-factor ()
   (call-with-stopped-store
@@ -82,4 +92,5 @@
          t)))))
 
 (defun end-other-sessions (session-id)
-  (delete-sessions :except session-id))
+  (delete-sessions :except session-id)
+  (log-info :koya.auth "every other session was ended"))

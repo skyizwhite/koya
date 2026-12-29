@@ -38,6 +38,18 @@ It never writes a secret, a key, a session cookie, a one-time code, a webhook's
 URL, or the query string of a request's URL or Referer, where a preview's
 `draftKey` travels.
 
+Besides errors, failures, its start and stop, and the migrations it applies, it
+logs what an owner may look for afterwards:
+
+- a login, a refused one, two-factor login turned on or off, a try to turn it
+  off refused for its code, and every other session ended;
+- a space created, deleted, duplicated, synced, exported or imported, and a
+  schema deployed;
+- an auth key created or deleted, by its kind, label and id, and a webhook
+  secret rotated.
+
+A change to a content, a media file or an inquiry has no line of its own.
+
 A request is a line too, except for `GET /health`:
 
 ```

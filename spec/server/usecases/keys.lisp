@@ -7,7 +7,8 @@
   (:import-from #:koya-server/usecases/keys
                 #:create-delivery-key #:remove-delivery-key
                 #:create-management-key #:remove-management-key #:list-management-keys
-                #:create-inquiry-key #:remove-inquiry-key)
+                #:create-inquiry-key #:remove-inquiry-key #:rotate-webhook-secret)
+  (:import-from #:koya-spec/server/logs #:logged)
   (:import-from #:koya-server/usecases/ports/keys #:delete-delivery-key #:delete-management-key #:delete-inquiry-key))
 (in-package #:koya-spec/server/usecases/keys)
 
@@ -54,3 +55,32 @@
   (let ((id (nth-value 1 (create-management-key "other"))))
     (ok (signals (remove-management-key "site" id) 'not-found))
     (ok (= 1 (length (list-management-keys "other"))))))
+
+(deftest a-key-made-or-removed-is-logged-without-the-key
+  (loop :for (kind make remove) :in (list (list "delivery" #'create-delivery-key #'remove-delivery-key)
+                                          (list "management" #'create-management-key #'remove-management-key)
+                                          (list "inquiry" #'create-inquiry-key #'remove-inquiry-key))
+        :do (let* ((key nil)
+                   (id nil)
+                   (log (logged (lambda () (multiple-value-setq (key id) (funcall make "site" :label "CI")))))
+                   (named (format nil "[INFO ] <KOYA.KEYS>: ~a key \"CI\" (~a) of space site " kind id)))
+              (ok (search (format nil "~acreated" named) log) (format nil "~a, by its label and id" kind))
+              (ng (search key log) "never the key")
+              (ok (search (format nil "~adeleted" named)
+                          (logged (lambda () (funcall remove "site" id)))))))
+  (ok (string= (logged (lambda () (ignore-errors (remove-delivery-key "site" "no-such-key")))) "")
+      "a key that is not there is not logged as deleted"))
+
+(deftest a-key-s-label-cannot-start-a-line-of-the-log
+  (let* ((id nil)
+         (label (format nil "CI~c~cforged" #\Return #\Newline)))
+    (flet ((one-line-p (log)
+             (and (search "\"CI  forged\"" log) (= 1 (count #\Newline log)) (null (find #\Return log)))))
+      (ok (one-line-p (logged (lambda () (setf id (nth-value 1 (create-delivery-key "site" :label label)))))))
+      (ok (one-line-p (logged (lambda () (remove-delivery-key "site" id))))))))
+
+(deftest a-rotated-webhook-secret-is-logged-without-the-secret
+  (let* ((secret nil)
+         (log (logged (lambda () (setf secret (rotate-webhook-secret "site"))))))
+    (ok (search "[INFO ] <KOYA.KEYS>: webhook secret of space site rotated" log))
+    (ng (search secret log))))
