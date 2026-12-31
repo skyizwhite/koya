@@ -1,7 +1,7 @@
 (uiop:define-package #:koya-server/infra/db
   (:nicknames #:koya-server/infra/db/main)
   (:use #:cl)
-  (:import-from #:koya-server/infra/db/connection #:*db* #:connect-db #:disconnect-db)
+  (:import-from #:koya-server/infra/db/connection #:*db* #:connect-db #:disconnect-db #:with-db-lock)
   (:import-from #:koya-server/infra/db/migrations #:migrate #:refuse-a-newer-database #:newer-database)
   (:import-from #:koya-server/infra/db/lock #:share-store-lock #:release-store-lock #:call-with-store-to-itself)
   (:import-from #:koya-server/infra/db/schema-dump #:write-snapshot)
@@ -29,16 +29,17 @@
 (defun open-store (path)
   (unless (string= path ":memory:")
     (share-store-lock path))
-  (let ((opened nil))
-    (unwind-protect
-         (progn
-           (connect-db path)
-           (let ((applied (migrate)))
-             (when applied (log-info :koya.db "applied migrations ~{~a~^, ~}" applied)))
-           (purge-expired-sessions)
-           (setf opened t))
-      (unless opened
-        (close-store)))))
+  (with-db-lock
+    (let ((opened nil))
+      (unwind-protect
+           (progn
+             (connect-db path)
+             (let ((applied (migrate)))
+               (when applied (log-info :koya.db "applied migrations ~{~a~^, ~}" applied)))
+             (purge-expired-sessions)
+             (setf opened t))
+        (unless opened
+          (close-store))))))
 
 (defun close-store ()
   (disconnect-db)

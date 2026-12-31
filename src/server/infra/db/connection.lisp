@@ -17,6 +17,7 @@
            #:*on-rollback*
            #:connect-db
            #:disconnect-db
+           #:with-db-lock
            #:with-db
            #:with-db-transaction
            #:in-transaction-p
@@ -45,8 +46,11 @@
     (disconnect *db*)
     (setf *db* nil)))
 
+(defmacro with-db-lock (&body body)
+  `(with-recursive-lock-held (*db-lock*) ,@body))
+
 (defmacro with-db (&body body)
-  `(with-recursive-lock-held (*db-lock*)
+  `(with-db-lock
      (unless *db* (error "Database is not connected"))
      ,@body))
 
