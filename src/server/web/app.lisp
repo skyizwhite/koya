@@ -51,10 +51,9 @@
 (defparameter *page-app* (make-instance 'ningle:app))
 
 (defun install-routes ()
-  (asdf/session:with-asdf-session ()
-    (set-routes *api-app* :system :koya-server :dir "web/api")
-    (set-routes *admin-api-app* :system :koya-server :dir "web/admin-api")
-    (set-routes *page-app* :system :koya-server :dir "web/pages")))
+  (set-routes *api-app* :system :koya-server :dir "web/api")
+  (set-routes *admin-api-app* :system :koya-server :dir "web/admin-api")
+  (set-routes *page-app* :system :koya-server :dir "web/pages"))
 
 (install-routes)
 
