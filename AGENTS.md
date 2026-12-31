@@ -181,9 +181,7 @@ and agent-browser on its pages:
 2. Edit, run `just build` if a class is new or there is no `dist.css` yet, and
    evaluate `(koya-dev:reload)`. The server keeps running, on what it had when an
    edit does not load. Routes added and removed are included, and the login
-   is kept; an action that was deleted stays until the process ends. A migration
-   applies itself when the server starts: after adding one, `(koya-dev:stop)` and
-   `(koya-dev:start)`.
+   is kept; an action that was deleted stays until the process ends.
 3. Reload the page in agent-browser, and take a screenshot, read an element or
    work a control.
 4. Before running the spec, `(koya-dev:stop)`: the specs take the process's

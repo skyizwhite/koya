@@ -7,7 +7,7 @@
                 #:db-path #:server-port #:server-workers #:open-store #:close-store #:write-snapshot #:newer-database
                 #:check-settings #:setting-error #:setting-error-problems
                 #:load-timezones #:setting-warnings #:dev-mode)
-  (:import-from #:koya-server/web/app #:app #:*app* #:install-routes)
+  (:import-from #:koya-server/web/app #:app #:*app* #:build-app #:install-routes)
   (:import-from #:koya-server/web/lib/assets #:refresh-asset-version)
   (:import-from #:org.shirakumo.verbose)
   (:import-from #:piping #:find-place)
@@ -100,7 +100,7 @@
 
 (defun renew-app ()
   (install-routes)
-  (setf *app* nil)
+  (setf *app* (build-app))
   (refresh-asset-version))
 
 (defun write-schema-snapshot ()
