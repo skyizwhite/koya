@@ -119,3 +119,9 @@
                             (stop))))))
         (ok (equal (outcome 'ningle-fbr/router::load-system) '(:failed 200)) "when a route file does not load")
         (ok (equal (outcome 'build-app) '(:failed 200)) "when the app cannot be built")))))
+
+(deftest (a-reload-without-a-server-opens-no-database :marks (:slow))
+  (with-env (("KOYA_DB_PATH" ":memory:"))
+    (let ((before *db*))
+      (quietly #'reload)
+      (ok (eq *db* before)))))

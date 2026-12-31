@@ -38,5 +38,5 @@
 
 (defun reload ()
   (asdf:load-system :koya-dev)
-  (prepare (db-path))
+  (when *server* (prepare (db-path)))
   (renew-app))

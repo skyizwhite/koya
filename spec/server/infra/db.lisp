@@ -8,7 +8,8 @@
   (:import-from #:koya-server/usecases/schema #:replace-schema)
   (:import-from #:koya-server/infra/db/connection
                 #:connect-db #:disconnect-db #:exec #:fetch #:fetch-one #:col #:with-db-transaction
-                #:in-transaction-p #:fetch-value)
+                #:in-transaction-p #:fetch-value #:*db* #:with-db)
+  (:import-from #:koya-server/infra/main #:open-store)
   (:import-from #:koya-server/infra/db/sql
                 #:sql #:sql-text #:sql-params #:bound #:fragment #:all-of #:any-of #:in-list #:like-pattern #:json-at)
   (:import-from #:koya-core/time #:iso-from-now)
@@ -91,6 +92,16 @@
   (ok (= (current-version) 27))
   (ok (null (migrate)) "second run applies nothing")
   (ok (fetch-one "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'contents'")))
+
+(deftest a-database-is-opened-again-once-no-one-uses-it
+  (let* ((before *db*)
+         (opening (with-db
+                    (let ((thread (sb-thread:make-thread (lambda () (open-store ":memory:")))))
+                      (sleep 0.05)
+                      (ok (eq *db* before) "who uses it keeps the connection")
+                      thread))))
+    (sb-thread:join-thread opening)
+    (ok (not (eq *db* before)) "and it is opened again after")))
 
 (deftest a-migration-that-fails-leaves-the-database-as-it-was
   (migrated-fully)
