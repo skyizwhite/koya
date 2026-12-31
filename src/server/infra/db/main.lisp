@@ -27,9 +27,9 @@
 (in-package #:koya-server/infra/db)
 
 (defun open-store (path)
+  (unless (string= path ":memory:")
+    (share-store-lock path))
   (with-db-lock
-    (unless (string= path ":memory:")
-      (share-store-lock path))
     (let ((opened nil))
       (unwind-protect
            (progn
