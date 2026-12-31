@@ -3,7 +3,7 @@
   (:import-from #:ningle
                 #:process-response)
   (:import-from #:ningle-fbr
-                #:set-routes)
+                #:set-routes #:with-shared-session)
   (:import-from #:ningle-actions
                 #:actions-app #:actions-middleware)
   (:import-from #:lack/app/file
@@ -51,9 +51,10 @@
 (defparameter *page-app* (make-instance 'ningle:app))
 
 (defun install-routes ()
-  (set-routes *api-app* :system :koya-server :dir "web/api")
-  (set-routes *admin-api-app* :system :koya-server :dir "web/admin-api")
-  (set-routes *page-app* :system :koya-server :dir "web/pages"))
+  (with-shared-session
+    (set-routes *api-app* :system :koya-server :dir "web/api")
+    (set-routes *admin-api-app* :system :koya-server :dir "web/admin-api")
+    (set-routes *page-app* :system :koya-server :dir "web/pages")))
 
 (install-routes)
 
