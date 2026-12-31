@@ -22,7 +22,8 @@
     (check-port-free address port)
     (prepare db)
     (log-info :koya.server "koya ~a starting on ~a:~a" +version+ address port)
-    (setf *server* (clack:clackup (app) :server server :address address :port port :debug (dev-mode)))
+    (setf *server* (clack:clackup (lambda (env) (funcall (app) env))
+                                  :server server :address address :port port :debug (dev-mode)))
     (unless (wait-for-answer (format nil "http://~a:~a/health" address port))
       (stop)
       (error "The server did not answer on ~a:~a." address port)))
@@ -36,7 +37,5 @@
     (log-info :koya.server "server stopped")))
 
 (defun reload ()
-  (stop)
   (asdf:load-system :koya-dev)
-  (renew-app)
-  (start))
+  (renew-app))
